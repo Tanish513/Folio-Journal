@@ -4,6 +4,7 @@ import type { JournalEntry } from '../types/journal';
 import { formatShortDate } from '../utils/analytics';
 import {
   computeStreakAchievements,
+  getEmblemPalette,
   type StreakBadgeId,
 } from '../utils/streakBadges';
 
@@ -17,14 +18,16 @@ type BadgeFilter = 'all' | 'unlocked' | 'upcoming';
 
 /**
  * Bespoke geometric editorial emblem per writing-streak milestone.
- * Renders cleanly in any of Folio's 7 WCAG AA themes.
+ * Draws distinct tier colors from the active theme's editorial palette,
+ * softening smoothly for in-progress milestones and maintaining high contrast in Gazette Mono.
  */
 const MilestoneEmblem: React.FC<{ id: StreakBadgeId; unlocked: boolean }> = ({
   id,
   unlocked,
 }) => {
-  const stroke = unlocked ? 'var(--band)' : 'var(--ink-3)';
-  const accent = unlocked ? 'var(--violet-ink)' : 'var(--rule)';
+  const palette = getEmblemPalette(id, unlocked);
+  const stroke = palette.primary;
+  const accent = palette.accent;
 
   return (
     <svg
@@ -40,9 +43,8 @@ const MilestoneEmblem: React.FC<{ id: StreakBadgeId; unlocked: boolean }> = ({
         y="1"
         width="34"
         height="34"
-        stroke={unlocked ? 'var(--rule)' : 'var(--rule)'}
-        strokeOpacity={unlocked ? 1 : 0.65}
-        fill={unlocked ? 'var(--paper)' : 'transparent'}
+        stroke={palette.tileBorder}
+        fill={palette.tileFill}
       />
       {id === 'three-day-spark' && (
         <>
@@ -54,7 +56,7 @@ const MilestoneEmblem: React.FC<{ id: StreakBadgeId; unlocked: boolean }> = ({
       {id === 'seven-day-cadence' && (
         <>
           <circle cx="18" cy="18" r="9" stroke={stroke} strokeWidth="1.75" />
-          <circle cx="18" cy="9" r="1.8" fill={accent} />
+          <circle cx="18" cy="9" r="2" fill={accent} />
           <circle cx="25.5" cy="14" r="1.5" fill={stroke} />
           <circle cx="25.5" cy="22" r="1.5" fill={stroke} />
           <circle cx="18" cy="27" r="1.5" fill={stroke} />
@@ -71,6 +73,8 @@ const MilestoneEmblem: React.FC<{ id: StreakBadgeId; unlocked: boolean }> = ({
           />
           <polygon
             points="18,12.5 23,18 18,23.5 13,18"
+            fill={accent}
+            fillOpacity={palette.accentFillOpacity}
             stroke={accent}
             strokeWidth="1.5"
           />
@@ -82,7 +86,7 @@ const MilestoneEmblem: React.FC<{ id: StreakBadgeId; unlocked: boolean }> = ({
           <path
             d="M18 8.5 A9.5 9.5 0 0 1 18 27.5 A5.5 9.5 0 0 0 18 8.5 Z"
             fill={accent}
-            fillOpacity={unlocked ? 0.35 : 0.18}
+            fillOpacity={palette.accentFillOpacity}
             stroke={accent}
             strokeWidth="1.2"
           />
@@ -90,8 +94,26 @@ const MilestoneEmblem: React.FC<{ id: StreakBadgeId; unlocked: boolean }> = ({
       )}
       {id === 'sixty-day-volume' && (
         <>
-          <rect x="9" y="10" width="9" height="16" stroke={stroke} strokeWidth="1.6" />
-          <rect x="18" y="10" width="9" height="16" stroke={accent} strokeWidth="1.6" />
+          <rect
+            x="9"
+            y="10"
+            width="9"
+            height="16"
+            fill={stroke}
+            fillOpacity={palette.accentFillOpacity * 0.45}
+            stroke={stroke}
+            strokeWidth="1.6"
+          />
+          <rect
+            x="18"
+            y="10"
+            width="9"
+            height="16"
+            fill={accent}
+            fillOpacity={palette.accentFillOpacity * 0.45}
+            stroke={accent}
+            strokeWidth="1.6"
+          />
           <line x1="12" y1="14" x2="15" y2="14" stroke={stroke} strokeWidth="1.3" />
           <line x1="21" y1="14" x2="24" y2="14" stroke={accent} strokeWidth="1.3" />
           <line x1="21" y1="18" x2="24" y2="18" stroke={accent} strokeWidth="1.3" />
@@ -102,6 +124,8 @@ const MilestoneEmblem: React.FC<{ id: StreakBadgeId; unlocked: boolean }> = ({
           <circle cx="18" cy="18" r="10" stroke={stroke} strokeWidth="1.75" />
           <polygon
             points="18,10 20.4,15.6 26,18 20.4,20.4 18,26 15.6,20.4 10,18 15.6,15.6"
+            fill={accent}
+            fillOpacity={palette.accentFillOpacity}
             stroke={accent}
             strokeWidth="1.5"
           />

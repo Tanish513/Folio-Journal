@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { JournalEntry } from '../types/journal';
 import { shiftIsoDate } from './analytics';
-import { computeStreakAchievements, STREAK_BADGES } from './streakBadges';
+import { computeStreakAchievements, getEmblemPalette, STREAK_BADGES } from './streakBadges';
 
 function makeEntry(date: string): JournalEntry {
   return {
@@ -86,4 +86,21 @@ test('computeStreakAchievements unlocks all milestones at 100 consecutive days',
   assert.equal(summary.currentStreak, 100);
   assert.equal(summary.unlockedCount, STREAK_BADGES.length);
   assert.equal(summary.nextMilestone, null);
+});
+
+test('getEmblemPalette returns distinct theme-aware unlocked and soft-tinted locked palettes for all tiers', () => {
+  const unlockedPairs = new Set<string>();
+  for (const badge of STREAK_BADGES) {
+    const unlocked = getEmblemPalette(badge.id, true);
+    const locked = getEmblemPalette(badge.id, false);
+
+    assert.ok(unlocked.primary.includes('var(--emblem-'));
+    assert.ok(unlocked.accent.includes('var(--emblem-'));
+    assert.ok(unlocked.tileFill.includes('color-mix'));
+    assert.ok(locked.primary.includes('color-mix'));
+    assert.ok(locked.tileFill.includes('var(--emblem-locked-tile-mix)'));
+    assert.ok(unlocked.accentFillOpacity > locked.accentFillOpacity);
+    unlockedPairs.add(`${unlocked.primary}|${unlocked.accent}`);
+  }
+  assert.equal(unlockedPairs.size, STREAK_BADGES.length);
 });

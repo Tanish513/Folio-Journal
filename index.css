@@ -21,6 +21,18 @@
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Theme-reactive milestone emblem tokens (derived from each theme's 3-series editorial palette) */
+  --emblem-a: var(--violet);
+  --emblem-b: var(--vermilion);
+  --emblem-c: var(--magenta);
+  --emblem-crest: var(--band);
+  --emblem-tile-mix: 15%;
+  --emblem-border-mix: 46%;
+  --emblem-locked-tile-mix: 7%;
+  --emblem-locked-border-mix: 24%;
+  --emblem-locked-stroke-mix: 60%;
+  --emblem-locked-accent-mix: 50%;
 }
 
 /* Default: Night Edition */
@@ -83,6 +95,7 @@
   --violet-600: #1B2F57;
   --neutral-data: #D6CDBB;
   --scrim: color-mix(in srgb, #1A1714 42%, transparent);
+  --emblem-crest: #8C6A1C;
 }
 
 :root[data-theme="lavender-press"],
@@ -113,6 +126,8 @@
   --violet-600: #3A22A8;
   --neutral-data: #CFCBD9;
   --scrim: color-mix(in srgb, #121116 42%, transparent);
+  --emblem-a: var(--violet-ink);
+  --emblem-crest: var(--violet-ink);
 }
 
 :root[data-theme="forest-ochre"],
@@ -143,6 +158,8 @@
   --violet-600: #1B3F26;
   --neutral-data: #D3CDB6;
   --scrim: color-mix(in srgb, #18201A 42%, transparent);
+  --emblem-a: var(--violet-ink);
+  --emblem-crest: #8F5B06;
 }
 
 :root[data-theme="gazette-mono"],
@@ -173,6 +190,16 @@
   --violet-600: #1F1F1F;
   --neutral-data: #E0E0E0;
   --scrim: color-mix(in srgb, #0A0A0A 42%, transparent);
+  --emblem-a: #0A0A0A;
+  --emblem-b: #242424;
+  --emblem-c: #3D3D3D;
+  --emblem-crest: #0A0A0A;
+  --emblem-tile-mix: 10%;
+  --emblem-border-mix: 68%;
+  --emblem-locked-tile-mix: 4%;
+  --emblem-locked-border-mix: 34%;
+  --emblem-locked-stroke-mix: 44%;
+  --emblem-locked-accent-mix: 34%;
 }
 
 :root[data-theme="swiss-poster"],
@@ -203,6 +230,10 @@
   --violet-600: #7E0B10;
   --neutral-data: #D9D6CF;
   --scrim: color-mix(in srgb, #111111 42%, transparent);
+  --emblem-a: #1E4FD6;
+  --emblem-b: #D7141A;
+  --emblem-c: #9A6300;
+  --emblem-crest: #D7141A;
 }
 
 :root[data-theme="riso-pastel"],

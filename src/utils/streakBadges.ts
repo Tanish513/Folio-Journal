@@ -163,3 +163,47 @@ export function computeStreakAchievements(
     badges,
   };
 }
+
+export interface EmblemPalette {
+  tileFill: string;
+  tileBorder: string;
+  primary: string;
+  accent: string;
+  accentFillOpacity: number;
+}
+
+const EMBLEM_TIER_TOKENS: Record<StreakBadgeId, { primary: string; accent: string }> = {
+  'three-day-spark': { primary: 'var(--emblem-b)', accent: 'var(--emblem-a)' },
+  'seven-day-cadence': { primary: 'var(--emblem-a)', accent: 'var(--emblem-c)' },
+  'fourteen-day-fortnight': { primary: 'var(--emblem-c)', accent: 'var(--emblem-b)' },
+  'thirty-day-edition': { primary: 'var(--emblem-a)', accent: 'var(--emblem-b)' },
+  'sixty-day-volume': { primary: 'var(--emblem-b)', accent: 'var(--emblem-c)' },
+  'hundred-day-folio': { primary: 'var(--emblem-crest)', accent: 'var(--emblem-a)' },
+};
+
+/**
+ * Resolves theme-aware SVG colors for a milestone emblem.
+ * Unlocked emblems use full theme tier colors on a softly tinted seal plate;
+ * in-progress emblems use a calmer muted tint of the same theme tier color.
+ */
+export function getEmblemPalette(id: StreakBadgeId, unlocked: boolean): EmblemPalette {
+  const tier = EMBLEM_TIER_TOKENS[id];
+
+  if (unlocked) {
+    return {
+      tileFill: `color-mix(in srgb, ${tier.primary} var(--emblem-tile-mix), var(--paper))`,
+      tileBorder: `color-mix(in srgb, ${tier.primary} var(--emblem-border-mix), var(--rule))`,
+      primary: tier.primary,
+      accent: tier.accent,
+      accentFillOpacity: 0.32,
+    };
+  }
+
+  return {
+    tileFill: `color-mix(in srgb, ${tier.primary} var(--emblem-locked-tile-mix), var(--paper))`,
+    tileBorder: `color-mix(in srgb, ${tier.primary} var(--emblem-locked-border-mix), var(--rule))`,
+    primary: `color-mix(in srgb, ${tier.primary} var(--emblem-locked-stroke-mix), var(--ink-3))`,
+    accent: `color-mix(in srgb, ${tier.accent} var(--emblem-locked-accent-mix), var(--ink-3))`,
+    accentFillOpacity: 0.16,
+  };
+}
