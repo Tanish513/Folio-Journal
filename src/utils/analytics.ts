@@ -1,0 +1,482 @@
+import {
+  BLUEPRINT_LIMITS,
+  MOOD_LABELS,
+  type CalendarCell,
+  type HabitStat,
+  type JournalEntry,
+  type JournalKpis,
+  type MoodSplit,
+  type OlsResult,
+  type ValidationResult,
+} from '../types/journal';
+
+export function getTodayIso(now: Date = new Date()): string {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function parseIsoDate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0, 0);
+}
+
+export function shiftIsoDate(iso: string, deltaDays: number): string {
+  const dt = parseIsoDate(iso);
+  dt.setDate(dt.getDate() + deltaDays);
+  return getTodayIso(dt);
+}
+
+export function daysBetweenIso(earlierIso: string, laterIso: string): number {
+  const a = parseIsoDate(earlierIso).getTime();
+  const b = parseIsoDate(laterIso).getTime();
+  return Math.round((b - a) / 86_400_000);
+}
+
+export function formatLongDate(iso: string): string {
+  if (!BLUEPRINT_LIMITS.DATE_PATTERN.test(iso)) return iso;
+  const dt = parseIsoDate(iso);
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(dt);
+}
+
+export function formatShortDate(iso: string): string {
+  if (!BLUEPRINT_LIMITS.DATE_PATTERN.test(iso)) return iso;
+  const dt = parseIsoDate(iso);
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+  }).format(dt);
+}
+
+export function countWords(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
+
+export function sanitizeStringList(items: string[], maxItems: number): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of items) {
+    const cleaned = raw.trim().slice(0, BLUEPRINT_LIMITS.ITEM_TEXT_MAX);
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(cleaned);
+    if (result.length >= maxItems) break;
+  }
+  return result;
+}
+
+export function sanitizeEntry(entry: JournalEntry): JournalEntry {
+  const mood = Math.min(
+    BLUEPRINT_LIMITS.MOOD_MAX,
+    Math.max(BLUEPRINT_LIMITS.MOOD_MIN, Math.round(Number(entry.mood) || 3))
+  );
+  const energy = Math.min(
+    BLUEPRINT_LIMITS.ENERGY_MAX,
+    Math.max(BLUEPRINT_LIMITS.ENERGY_MIN, Math.round(Number(entry.energy) || 3))
+  );
+  const rawSleep = Number(entry.sleepHours);
+  const sleepHours = Number.isFinite(rawSleep)
+    ? Math.round(Math.min(BLUEPRINT_LIMITS.SLEEP_MAX, Math.max(BLUEPRINT_LIMITS.SLEEP_MIN, rawSleep)) * 2) / 2
+    : 7;
+
+  return {
+    date: entry.date.trim().slice(0, 10),
+    title: entry.title.trim().slice(0, BLUEPRINT_LIMITS.TITLE_MAX),
+    body: entry.body.trim().slice(0, BLUEPRINT_LIMITS.BODY_MAX),
+    highlight: entry.highlight.trim().slice(0, BLUEPRINT_LIMITS.HIGHLIGHT_MAX),
+    prompt: entry.prompt.trim().slice(0, BLUEPRINT_LIMITS.PROMPT_MAX),
+    mood,
+    energy,
+    sleepHours,
+    completedHabits: sanitizeStringList(entry.completedHabits || [], BLUEPRINT_LIMITS.HABITS_MAX),
+    tags: sanitizeStringList(entry.tags || [], BLUEPRINT_LIMITS.TAGS_MAX),
+    isMilestone: Boolean(entry.isMilestone),
+    isSample: entry.isSample,
+    createdAtMs: entry.createdAtMs,
+    updatedAtMs: entry.updatedAtMs,
+  };
+}
+
+export function validateEntry(entry: JournalEntry): ValidationResult {
+  const errors: string[] = [];
+  if (!BLUEPRINT_LIMITS.DATE_PATTERN.test(entry.date)) {
+    errors.push('Date must be in YYYY-MM-DD format.');
+  }
+  const hasContent =
+    entry.title.trim().length > 0 ||
+    entry.body.trim().length > 0 ||
+    entry.highlight.trim().length > 0 ||
+    entry.completedHabits.length > 0;
+
+  if (!hasContent) {
+    errors.push('Add a headline, reflection, highlight, or at least one completed habit before saving.');
+  }
+  if (entry.title.length > BLUEPRINT_LIMITS.TITLE_MAX) {
+    errors.push(`Headline must be ${BLUEPRINT_LIMITS.TITLE_MAX} characters or fewer.`);
+  }
+  if (entry.body.length > BLUEPRINT_LIMITS.BODY_MAX) {
+    errors.push(`Reflection must be ${BLUEPRINT_LIMITS.BODY_MAX} characters or fewer.`);
+  }
+  if (!Number.isInteger(entry.mood) || entry.mood < BLUEPRINT_LIMITS.MOOD_MIN || entry.mood > BLUEPRINT_LIMITS.MOOD_MAX) {
+    errors.push('Mood must be an integer between 1 and 5.');
+  }
+  if (!Number.isInteger(entry.energy) || entry.energy < BLUEPRINT_LIMITS.ENERGY_MIN || entry.energy > BLUEPRINT_LIMITS.ENERGY_MAX) {
+    errors.push('Energy must be an integer between 1 and 5.');
+  }
+  if (!Number.isFinite(entry.sleepHours) || entry.sleepHours < BLUEPRINT_LIMITS.SLEEP_MIN || entry.sleepHours > BLUEPRINT_LIMITS.SLEEP_MAX) {
+    errors.push('Sleep hours must be between 0 and 24.');
+  }
+  return { valid: errors.length === 0, errors };
+}
+
+export function computeStreaks(entries: JournalEntry[], todayIso: string): { current: number; longest: number } {
+  if (entries.length === 0) return { current: 0, longest: 0 };
+  const dateSet = new Set(entries.map((e) => e.date));
+  const sortedAsc = Array.from(dateSet).sort();
+
+  // Longest consecutive run
+  let longest = 0;
+  let run = 0;
+  let prev: string | null = null;
+  for (const date of sortedAsc) {
+    if (prev && daysBetweenIso(prev, date) === 1) {
+      run += 1;
+    } else {
+      run = 1;
+    }
+    if (run > longest) longest = run;
+    prev = date;
+  }
+
+  // Current streak: anchored at today, or yesterday if today hasn't been logged yet
+  let anchor = todayIso;
+  if (!dateSet.has(anchor)) {
+    const yesterday = shiftIsoDate(todayIso, -1);
+    if (dateSet.has(yesterday)) {
+      anchor = yesterday;
+    } else {
+      return { current: 0, longest };
+    }
+  }
+
+  let current = 0;
+  let cursor = anchor;
+  while (dateSet.has(cursor)) {
+    current += 1;
+    cursor = shiftIsoDate(cursor, -1);
+  }
+  return { current, longest };
+}
+
+export function filterEntriesByWindow(
+  entries: JournalEntry[],
+  windowDays: number | null,
+  todayIso: string
+): JournalEntry[] {
+  if (windowDays === null) return entries;
+  const cutoff = shiftIsoDate(todayIso, -(windowDays - 1));
+  return entries.filter((e) => e.date >= cutoff && e.date <= todayIso);
+}
+
+export function computeKpis(
+  entries: JournalEntry[],
+  habits: string[],
+  todayIso: string
+): JournalKpis {
+  const { current, longest } = computeStreaks(entries, todayIso);
+  const recent = filterEntriesByWindow(entries, 30, todayIso);
+
+  const avgMood30d =
+    recent.length > 0
+      ? Number((recent.reduce((sum, e) => sum + e.mood, 0) / recent.length).toFixed(1))
+      : null;
+
+  const avgSleep30d =
+    recent.length > 0
+      ? Number((recent.reduce((sum, e) => sum + e.sleepHours, 0) / recent.length).toFixed(1))
+      : null;
+
+  let habitRate30d: number | null = null;
+  if (recent.length > 0 && habits.length > 0) {
+    const habitSet = new Set(habits);
+    const totalPossible = recent.length * habits.length;
+    const totalCompleted = recent.reduce(
+      (sum, e) => sum + e.completedHabits.filter((h) => habitSet.has(h)).length,
+      0
+    );
+    habitRate30d = Math.round((totalCompleted / totalPossible) * 100);
+  }
+
+  const totalWords = entries.reduce(
+    (sum, e) => sum + countWords(e.title) + countWords(e.body) + countWords(e.highlight),
+    0
+  );
+
+  return {
+    totalEntries: entries.length,
+    currentStreak: current,
+    longestStreak: longest,
+    avgMood30d,
+    avgSleep30d,
+    habitRate30d,
+    totalWords,
+  };
+}
+
+export function computeCalendarMatrix(
+  entries: JournalEntry[],
+  habits: string[],
+  todayIso: string,
+  days = 84
+): CalendarCell[] {
+  const byDate = new Map(entries.map((e) => [e.date, e]));
+  const habitSet = new Set(habits);
+  const cells: CalendarCell[] = [];
+
+  for (let offset = -(days - 1); offset <= 0; offset += 1) {
+    const date = shiftIsoDate(todayIso, offset);
+    const entry = byDate.get(date) ?? null;
+    const completedCount = entry
+      ? entry.completedHabits.filter((h) => habitSet.has(h)).length
+      : 0;
+    const habitRatio =
+      entry && habits.length > 0 ? Math.min(1, completedCount / habits.length) : 0;
+
+    cells.push({
+      date,
+      dayOfWeek: parseIsoDate(date).getDay(),
+      entry,
+      habitRatio,
+      mood: entry ? entry.mood : 0,
+      isToday: date === todayIso,
+    });
+  }
+  return cells;
+}
+
+export function computeHabitStats(
+  entries: JournalEntry[],
+  habits: string[],
+  windowDays: number | null,
+  todayIso: string
+): HabitStat[] {
+  const scoped = filterEntriesByWindow(entries, windowDays, todayIso);
+  const sortedDesc = [...entries].sort((a, b) => b.date.localeCompare(a.date));
+
+  return habits.map((habit) => {
+    const completedDays = scoped.filter((e) => e.completedHabits.includes(habit)).length;
+    const eligibleDays = scoped.length;
+    const rate = eligibleDays > 0 ? Math.round((completedDays / eligibleDays) * 100) : 0;
+
+    let streak = 0;
+    let prevDate: string | null = null;
+    for (const entry of sortedDesc) {
+      if (!entry.completedHabits.includes(habit)) {
+        if (entry.date === todayIso && streak === 0) continue;
+        break;
+      }
+      if (prevDate && daysBetweenIso(entry.date, prevDate) > 1) break;
+      streak += 1;
+      prevDate = entry.date;
+    }
+
+    return { habit, completedDays, eligibleDays, rate, streak };
+  });
+}
+
+export function computeMoodDistribution(
+  entries: JournalEntry[],
+  windowDays: number | null,
+  todayIso: string
+): MoodSplit {
+  const scoped = filterEntriesByWindow(entries, windowDays, todayIso);
+  const total = scoped.length;
+  if (total === 0) {
+    return { elevated: 0, steady: 0, low: 0, counts: { elevated: 0, steady: 0, low: 0 }, total: 0 };
+  }
+
+  let elevatedCount = 0;
+  let steadyCount = 0;
+  let lowCount = 0;
+  for (const e of scoped) {
+    if (e.mood >= 4) elevatedCount += 1;
+    else if (e.mood === 3) steadyCount += 1;
+    else lowCount += 1;
+  }
+
+  const elevated = Math.round((elevatedCount / total) * 100);
+  const steady = Math.round((steadyCount / total) * 100);
+  const low = Math.max(0, 100 - elevated - steady);
+
+  return {
+    elevated,
+    steady,
+    low,
+    counts: { elevated: elevatedCount, steady: steadyCount, low: lowCount },
+    total,
+  };
+}
+
+export function computeOlsRegression(points: Array<{ x: number; y: number }>): OlsResult | null {
+  const n = points.length;
+  if (n < 2) return null;
+
+  const meanX = points.reduce((s, p) => s + p.x, 0) / n;
+  const meanY = points.reduce((s, p) => s + p.y, 0) / n;
+
+  let sxx = 0;
+  let sxy = 0;
+  let syy = 0;
+  for (const p of points) {
+    const dx = p.x - meanX;
+    const dy = p.y - meanY;
+    sxx += dx * dx;
+    sxy += dx * dy;
+    syy += dy * dy;
+  }
+
+  if (sxx === 0) {
+    return { slope: 0, intercept: meanY, r2: 0, n };
+  }
+
+  const slope = sxy / sxx;
+  const intercept = meanY - slope * meanX;
+  const r2 = syy === 0 ? 1 : Math.max(0, Math.min(1, (sxy * sxy) / (sxx * syy)));
+
+  return {
+    slope: Number(slope.toFixed(3)),
+    intercept: Number(intercept.toFixed(3)),
+    r2: Number(r2.toFixed(2)),
+    n,
+  };
+}
+
+export type ArchiveSortKey = 'date' | 'mood' | 'energy' | 'sleepHours' | 'habits';
+
+export function filterAndSortEntries(
+  entries: JournalEntry[],
+  searchQuery: string,
+  moodBucket: 'all' | 'elevated' | 'steady' | 'low',
+  sortBy: ArchiveSortKey,
+  sortDir: 'asc' | 'desc'
+): JournalEntry[] {
+  const q = searchQuery.trim().toLowerCase();
+
+  const filtered = entries.filter((entry) => {
+    if (moodBucket === 'elevated' && entry.mood < 4) return false;
+    if (moodBucket === 'steady' && entry.mood !== 3) return false;
+    if (moodBucket === 'low' && entry.mood > 2) return false;
+
+    if (!q) return true;
+    const haystack = [
+      entry.date,
+      entry.title,
+      entry.body,
+      entry.highlight,
+      MOOD_LABELS[entry.mood] || '',
+      ...entry.tags,
+      ...entry.completedHabits,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(q);
+  });
+
+  const dir = sortDir === 'asc' ? 1 : -1;
+  return [...filtered].sort((a, b) => {
+    switch (sortBy) {
+      case 'mood':
+        return (a.mood - b.mood) * dir || b.date.localeCompare(a.date);
+      case 'energy':
+        return (a.energy - b.energy) * dir || b.date.localeCompare(a.date);
+      case 'sleepHours':
+        return (a.sleepHours - b.sleepHours) * dir || b.date.localeCompare(a.date);
+      case 'habits':
+        return (a.completedHabits.length - b.completedHabits.length) * dir || b.date.localeCompare(a.date);
+      case 'date':
+      default:
+        return a.date.localeCompare(b.date) * dir;
+    }
+  });
+}
+
+function escapeCsvCell(value: string | number | boolean): string {
+  const str = String(value);
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function exportEntriesToCsv(entries: JournalEntry[]): string {
+  const header = [
+    'Date',
+    'Title',
+    'Mood (1-5)',
+    'Mood Label',
+    'Energy (1-5)',
+    'Sleep Hours',
+    'Completed Habits',
+    'Tags',
+    'Highlight',
+    'Milestone',
+    'Reflection',
+  ];
+  const rows = [...entries]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((e) =>
+      [
+        e.date,
+        e.title,
+        e.mood,
+        MOOD_LABELS[e.mood] || '',
+        e.energy,
+        e.sleepHours,
+        e.completedHabits.join('; '),
+        e.tags.join('; '),
+        e.highlight,
+        e.isMilestone ? 'Yes' : 'No',
+        e.body,
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+  return [header.join(','), ...rows].join('\n');
+}
+
+export function exportEntriesToMarkdown(entries: JournalEntry[]): string {
+  const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date));
+  const sections = sorted.map((e) => {
+    const lines: string[] = [
+      `## ${e.date} — ${e.title || 'Daily Entry'}`,
+      '',
+      `- **Mood:** ${e.mood}/5 (${MOOD_LABELS[e.mood] || ''})`,
+      `- **Energy:** ${e.energy}/5`,
+      `- **Sleep:** ${e.sleepHours}h`,
+      `- **Habits:** ${e.completedHabits.length > 0 ? e.completedHabits.join(', ') : 'None logged'}`,
+    ];
+    if (e.tags.length > 0) {
+      lines.push(`- **Tags:** ${e.tags.join(', ')}`);
+    }
+    if (e.highlight) {
+      lines.push('', `> **Highlight:** ${e.highlight}`);
+    }
+    if (e.body) {
+      lines.push('', e.body);
+    }
+    lines.push('', '---');
+    return lines.join('\n');
+  });
+
+  return `# Folio Daily Journal Export\n\nTotal entries: ${sorted.length}\n\n${sections.join('\n\n')}`;
+}

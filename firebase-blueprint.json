@@ -1,0 +1,173 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user preferences and custom daily habit definitions for the journal owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the journal owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the journal masthead.",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "theme": {
+          "type": "string",
+          "description": "Selected Folio WCAG AA colour theme identifier.",
+          "enum": [
+            "night-edition",
+            "lavender-press",
+            "newsprint",
+            "gazette-mono",
+            "swiss-poster",
+            "forest-ochre",
+            "riso-pastel"
+          ]
+        },
+        "habits": {
+          "type": "array",
+          "description": "Bounded list of up to 12 custom daily habit labels tracked by the user."
+        },
+        "demoSeeded": {
+          "type": "boolean",
+          "description": "Flag tracking whether sample entries were seeded for this user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "theme",
+        "habits",
+        "demoSeeded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "A single day's diary reflection, daily highlight, mood/energy/sleep ratings, completed habits, and tags.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the entry owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Calendar date in ISO YYYY-MM-DD format matching the document ID.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Short headline for the day's entry.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "body": {
+          "type": "string",
+          "description": "Freeform daily diary reflection text.",
+          "minLength": 0,
+          "maxLength": 12000
+        },
+        "highlight": {
+          "type": "string",
+          "description": "One-line daily highlight or gratitude note.",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "prompt": {
+          "type": "string",
+          "description": "Optional writing prompt shown when the entry was composed.",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "mood": {
+          "type": "number",
+          "description": "Daily mood rating from 1 (Low) to 5 (Radiant)."
+        },
+        "energy": {
+          "type": "number",
+          "description": "Daily energy rating from 1 (Drained) to 5 (Charged)."
+        },
+        "sleepHours": {
+          "type": "number",
+          "description": "Hours slept the previous night, between 0 and 24."
+        },
+        "completedHabits": {
+          "type": "array",
+          "description": "Bounded list of up to 12 habit labels completed on this date."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded list of up to 8 topic tags for filtering and archive search."
+        },
+        "isMilestone": {
+          "type": "boolean",
+          "description": "Whether this entry appears as a clickable milestone on the timeline."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "uid",
+        "date",
+        "title",
+        "body",
+        "highlight",
+        "prompt",
+        "mood",
+        "energy",
+        "sleepHours",
+        "completedHabits",
+        "tags",
+        "isMilestone",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Owner-only document storing journal settings, theme preference, and custom daily habits."
+    },
+    "/users/{userId}/entries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/JournalEntry"
+      },
+      "description": "Owner-only subcollection of daily journal entries keyed by ISO date YYYY-MM-DD."
+    }
+  }
+}

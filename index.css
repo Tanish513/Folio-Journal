@@ -1,0 +1,492 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   Folio Daily Journal — Editorial Design System & 7 WCAG 2.2 AA Themes
+   Default Theme: Night Edition (#121318 obsidian paper, #F2B84B amber band)
+   ============================================================================ */
+
+:root {
+  --band-hairline: color-mix(in srgb, var(--white) 45%, transparent);
+  --band-rule: color-mix(in srgb, var(--white) 22%, transparent);
+  --grid-line: color-mix(in srgb, var(--violet) 15%, transparent);
+  --scrim: color-mix(in srgb, #000000 66%, transparent);
+
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --gutter: 24px;
+  --outer-margin: clamp(18px, 3.6vw, 56px);
+  --container-max: 1400px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Default: Night Edition */
+:root,
+:root[data-theme="night-edition"],
+[data-swatch="night-edition"] {
+  color-scheme: dark;
+  --paper: #121318;
+  --paper-raised: #1C1E26;
+  --paper-subtle: #171920;
+  --ink: #ECEAF2;
+  --ink-2: #BEB9C9;
+  --ink-3: #9691A3;
+  --rule: #343744;
+  --band: #F2B84B;
+  --white: #121318;
+  --violet: #8FA2FF;
+  --violet-ink: #AAB9FF;
+  --vermilion: #FF7A59;
+  --vermilion-ink: #FF9478;
+  --magenta: #E58AF0;
+  --on-violet: #121318;
+  --on-vermilion: #121318;
+  --on-magenta: #121318;
+  --violet-100: #1D2030;
+  --violet-200: #293159;
+  --violet-300: #384688;
+  --violet-400: #5368C4;
+  --violet-500: #8FA2FF;
+  --violet-600: #C8D2FF;
+  --neutral-data: #2B2D38;
+  --scrim: color-mix(in srgb, #000000 68%, transparent);
+}
+
+:root[data-theme="newsprint"],
+[data-swatch="newsprint"] {
+  color-scheme: light;
+  --paper: #F0EADB;
+  --paper-raised: #F8F4EA;
+  --paper-subtle: #EAE2CF;
+  --ink: #1A1714;
+  --ink-2: #4A4239;
+  --ink-3: #655B4F;
+  --rule: #C9BEA9;
+  --band: #1A1714;
+  --white: #F0EADB;
+  --violet: #2C4F8C;
+  --violet-ink: #2C4F8C;
+  --vermilion: #B23A1E;
+  --vermilion-ink: #9E3219;
+  --magenta: #8C6A1C;
+  --on-violet: #F8F4EA;
+  --on-vermilion: #F8F4EA;
+  --on-magenta: #F8F4EA;
+  --violet-100: #E4E3E0;
+  --violet-200: #C3CAD6;
+  --violet-300: #94A5C0;
+  --violet-400: #6D84AC;
+  --violet-500: #2C4F8C;
+  --violet-600: #1B2F57;
+  --neutral-data: #D6CDBB;
+  --scrim: color-mix(in srgb, #1A1714 42%, transparent);
+}
+
+:root[data-theme="lavender-press"],
+[data-swatch="lavender-press"] {
+  color-scheme: light;
+  --paper: #E8E6EF;
+  --paper-raised: #F4F3F8;
+  --paper-subtle: #DFDCE9;
+  --ink: #121116;
+  --ink-2: #4A4752;
+  --ink-3: #625F6B;
+  --rule: #B8B4C4;
+  --band: #6C50F6;
+  --white: #FFFFFF;
+  --violet: #7C63FF;
+  --violet-ink: #5A3BE6;
+  --vermilion: #E2492C;
+  --vermilion-ink: #B5321A;
+  --magenta: #C04BD9;
+  --on-violet: #121116;
+  --on-vermilion: #121116;
+  --on-magenta: #121116;
+  --violet-100: #E4DFFC;
+  --violet-200: #C9BEFB;
+  --violet-300: #A797FC;
+  --violet-400: #7C63FF;
+  --violet-500: #5A3BE6;
+  --violet-600: #3A22A8;
+  --neutral-data: #CFCBD9;
+  --scrim: color-mix(in srgb, #121116 42%, transparent);
+}
+
+:root[data-theme="forest-ochre"],
+[data-swatch="forest-ochre"] {
+  color-scheme: light;
+  --paper: #EAE6D6;
+  --paper-raised: #F4F1E6;
+  --paper-subtle: #E1DCC8;
+  --ink: #18201A;
+  --ink-2: #3F4A40;
+  --ink-3: #58625A;
+  --rule: #BDB89F;
+  --band: #24432E;
+  --white: #F4F1E6;
+  --violet: #3B7A4B;
+  --violet-ink: #2C6339;
+  --vermilion: #8F5B06;
+  --vermilion-ink: #835406;
+  --magenta: #A5432A;
+  --on-violet: #F4F1E6;
+  --on-vermilion: #F4F1E6;
+  --on-magenta: #F4F1E6;
+  --violet-100: #E3E5D3;
+  --violet-200: #C3D3B6;
+  --violet-300: #9DBB92;
+  --violet-400: #76A06F;
+  --violet-500: #2F6A3F;
+  --violet-600: #1B3F26;
+  --neutral-data: #D3CDB6;
+  --scrim: color-mix(in srgb, #18201A 42%, transparent);
+}
+
+:root[data-theme="gazette-mono"],
+[data-swatch="gazette-mono"] {
+  color-scheme: light;
+  --paper: #FFFFFF;
+  --paper-raised: #F4F4F4;
+  --paper-subtle: #EDEDED;
+  --ink: #0A0A0A;
+  --ink-2: #3D3D3D;
+  --ink-3: #595959;
+  --rule: #BDBDBD;
+  --band: #0A0A0A;
+  --white: #FFFFFF;
+  --violet: #4A4A4A;
+  --violet-ink: #0A0A0A;
+  --vermilion: #8C8C8C;
+  --vermilion-ink: #4A4A4A;
+  --magenta: #6B6B6B;
+  --on-violet: #FFFFFF;
+  --on-vermilion: #0A0A0A;
+  --on-magenta: #FFFFFF;
+  --violet-100: #F0F0F0;
+  --violet-200: #D6D6D6;
+  --violet-300: #B3B3B3;
+  --violet-400: #8C8C8C;
+  --violet-500: #4A4A4A;
+  --violet-600: #1F1F1F;
+  --neutral-data: #E0E0E0;
+  --scrim: color-mix(in srgb, #0A0A0A 42%, transparent);
+}
+
+:root[data-theme="swiss-poster"],
+[data-swatch="swiss-poster"] {
+  color-scheme: light;
+  --paper: #F3F1EC;
+  --paper-raised: #FBFAF7;
+  --paper-subtle: #E9E6DF;
+  --ink: #111111;
+  --ink-2: #3F3F3F;
+  --ink-3: #5E5E5E;
+  --rule: #C4C1BA;
+  --band: #D7141A;
+  --white: #FFFFFF;
+  --violet: #D7141A;
+  --violet-ink: #B5101A;
+  --vermilion: #1E4FD6;
+  --vermilion-ink: #1A44B8;
+  --magenta: #737373;
+  --on-violet: #FFFFFF;
+  --on-vermilion: #FFFFFF;
+  --on-magenta: #FFFFFF;
+  --violet-100: #F6E3DF;
+  --violet-200: #F0BDB5;
+  --violet-300: #E88A7F;
+  --violet-400: #E0564C;
+  --violet-500: #C21218;
+  --violet-600: #7E0B10;
+  --neutral-data: #D9D6CF;
+  --scrim: color-mix(in srgb, #111111 42%, transparent);
+}
+
+:root[data-theme="riso-pastel"],
+[data-swatch="riso-pastel"] {
+  color-scheme: light;
+  --paper: #F7F2E8;
+  --paper-raised: #FDFAF4;
+  --paper-subtle: #EFE8DC;
+  --ink: #22203A;
+  --ink-2: #4C4864;
+  --ink-3: #625E7A;
+  --rule: #D9CFE0;
+  --band: #D6246E;
+  --white: #FFFFFF;
+  --violet: #0074BE;
+  --violet-ink: #005E9C;
+  --vermilion: #D6246E;
+  --vermilion-ink: #B01A58;
+  --magenta: #007F78;
+  --on-violet: #FFFFFF;
+  --on-vermilion: #FFFFFF;
+  --on-magenta: #FFFFFF;
+  --violet-100: #EAF1F7;
+  --violet-200: #CFE3F2;
+  --violet-300: #A6CDEB;
+  --violet-400: #6FB0E0;
+  --violet-500: #0067A8;
+  --violet-600: #00446F;
+  --neutral-data: #E3DCEB;
+  --scrim: color-mix(in srgb, #22203A 42%, transparent);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+:focus-visible {
+  outline: 2px solid var(--violet-ink);
+  outline-offset: 2px;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Folio Editorial Spread Architecture */
+.folio-container {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding-left: var(--outer-margin);
+  padding-right: var(--outer-margin);
+}
+
+.folio-spread {
+  position: relative;
+  padding-top: 64px;
+  padding-bottom: 64px;
+  border-bottom: 1px solid var(--rule);
+  scroll-margin-top: 52px;
+}
+
+.folio-spread--first {
+  padding-top: 72px;
+}
+
+.folio-spine-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: 40px;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .folio-spine-grid--spined::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -24px;
+    bottom: -24px;
+    width: 1px;
+    background: var(--rule);
+    pointer-events: none;
+  }
+}
+
+/* Segmented Folio Buttons (sharp architectural corners) */
+.folio-seg-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  padding-top: 1px;
+  padding-left: 1px;
+}
+
+.folio-seg-btn {
+  appearance: none;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  margin: -1px 0 0 -1px;
+  min-height: 36px;
+  padding: 0 14px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms var(--ease-std), color 140ms var(--ease-std), border-color 140ms var(--ease-std);
+}
+
+.folio-seg-btn:hover {
+  background: var(--paper-raised);
+  border-color: var(--ink-3);
+}
+
+.folio-seg-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+  position: relative;
+  z-index: 1;
+}
+
+.folio-btn-primary {
+  appearance: none;
+  background: var(--band);
+  color: var(--white);
+  border: 1px solid var(--band);
+  min-height: 40px;
+  padding: 0 20px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: opacity 150ms var(--ease-std), transform 120ms var(--ease-out);
+}
+
+.folio-btn-primary:hover {
+  opacity: 0.9;
+}
+
+.folio-btn-primary:active {
+  transform: translateY(1px);
+}
+
+.folio-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.folio-btn-outline {
+  appearance: none;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  min-height: 36px;
+  padding: 0 14px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms var(--ease-std), border-color 140ms var(--ease-std);
+}
+
+.folio-btn-outline:hover {
+  background: var(--paper-raised);
+  border-color: var(--ink-2);
+}
+
+.folio-input,
+.folio-textarea {
+  width: 100%;
+  background: var(--paper-raised);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.65;
+  transition: border-color 140ms var(--ease-std), background-color 140ms var(--ease-std);
+}
+
+.folio-input:focus,
+.folio-textarea:focus {
+  outline: none;
+  border-color: var(--violet-ink);
+}
+
+.folio-input::placeholder,
+.folio-textarea::placeholder {
+  color: var(--ink-3);
+}
+
+/* Signature Rotated Numeral KPI Bars */
+.rot-num-text {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: clamp(54px, 7vw, 116px);
+  font-weight: 400;
+  line-height: 0.78;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
+  transform-origin: 0 0;
+  transform: rotate(-90deg);
+}
+
+/* Range slider styling */
+input[type="range"].folio-range {
+  accent-color: var(--violet);
+  cursor: pointer;
+}
+
+/* Dialog backdrop */
+dialog.folio-dialog {
+  padding: 0;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  max-width: 560px;
+  width: calc(100% - 32px);
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  overflow: hidden;
+}
+
+dialog.folio-dialog::backdrop {
+  background: var(--scrim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

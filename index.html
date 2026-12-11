@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night-edition">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#121318" />
+  <script>
+    (function () {
+      var ids = ['night-edition','lavender-press','newsprint','gazette-mono','swiss-poster','forest-ochre','riso-pastel'];
+      var t = 'night-edition';
+      try {
+        var s = localStorage.getItem('folio.journal.theme.v1');
+        if (ids.indexOf(s) > -1) t = s;
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <title>Folio — Daily Journal &amp; Habit Tracker</title>
+  <meta name="description" content="An editorial daily diary, mood and habit tracker with interactive personal analytics, Night Edition theme, 7 WCAG AA colour palettes, and private cloud sync." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Folio — Daily Journal &amp; Habit Tracker" />
+  <meta property="og:description" content="An editorial daily diary, mood and habit tracker with interactive personal analytics, Night Edition theme, 7 WCAG AA colour palettes, and private cloud sync." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
