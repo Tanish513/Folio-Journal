@@ -512,6 +512,13 @@ dialog.folio-dialog::backdrop {
   background: var(--scrim);
 }
 
+/* Over-the-shoulder discreet privacy veil */
+.folio-discreet-veil {
+  filter: blur(7px);
+  user-select: none;
+  transition: filter 160ms var(--ease-std);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

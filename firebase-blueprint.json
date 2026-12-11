@@ -154,6 +154,157 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "DiaryVault": {
+      "title": "DiaryVault",
+      "description": "Owner-only E2EE key bundle for the separate Diary section (PBKDF2-wrapped master key, recovery-wrapped master key, and DMK-encrypted RSA-OAEP private key).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "publicKeySpki": { "type": "string", "minLength": 32, "maxLength": 2048 },
+        "encryptedPrivateKey": { "type": "string", "minLength": 32, "maxLength": 8192 },
+        "privateKeyIv": { "type": "string", "minLength": 8, "maxLength": 64 },
+        "passphraseWrappedDmk": { "type": "string", "minLength": 16, "maxLength": 512 },
+        "passphraseSalt": { "type": "string", "minLength": 12, "maxLength": 128 },
+        "passphraseIv": { "type": "string", "minLength": 8, "maxLength": 64 },
+        "passphraseIterations": { "type": "number" },
+        "recoveryWrappedDmk": { "type": "string", "minLength": 16, "maxLength": 512 },
+        "recoverySalt": { "type": "string", "minLength": 12, "maxLength": 128 },
+        "recoveryIv": { "type": "string", "minLength": 8, "maxLength": 64 },
+        "inviteCode": { "type": "string", "minLength": 10, "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "publicKeySpki",
+        "encryptedPrivateKey",
+        "privateKeyIv",
+        "passphraseWrappedDmk",
+        "passphraseSalt",
+        "passphraseIv",
+        "passphraseIterations",
+        "recoveryWrappedDmk",
+        "recoverySalt",
+        "recoveryIv",
+        "inviteCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DiaryInvite": {
+      "title": "DiaryInvite",
+      "description": "Non-PII invite card keyed by high-entropy invite code exposing only display name and RSA-OAEP public key for friend circle key exchange.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "publicKeySpki": { "type": "string", "minLength": 32, "maxLength": 2048 },
+        "inviteCode": { "type": "string", "minLength": 10, "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "publicKeySpki",
+        "inviteCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DiaryFriend": {
+      "title": "DiaryFriend",
+      "description": "Owner-only friend circle record storing a friend's UID, display name, and public key for wrapping shared diary entry keys.",
+      "type": "object",
+      "properties": {
+        "friendUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "publicKeySpki": { "type": "string", "minLength": 32, "maxLength": 2048 },
+        "inviteCode": { "type": "string", "minLength": 10, "maxLength": 32 },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "friendUid",
+        "displayName",
+        "publicKeySpki",
+        "inviteCode",
+        "addedAt"
+      ]
+    },
+    "DiaryEntryDoc": {
+      "title": "DiaryEntryDoc",
+      "description": "End-to-end encrypted free-form diary entry with owner ciphertext and optional per-recipient wrapped shared block ciphertext.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerName": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "visibility": { "type": "string", "enum": ["private", "specific", "circle"] },
+        "shareScope": { "type": "string", "enum": ["none", "all", "selected"] },
+        "sharedBlockIds": { "type": "array" },
+        "ownerCiphertext": { "type": "string", "minLength": 16, "maxLength": 900000 },
+        "ownerIv": { "type": "string", "minLength": 8, "maxLength": 64 },
+        "ownerWrappedKey": { "type": "string", "minLength": 16, "maxLength": 512 },
+        "sharedCiphertext": { "type": "string", "minLength": 0, "maxLength": 900000 },
+        "sharedIv": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "recipientUids": { "type": "array" },
+        "recipientWrappedKeys": { "type": "object" },
+        "hasPhotos": { "type": "boolean" },
+        "hasVoice": { "type": "boolean" },
+        "hasSketches": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "ownerName",
+        "date",
+        "visibility",
+        "shareScope",
+        "sharedBlockIds",
+        "ownerCiphertext",
+        "ownerIv",
+        "ownerWrappedKey",
+        "sharedCiphertext",
+        "sharedIv",
+        "recipientUids",
+        "recipientWrappedKeys",
+        "hasPhotos",
+        "hasVoice",
+        "hasSketches",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DiaryInteraction": {
+      "title": "DiaryInteraction",
+      "description": "Encrypted emoji reaction or short reply attached exclusively to a shared diary entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "entryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "kind": { "type": "string", "enum": ["reaction", "reply"] },
+        "ciphertext": { "type": "string", "minLength": 16, "maxLength": 4096 },
+        "iv": { "type": "string", "minLength": 8, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "entryId",
+        "authorUid",
+        "authorName",
+        "kind",
+        "ciphertext",
+        "iv",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -168,6 +319,36 @@
         "$ref": "#/entities/JournalEntry"
       },
       "description": "Owner-only subcollection of daily journal entries keyed by ISO date YYYY-MM-DD."
+    },
+    "/users/{userId}/diaryFriends/{friendUid}": {
+      "schema": {
+        "$ref": "#/entities/DiaryFriend"
+      },
+      "description": "Owner-only subcollection storing trusted friend circle public keys for Diary sharing."
+    },
+    "/diaryVaults/{userId}": {
+      "schema": {
+        "$ref": "#/entities/DiaryVault"
+      },
+      "description": "Owner-only encrypted Diary key bundle (wrapped master key and encrypted private key)."
+    },
+    "/diaryInvites/{inviteCode}": {
+      "schema": {
+        "$ref": "#/entities/DiaryInvite"
+      },
+      "description": "Direct-lookup-only non-PII invite cards keyed by high-entropy invite code."
+    },
+    "/diaryEntries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/DiaryEntryDoc"
+      },
+      "description": "End-to-end encrypted Diary entries readable only by the owner or explicitly listed recipients when shared."
+    },
+    "/diaryEntries/{entryId}/interactions/{interactionId}": {
+      "schema": {
+        "$ref": "#/entities/DiaryInteraction"
+      },
+      "description": "Encrypted emoji reactions and short replies strictly forbidden on private entries."
     }
   }
 }

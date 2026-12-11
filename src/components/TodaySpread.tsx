@@ -5,8 +5,11 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Eye,
+  Lock,
   Plus,
   RefreshCw,
+  Shield,
   SlidersHorizontal,
   Trash2,
   X,
@@ -37,13 +40,21 @@ interface TodaySpreadProps {
   syncModeLabel: string;
   saving: boolean;
   introDismissed: boolean;
+  epigraphCollapsed: boolean;
+  discreetMode: boolean;
+  hasPasscodeLock: boolean;
   onSelectDate: (iso: string) => void;
   onSaveEntry: (entry: JournalEntry) => Promise<void>;
   onDeleteEntry: (date: string) => Promise<void>;
   onAddHabit: (habitName: string) => Promise<void>;
   onOpenControlPanel: () => void;
   onOpenGuide: () => void;
+  onOpenPrivacy: () => void;
+  onToggleDiscreet: () => void;
+  onLockNow: () => void;
   onDismissIntro: () => void;
+  onToggleEpigraph: () => void;
+  onWriteInDiary: (dateIso: string) => void;
 }
 
 function createDraft(date: string, existing: JournalEntry | null): JournalEntry {
@@ -79,13 +90,21 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
   syncModeLabel,
   saving,
   introDismissed,
+  epigraphCollapsed,
+  discreetMode,
+  hasPasscodeLock,
   onSelectDate,
   onSaveEntry,
   onDeleteEntry,
   onAddHabit,
   onOpenControlPanel,
   onOpenGuide,
+  onOpenPrivacy,
+  onToggleDiscreet,
+  onLockNow,
   onDismissIntro,
+  onToggleEpigraph,
+  onWriteInDiary,
 }) => {
   const [draft, setDraft] = useState<JournalEntry>(() => createDraft(selectedDate, existingEntry));
   const [tagInput, setTagInput] = useState('');
@@ -207,14 +226,14 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
       className="folio-spread folio-spread--first"
     >
       <div className="folio-container">
-        {/* Editorial masthead utility strip */}
+        {/* Compact editorial masthead strip */}
         <div
-          className="flex flex-wrap items-center justify-between gap-4 pb-4 mb-6 border-b"
+          className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b"
           style={{ borderColor: 'var(--rule)' }}
         >
           <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--ink-3)' }}>
             <span className="font-medium" style={{ color: 'var(--ink)' }}>
-              Daily Tracker &amp; Diary
+              Daily Journal
             </span>
             <span aria-hidden="true">·</span>
             <span>{themeName}</span>
@@ -222,7 +241,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
             <span>{syncModeLabel}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <nav aria-label="Jump to section" className="flex md:hidden items-center gap-3 text-xs">
               <a href="#calendar" className="no-underline hover:underline underline-offset-4" style={{ color: 'var(--ink-2)' }}>Calendar</a>
               <span aria-hidden="true" style={{ color: 'var(--ink-3)' }}>·</span>
@@ -230,10 +249,40 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
               <span aria-hidden="true" style={{ color: 'var(--ink-3)' }}>·</span>
               <a href="#archive" className="no-underline hover:underline underline-offset-4" style={{ color: 'var(--ink-2)' }}>Archive</a>
             </nav>
+            {discreetMode && (
+              <button
+                type="button"
+                onClick={onToggleDiscreet}
+                className="folio-btn-outline !min-h-[32px] text-xs whitespace-nowrap"
+                style={{ borderColor: 'var(--violet-ink)', color: 'var(--violet-ink)' }}
+              >
+                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Reveal text</span>
+              </button>
+            )}
+            {hasPasscodeLock && (
+              <button
+                type="button"
+                onClick={onLockNow}
+                className="folio-btn-outline !min-h-[32px] text-xs whitespace-nowrap"
+                aria-label="Lock journal now"
+              >
+                <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Lock</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onOpenPrivacy}
+              className="folio-btn-outline !min-h-[32px] text-xs whitespace-nowrap"
+            >
+              <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Privacy</span>
+            </button>
             <button
               type="button"
               onClick={onOpenGuide}
-              className="folio-btn-outline text-xs whitespace-nowrap"
+              className="folio-btn-outline !min-h-[32px] text-xs whitespace-nowrap"
             >
               <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Guide</span>
@@ -241,7 +290,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
             <button
               type="button"
               onClick={onOpenControlPanel}
-              className="folio-btn-outline text-xs whitespace-nowrap"
+              className="folio-btn-outline !min-h-[32px] text-xs whitespace-nowrap"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Themes &amp; habits</span>
@@ -249,21 +298,22 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
           </div>
         </div>
 
-        {/* Dismissible editorial site introduction banner */}
+        {/* Dismissible Edition Note */}
         {!introDismissed && (
           <aside
             aria-label="About Folio Journal"
-            className="mb-6 px-4 py-4 sm:px-5 sm:py-4 border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
+            className="mb-4 px-4 py-3 border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
             style={{
               background: 'var(--paper-raised)',
               borderColor: 'var(--rule)',
             }}
           >
-            <div className="space-y-1.5 max-w-3xl">
-              <p className="text-sm leading-relaxed m-0" style={{ color: 'var(--ink)' }}>
-                <strong className="font-semibold">Folio Journal</strong> pairs a daily diary and
-                check-in with live personal charts — every saved entry updates your 84-day rhythm,
-                mood trajectory, and sleep correlation.
+            <div className="space-y-1 max-w-3xl">
+              <p className="text-sm leading-snug m-0" style={{ color: 'var(--ink)' }}>
+                <strong className="font-semibold">Folio</strong> pairs this structured{' '}
+                <strong className="font-medium">Daily Journal</strong>—quick check-ins, 84-day
+                rhythm, and sleep trends—with a separate, end-to-end encrypted{' '}
+                <strong className="font-medium">Diary</strong> for long-form private writing.
               </p>
               <p
                 className="text-xs leading-relaxed m-0 flex flex-wrap items-center gap-x-2 gap-y-1"
@@ -276,12 +326,12 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">
                   <strong className="font-medium" style={{ color: 'var(--ink-2)' }}>02</strong>{' '}
-                  Track 84-day rhythm
+                  Read patterns &amp; archive
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">
                   <strong className="font-medium" style={{ color: 'var(--ink-2)' }}>03</strong>{' '}
-                  Spot sleep &amp; habit trends
+                  Open the encrypted Diary
                 </span>
               </p>
             </div>
@@ -290,7 +340,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
               <button
                 type="button"
                 onClick={onOpenGuide}
-                className="folio-btn-outline text-xs whitespace-nowrap"
+                className="folio-btn-outline !min-h-[32px] text-xs whitespace-nowrap"
               >
                 <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Read guide</span>
@@ -299,7 +349,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                 type="button"
                 onClick={onDismissIntro}
                 aria-label="Dismiss site introduction"
-                className="inline-flex items-center gap-1 bg-transparent border-0 px-1.5 py-2 text-xs underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 bg-transparent border-0 px-1 py-1.5 text-xs underline underline-offset-4 cursor-pointer whitespace-nowrap"
                 style={{ color: 'var(--ink-3)' }}
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
@@ -309,10 +359,12 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
           </aside>
         )}
 
-        {/* Daily Refreshing Inspirational Quote Banner */}
+        {/* Collapsible Daily Epigraph */}
         <DailyQuoteBanner
           selectedDate={selectedDate}
           isToday={isToday}
+          collapsed={epigraphCollapsed}
+          onToggleCollapsed={onToggleEpigraph}
           onUseAsPrompt={handleUseQuoteAsPrompt}
         />
 
@@ -375,13 +427,23 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                   </div>
                 </div>
 
-                <h1
-                  id="today-heading"
-                  className="font-display text-3xl sm:text-4xl lg:text-[42px] leading-[1.08] tracking-[-0.025em] text-balance"
-                  style={{ color: 'var(--ink)' }}
-                >
-                  {formatLongDate(selectedDate)}
-                </h1>
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
+                  <h1
+                    id="today-heading"
+                    className="font-display text-3xl sm:text-4xl lg:text-[42px] leading-[1.08] tracking-[-0.025em] text-balance"
+                    style={{ color: 'var(--ink)' }}
+                  >
+                    {formatLongDate(selectedDate)}
+                  </h1>
+                  <button
+                    type="button"
+                    onClick={() => onWriteInDiary(selectedDate)}
+                    className="bg-transparent border-0 p-0 text-xs font-medium underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                    style={{ color: 'var(--violet-ink)' }}
+                  >
+                    Write in diary →
+                  </button>
+                </div>
               </div>
 
               <hr className="border-0 border-t m-0" style={{ borderColor: 'var(--ink)' }} />
@@ -412,7 +474,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
 
                 {showPrompt && (
                   <p
-                    className="font-display italic text-base py-2.5 px-3.5 border"
+                    className={`font-display italic text-base py-2.5 px-3.5 border ${discreetMode ? 'folio-discreet-veil' : ''}`}
                     style={{
                       background: 'var(--paper-subtle)',
                       borderColor: 'var(--rule)',
@@ -440,7 +502,8 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                   value={draft.title}
                   onChange={(e) => updateDraft('title', e.target.value)}
                   placeholder="Give today a short title…"
-                  className="folio-input px-3.5 py-2.5 font-display text-lg"
+                  data-discreet={discreetMode ? 'true' : 'false'}
+                  className={`folio-input px-3.5 py-2.5 font-display text-lg ${discreetMode ? 'folio-discreet-veil' : ''}`}
                 />
               </div>
 
@@ -465,7 +528,8 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                   value={draft.body}
                   onChange={(e) => updateDraft('body', e.target.value)}
                   placeholder="Write freely about how the day unfolded—thoughts, moments, lessons, or loose notes…"
-                  className="folio-textarea px-3.5 py-3 resize-y min-h-[176px]"
+                  data-discreet={discreetMode ? 'true' : 'false'}
+                  className={`folio-textarea px-3.5 py-3 resize-y min-h-[176px] ${discreetMode ? 'folio-discreet-veil' : ''}`}
                 />
               </div>
 
@@ -485,7 +549,8 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                   value={draft.highlight}
                   onChange={(e) => updateDraft('highlight', e.target.value)}
                   placeholder="One moment worth keeping from today…"
-                  className="folio-input px-3.5 py-2 text-sm"
+                  data-discreet={discreetMode ? 'true' : 'false'}
+                  className={`folio-input px-3.5 py-2 text-sm ${discreetMode ? 'folio-discreet-veil' : ''}`}
                 />
               </div>
 

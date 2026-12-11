@@ -88,6 +88,20 @@ export function saveLocalEntries(entries: JournalEntry[]): void {
   }
 }
 
+export function clearAllLocalJournalData(options: { keepSeedSentinel?: boolean } = {}): void {
+  try {
+    localStorage.removeItem(LOCAL_ENTRIES_KEY);
+    localStorage.removeItem(LOCAL_HABITS_KEY);
+    if (options.keepSeedSentinel) {
+      localStorage.setItem(LOCAL_SEEDED_KEY, '1');
+    } else {
+      localStorage.removeItem(LOCAL_SEEDED_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 // ---- Firestore Cloud Persistence (Owner-only private sync) ----
 
 export async function ensureUserProfile(
@@ -251,6 +265,27 @@ export async function deleteCloudEntry(uid: string, date: string): Promise<void>
   const ref = doc(db, 'users', uid, 'entries', date);
   try {
     await deleteDoc(ref);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function deleteAllCloudEntries(uid: string): Promise<number> {
+  const path = `users/${uid}/entries`;
+  try {
+    const q = query(
+      collection(db, 'users', uid, 'entries'),
+      where('uid', '==', uid),
+      limit(400)
+    );
+    const snapshot = await getDocs(q);
+    if (snapshot.empty) return 0;
+    const batch = writeBatch(db);
+    for (const docSnap of snapshot.docs) {
+      batch.delete(docSnap.ref);
+    }
+    await batch.commit();
+    return snapshot.size;
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

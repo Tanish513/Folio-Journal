@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { LogIn, LogOut, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { LogIn, LogOut, Plus, RotateCcw, Shield, Trash2, X } from 'lucide-react';
 import { BLUEPRINT_LIMITS, DEFAULT_HABITS, type ThemeId } from '../types/journal';
 import { DEFAULT_THEME, THEMES } from '../utils/themes';
 
@@ -19,6 +19,7 @@ interface ControlPanelModalProps {
   onSignIn: () => void;
   onSignOut: () => void;
   onImportLocalToCloud: () => Promise<void>;
+  onOpenPrivacy: () => void;
 }
 
 export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
@@ -36,6 +37,7 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
   onSignIn,
   onSignOut,
   onImportLocalToCloud,
+  onOpenPrivacy,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [newHabit, setNewHabit] = useState('');
@@ -301,6 +303,23 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
                 </div>
               </div>
             )}
+
+            <div className="mt-4 pt-4 border-t flex items-center justify-between gap-3" style={{ borderColor: 'var(--rule)' }}>
+              <span className="text-xs" style={{ color: 'var(--ink-3)' }}>
+                Passcode lock, discreet mode &amp; encrypted backups
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenPrivacy();
+                }}
+                className="folio-btn-outline !min-h-[32px] text-xs"
+              >
+                <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Security &amp; privacy</span>
+              </button>
+            </div>
           </section>
         </div>
       </div>

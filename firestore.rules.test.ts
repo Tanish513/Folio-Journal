@@ -30,11 +30,28 @@ test('Dirty Dozen #5-#12: enforces strict schema keys, bounds, IDs, Master Gate,
   assert.match(rules, /exists\(\/databases\/\$\(database\)\/documents\/users\/\$\(userId\)\)/);
 });
 
+test('Diary E2EE rules enforce 600k PBKDF2 floor, private isolation, zero-scraping invites, and no interactions on private entries', () => {
+  assert.match(rules, /data\.passphraseIterations is int && data\.passphraseIterations >= 600000/);
+  assert.match(rules, /match \/diaryVaults\/\{userId\}[\s\S]*allow get: if isOwner\(userId\)/);
+  assert.match(rules, /match \/diaryInvites\/\{inviteCode\}[\s\S]*allow list: if false;/);
+  assert.match(rules, /data\.visibility != 'private'[\s\S]*data\.recipientUids\.size\(\) == 0/);
+  assert.match(rules, /function canInteractWithSharedDiary\(entryId\)[\s\S]*\.data\.visibility != 'private'/);
+  assert.match(rules, /match \/interactions\/\{interactionId\}[\s\S]*canInteractWithSharedDiary\(entryId\)/);
+});
+
 test('firebase-blueprint.json required keys match firestore.rules validation blueprints', () => {
-  for (const reqKey of blueprint.entities.UserProfile.required) {
-    assert.ok(rules.includes(`'${reqKey}'`), `Missing UserProfile key ${reqKey} in firestore.rules`);
-  }
-  for (const reqKey of blueprint.entities.JournalEntry.required) {
-    assert.ok(rules.includes(`'${reqKey}'`), `Missing JournalEntry key ${reqKey} in firestore.rules`);
+  const entityNames = [
+    'UserProfile',
+    'JournalEntry',
+    'DiaryVault',
+    'DiaryInvite',
+    'DiaryFriend',
+    'DiaryEntryDoc',
+    'DiaryInteraction',
+  ] as const;
+  for (const entity of entityNames) {
+    for (const reqKey of blueprint.entities[entity].required) {
+      assert.ok(rules.includes(`'${reqKey}'`), `Missing ${entity} key ${reqKey} in firestore.rules`);
+    }
   }
 });

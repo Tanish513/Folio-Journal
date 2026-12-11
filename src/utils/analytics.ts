@@ -60,11 +60,19 @@ export function countWords(text: string): number {
   return trimmed.split(/\s+/).length;
 }
 
+export function stripControlChars(input: string, allowNewlines = false): string {
+  // Strip C0/C1 control characters and NULL bytes while optionally preserving newlines/tabs
+  const pattern = allowNewlines
+    ? /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g
+    : /[\u0000-\u001F\u007F-\u009F]/g;
+  return input.replace(pattern, '');
+}
+
 export function sanitizeStringList(items: string[], maxItems: number): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
   for (const raw of items) {
-    const cleaned = raw.trim().slice(0, BLUEPRINT_LIMITS.ITEM_TEXT_MAX);
+    const cleaned = stripControlChars(raw, false).trim().slice(0, BLUEPRINT_LIMITS.ITEM_TEXT_MAX);
     if (!cleaned) continue;
     const key = cleaned.toLowerCase();
     if (seen.has(key)) continue;
@@ -90,11 +98,11 @@ export function sanitizeEntry(entry: JournalEntry): JournalEntry {
     : 7;
 
   return {
-    date: entry.date.trim().slice(0, 10),
-    title: entry.title.trim().slice(0, BLUEPRINT_LIMITS.TITLE_MAX),
-    body: entry.body.trim().slice(0, BLUEPRINT_LIMITS.BODY_MAX),
-    highlight: entry.highlight.trim().slice(0, BLUEPRINT_LIMITS.HIGHLIGHT_MAX),
-    prompt: entry.prompt.trim().slice(0, BLUEPRINT_LIMITS.PROMPT_MAX),
+    date: stripControlChars(entry.date || '', false).trim().slice(0, 10),
+    title: stripControlChars(entry.title || '', false).trim().slice(0, BLUEPRINT_LIMITS.TITLE_MAX),
+    body: stripControlChars(entry.body || '', true).trim().slice(0, BLUEPRINT_LIMITS.BODY_MAX),
+    highlight: stripControlChars(entry.highlight || '', false).trim().slice(0, BLUEPRINT_LIMITS.HIGHLIGHT_MAX),
+    prompt: stripControlChars(entry.prompt || '', false).trim().slice(0, BLUEPRINT_LIMITS.PROMPT_MAX),
     mood,
     energy,
     sleepHours,
@@ -363,19 +371,64 @@ export function computeOlsRegression(points: Array<{ x: number; y: number }>): O
 
 export type ArchiveSortKey = 'date' | 'mood' | 'energy' | 'sleepHours' | 'habits';
 
+export interface ArchiveFilterOptions {
+  milestonesOnly?: boolean;
+  selectedTag?: string | null;
+}
+
+export interface ArchiveTagSummary {
+  tag: string;
+  count: number;
+}
+
+export function extractArchiveTags(entries: JournalEntry[]): ArchiveTagSummary[] {
+  const counts = new Map<string, { display: string; count: number }>();
+  for (const entry of entries) {
+    const seenInEntry = new Set<string>();
+    for (const raw of entry.tags) {
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      if (seenInEntry.has(key)) continue;
+      seenInEntry.add(key);
+      const existing = counts.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        counts.set(key, { display: trimmed, count: 1 });
+      }
+    }
+  }
+  return Array.from(counts.values())
+    .map((item) => ({ tag: item.display, count: item.count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+
+export function estimateReadingMinutes(entry: JournalEntry): number {
+  const totalWords =
+    countWords(entry.title) + countWords(entry.body) + countWords(entry.highlight);
+  return Math.max(1, Math.ceil(totalWords / 200));
+}
+
 export function filterAndSortEntries(
   entries: JournalEntry[],
   searchQuery: string,
   moodBucket: 'all' | 'elevated' | 'steady' | 'low',
   sortBy: ArchiveSortKey,
-  sortDir: 'asc' | 'desc'
+  sortDir: 'asc' | 'desc',
+  options: ArchiveFilterOptions = {}
 ): JournalEntry[] {
   const q = searchQuery.trim().toLowerCase();
+  const tagNeedle = options.selectedTag ? options.selectedTag.trim().toLowerCase() : '';
 
   const filtered = entries.filter((entry) => {
     if (moodBucket === 'elevated' && entry.mood < 4) return false;
     if (moodBucket === 'steady' && entry.mood !== 3) return false;
     if (moodBucket === 'low' && entry.mood > 2) return false;
+    if (options.milestonesOnly && !entry.isMilestone) return false;
+    if (tagNeedle && !entry.tags.some((t) => t.trim().toLowerCase() === tagNeedle)) {
+      return false;
+    }
 
     if (!q) return true;
     const haystack = [
@@ -411,14 +464,26 @@ export function filterAndSortEntries(
 }
 
 function escapeCsvCell(value: string | number | boolean): string {
-  const str = String(value);
+  let str = String(value);
+  // Prevent CSV formula injection in spreadsheet software (=, +, -, @, tab, CR)
+  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
 }
 
-export function exportEntriesToCsv(entries: JournalEntry[]): string {
+export interface ExportOptions {
+  redactText?: boolean;
+}
+
+export function exportEntriesToCsv(
+  entries: JournalEntry[],
+  options: ExportOptions = {}
+): string {
+  const redact = Boolean(options.redactText);
   const header = [
     'Date',
     'Title',
@@ -437,16 +502,16 @@ export function exportEntriesToCsv(entries: JournalEntry[]): string {
     .map((e) =>
       [
         e.date,
-        e.title,
+        redact ? '[Redacted]' : e.title,
         e.mood,
         MOOD_LABELS[e.mood] || '',
         e.energy,
         e.sleepHours,
         e.completedHabits.join('; '),
-        e.tags.join('; '),
-        e.highlight,
+        redact ? '' : e.tags.join('; '),
+        redact ? '[Redacted]' : e.highlight,
         e.isMilestone ? 'Yes' : 'No',
-        e.body,
+        redact ? '[Redacted]' : e.body,
       ]
         .map(escapeCsvCell)
         .join(',')
@@ -454,29 +519,34 @@ export function exportEntriesToCsv(entries: JournalEntry[]): string {
   return [header.join(','), ...rows].join('\n');
 }
 
-export function exportEntriesToMarkdown(entries: JournalEntry[]): string {
+export function exportEntriesToMarkdown(
+  entries: JournalEntry[],
+  options: ExportOptions = {}
+): string {
+  const redact = Boolean(options.redactText);
   const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date));
   const sections = sorted.map((e) => {
     const lines: string[] = [
-      `## ${e.date} — ${e.title || 'Daily Entry'}`,
+      `## ${e.date} — ${redact ? 'Redacted Entry' : e.title || 'Daily Entry'}`,
       '',
       `- **Mood:** ${e.mood}/5 (${MOOD_LABELS[e.mood] || ''})`,
       `- **Energy:** ${e.energy}/5`,
       `- **Sleep:** ${e.sleepHours}h`,
       `- **Habits:** ${e.completedHabits.length > 0 ? e.completedHabits.join(', ') : 'None logged'}`,
     ];
-    if (e.tags.length > 0) {
+    if (!redact && e.tags.length > 0) {
       lines.push(`- **Tags:** ${e.tags.join(', ')}`);
     }
-    if (e.highlight) {
+    if (!redact && e.highlight) {
       lines.push('', `> **Highlight:** ${e.highlight}`);
     }
-    if (e.body) {
+    if (!redact && e.body) {
       lines.push('', e.body);
     }
     lines.push('', '---');
     return lines.join('\n');
   });
 
-  return `# Folio Daily Journal Export\n\nTotal entries: ${sorted.length}\n\n${sections.join('\n\n')}`;
+  const subtitle = redact ? ' (Metrics Only — Text Redacted)' : '';
+  return `# Folio Daily Journal Export${subtitle}\n\nTotal entries: ${sorted.length}\n\n${sections.join('\n\n')}`;
 }

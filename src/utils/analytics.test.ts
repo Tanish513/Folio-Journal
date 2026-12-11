@@ -6,8 +6,10 @@ import {
   computeKpis,
   computeMoodDistribution,
   computeOlsRegression,
+  estimateReadingMinutes,
   exportEntriesToCsv,
   exportEntriesToMarkdown,
+  extractArchiveTags,
   filterAndSortEntries,
   sanitizeEntry,
   validateEntry,
@@ -151,3 +153,93 @@ test('exportEntriesToCsv and exportEntriesToMarkdown format quotes and entries c
   assert.match(md, /# Folio Daily Journal Export/);
   assert.ok(md.includes('## 2026-12-10 — Notes, "draft"'));
 });
+
+test('exportEntriesToCsv neutralizes spreadsheet formula injection and supports text redaction', () => {
+  const entries = [
+    makeEntry({
+      title: '=HYPERLINK("https://example.com")',
+      highlight: '+1+1',
+      body: '@SUM(A1:A5)',
+      tags: ['-risk'],
+    }),
+  ];
+  const csv = exportEntriesToCsv(entries);
+  assert.ok(csv.includes(`"'=HYPERLINK(""https://example.com"")"`));
+  assert.ok(csv.includes("'+1+1"));
+  assert.ok(csv.includes("'@SUM(A1:A5)"));
+  assert.ok(csv.includes("'-risk"));
+
+  const redactedCsv = exportEntriesToCsv(entries, { redactText: true });
+  assert.equal(redactedCsv.includes('HYPERLINK'), false);
+  assert.equal(redactedCsv.includes('SUM'), false);
+  assert.ok(redactedCsv.includes('[Redacted]'));
+
+  const redactedMd = exportEntriesToMarkdown(entries, { redactText: true });
+  assert.equal(redactedMd.includes('HYPERLINK'), false);
+  assert.ok(redactedMd.includes('Redacted Entry'));
+});
+
+test('sanitizeEntry strips dangerous control characters while preserving reflection newlines', () => {
+  const clean = sanitizeEntry(
+    makeEntry({
+      title: 'Morning\u0000\u0007 Notes',
+      body: 'Line one\nLine two\u0000',
+    })
+  );
+  assert.equal(clean.title, 'Morning Notes');
+  assert.equal(clean.body, 'Line one\nLine two');
+});
+
+test('filterAndSortEntries supports milestonesOnly and case-insensitive selectedTag filtering', () => {
+  const entries = [
+    makeEntry({ date: '2026-12-10', title: 'Summit day', isMilestone: true, tags: ['Focus', 'outdoors'] }),
+    makeEntry({ date: '2026-12-09', title: 'Steady draft', isMilestone: false, tags: ['focus', 'craft'] }),
+    makeEntry({ date: '2026-12-08', title: 'Quiet rest', isMilestone: true, tags: ['rest'] }),
+  ];
+
+  const milestones = filterAndSortEntries(entries, '', 'all', 'date', 'desc', { milestonesOnly: true });
+  assert.deepEqual(
+    milestones.map((e) => e.date),
+    ['2026-12-10', '2026-12-08']
+  );
+
+  const focusTag = filterAndSortEntries(entries, '', 'all', 'date', 'desc', { selectedTag: 'FOCUS' });
+  assert.deepEqual(
+    focusTag.map((e) => e.date),
+    ['2026-12-10', '2026-12-09']
+  );
+
+  const combined = filterAndSortEntries(entries, '', 'all', 'date', 'desc', {
+    milestonesOnly: true,
+    selectedTag: 'focus',
+  });
+  assert.deepEqual(
+    combined.map((e) => e.date),
+    ['2026-12-10']
+  );
+});
+
+test('extractArchiveTags counts unique tags case-insensitively and sorts by frequency', () => {
+  const entries = [
+    makeEntry({ date: '2026-12-10', tags: ['focus', 'calm', 'Focus'] }),
+    makeEntry({ date: '2026-12-09', tags: ['Focus', 'reading'] }),
+    makeEntry({ date: '2026-12-08', tags: ['calm'] }),
+  ];
+  const tags = extractArchiveTags(entries);
+  assert.deepEqual(tags, [
+    { tag: 'calm', count: 2 },
+    { tag: 'focus', count: 2 },
+    { tag: 'reading', count: 1 },
+  ]);
+});
+
+test('estimateReadingMinutes returns at least 1 minute and scales cleanly for longer reflections', () => {
+  const shortEntry = makeEntry({ body: 'Brief morning reflection.' });
+  assert.equal(estimateReadingMinutes(shortEntry), 1);
+
+  const longBody = Array.from({ length: 450 }, () => 'word').join(' ');
+  const longEntry = makeEntry({ body: longBody });
+  assert.equal(estimateReadingMinutes(longEntry), 3);
+});
+
+

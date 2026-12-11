@@ -4,6 +4,10 @@ import type { User } from 'firebase/auth';
 interface TopBandProps {
   user: User | null;
   authLoading: boolean;
+  activeSection: 'journal' | 'diary';
+  unreadDiarySharedCount: number;
+  onSelectJournalSection: (id: 'today' | 'calendar' | 'trends' | 'archive') => void;
+  onSelectDiary: () => void;
   onSignIn: () => void;
   onOpenControlPanel: () => void;
 }
@@ -18,6 +22,10 @@ const NAV_ITEMS = [
 export const TopBand: React.FC<TopBandProps> = ({
   user,
   authLoading,
+  activeSection,
+  unreadDiarySharedCount,
+  onSelectJournalSection,
+  onSelectDiary,
   onSignIn,
   onOpenControlPanel,
 }) => {
@@ -40,32 +48,83 @@ export const TopBand: React.FC<TopBandProps> = ({
       className="fixed top-0 left-0 right-0 z-50 h-11 flex items-center"
       style={{ background: 'var(--band)', color: 'var(--white)' }}
     >
-      <div className="folio-container w-full flex items-center justify-between gap-6">
+      <div className="folio-container w-full flex items-center justify-between gap-4 sm:gap-6">
         {/* Zone 1: Single-line brand wordmark */}
         <a
           href="#today"
+          onClick={(e) => {
+            e.preventDefault();
+            onSelectJournalSection('today');
+          }}
           className="font-display text-[17px] font-semibold tracking-tight whitespace-nowrap shrink-0 no-underline"
           style={{ color: 'var(--white)' }}
         >
           Folio Journal
         </a>
 
-        {/* Zone 2: 4 concise single-line navigation links */}
-        <nav aria-label="Journal sections" className="hidden md:flex items-center gap-7">
+        {/* Zone 2: Journal links + separate Diary tab */}
+        <nav aria-label="Folio sections" className="hidden md:flex items-center gap-7">
           {NAV_ITEMS.map((item) => (
             <a
               key={item.id}
               href={`#${item.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                onSelectJournalSection(item.id);
+              }}
               className="text-xs font-medium whitespace-nowrap shrink-0 no-underline hover:underline underline-offset-4 transition-opacity"
-              style={{ color: 'var(--white)' }}
+              style={{
+                color: 'var(--white)',
+                opacity: activeSection === 'journal' ? 1 : 0.78,
+              }}
             >
               {item.label}
             </a>
           ))}
+          <span
+            aria-hidden="true"
+            className="h-3.5 w-px"
+            style={{ background: 'var(--band-hairline)' }}
+          />
+          <button
+            type="button"
+            onClick={onSelectDiary}
+            aria-current={activeSection === 'diary' ? 'page' : undefined}
+            className="inline-flex items-center gap-1.5 bg-transparent border-0 p-0 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer hover:underline underline-offset-4"
+            style={{
+              color: 'var(--white)',
+              textDecoration: activeSection === 'diary' ? 'underline' : undefined,
+              textUnderlineOffset: '4px',
+            }}
+          >
+            <span>Diary</span>
+            {unreadDiarySharedCount > 0 && (
+              <span
+                className="w-1.5 h-1.5 inline-block"
+                style={{ background: 'var(--white)' }}
+                aria-label={`${unreadDiarySharedCount} unread shared diary pages`}
+              />
+            )}
+          </button>
         </nav>
 
-        {/* Zone 3: 1 primary action */}
-        <div className="flex items-center shrink-0">
+        {/* Zone 3: Mobile Diary/Journal switch + Account action */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() =>
+              activeSection === 'diary' ? onSelectJournalSection('today') : onSelectDiary()
+            }
+            className="md:hidden h-7 px-2.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer border"
+            style={{
+              borderColor: 'var(--band-hairline)',
+              background: activeSection === 'diary' ? 'var(--white)' : 'transparent',
+              color: activeSection === 'diary' ? 'var(--band)' : 'var(--white)',
+            }}
+          >
+            {activeSection === 'diary' ? '← Journal' : 'Diary'}
+          </button>
+
           {user ? (
             <button
               type="button"

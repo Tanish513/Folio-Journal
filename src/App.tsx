@@ -20,6 +20,8 @@ import {
   THEMES,
 } from './utils/themes';
 import {
+  clearAllLocalJournalData,
+  deleteAllCloudEntries,
   deleteCloudEntry,
   ensureUserProfile,
   fetchCloudEntries,
@@ -38,7 +40,23 @@ import { TrendsSpread } from './components/TrendsSpread';
 import { ArchiveSpread } from './components/ArchiveSpread';
 import { ControlPanelModal } from './components/ControlPanelModal';
 import { SiteGuideModal, type GuideSectionTarget } from './components/SiteGuideModal';
-import { loadIntroDismissed, saveIntroDismissed } from './utils/guidePrefs';
+import { SecurityPrivacyModal } from './components/SecurityPrivacyModal';
+import { JournalLockScreen } from './components/JournalLockScreen';
+import {
+  loadEpigraphCollapsed,
+  loadIntroDismissed,
+  saveEpigraphCollapsed,
+  saveIntroDismissed,
+} from './utils/guidePrefs';
+import {
+  loadLockCredential,
+  loadPrivacySettings,
+  saveLockCredential,
+  savePrivacySettings,
+  type PrivacySettings,
+  type StoredLockCredential,
+} from './utils/privacySecurity';
+import { DiaryWorkspace } from './diary/components/DiaryWorkspace';
 
 export default function App() {
   const todayIso = useMemo(() => getTodayIso(), []);
@@ -55,12 +73,100 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const [controlPanelOpen, setControlPanelOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [introDismissed, setIntroDismissed] = useState<boolean>(() => loadIntroDismissed());
+  const [epigraphCollapsed, setEpigraphCollapsed] = useState<boolean>(() =>
+    loadEpigraphCollapsed()
+  );
+  const [privacy, setPrivacy] = useState<PrivacySettings>(() => loadPrivacySettings());
+  const [lockCredential, setLockCredential] = useState<StoredLockCredential | null>(() =>
+    loadLockCredential()
+  );
+  const [isLocked, setIsLocked] = useState<boolean>(() => loadLockCredential() !== null);
+  const [activeSection, setActiveSection] = useState<'journal' | 'diary'>('journal');
+  const [pendingNewDiaryDate, setPendingNewDiaryDate] = useState<string | null>(null);
+  const [pendingDiaryInvite, setPendingDiaryInvite] = useState<string | null>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('diaryInvite');
+      return code ? code.trim().toUpperCase() : null;
+    } catch {
+      return null;
+    }
+  });
+  const [unreadDiarySharedCount, setUnreadDiarySharedCount] = useState(0);
+
+  // If opened with a ?diaryInvite=FOLIO-... link, route straight to Diary and strip query param
+  useEffect(() => {
+    if (!pendingDiaryInvite) return;
+    setActiveSection('diary');
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('diaryInvite');
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // ignore history errors
+    }
+  }, [pendingDiaryInvite]);
 
   // Sync theme attribute on document root
   useEffect(() => {
     applyThemeToDocument(theme, true);
   }, [theme]);
+
+  // Keyboard shortcuts: Ctrl/Cmd+Shift+P toggles Discreet mode, Ctrl/Cmd+Shift+L locks immediately
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey) {
+        const key = e.key.toLowerCase();
+        if (key === 'p') {
+          e.preventDefault();
+          setPrivacy((prev) => savePrivacySettings({ ...prev, discreetMode: !prev.discreetMode }));
+        } else if (key === 'l' && lockCredential) {
+          e.preventDefault();
+          setIsLocked(true);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lockCredential]);
+
+  // Inactivity auto-lock timer when passcode lock is active
+  useEffect(() => {
+    if (!lockCredential || isLocked || privacy.autoLockMinutes <= 0) return;
+
+    const timeoutMs = privacy.autoLockMinutes * 60_000;
+    let timerId = window.setTimeout(() => setIsLocked(true), timeoutMs);
+
+    const resetTimer = () => {
+      window.clearTimeout(timerId);
+      timerId = window.setTimeout(() => setIsLocked(true), timeoutMs);
+    };
+
+    const events: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'scroll'];
+    for (const evt of events) {
+      window.addEventListener(evt, resetTimer, { passive: true });
+    }
+    return () => {
+      window.clearTimeout(timerId);
+      for (const evt of events) {
+        window.removeEventListener(evt, resetTimer);
+      }
+    };
+  }, [lockCredential, isLocked, privacy.autoLockMinutes]);
+
+  // Lock on browser tab switch / window minimize when opted in
+  useEffect(() => {
+    if (!lockCredential || !privacy.lockOnTabHide) return;
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        setIsLocked(true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [lockCredential, privacy.lockOnTabHide]);
 
   // Listen to Firebase Auth state & hydrate private Firestore journal when signed in
   useEffect(() => {
@@ -117,11 +223,17 @@ export default function App() {
     setAuthLoading(true);
     try {
       await signOut(auth);
+      if (privacy.clearLocalOnSignOut) {
+        clearAllLocalJournalData({ keepSeedSentinel: true });
+        setEntries([]);
+        setHabits([...DEFAULT_HABITS]);
+        setNotice('Signed out and cleared local browser cache.');
+      }
       setControlPanelOpen(false);
     } finally {
       setAuthLoading(false);
     }
-  }, []);
+  }, [privacy.clearLocalOnSignOut]);
 
   const handleSelectTheme = useCallback(
     (nextTheme: ThemeId) => {
@@ -284,12 +396,132 @@ export default function App() {
     setIntroDismissed(saveIntroDismissed(dismissed));
   }, []);
 
+  const handleSetEpigraphCollapsed = useCallback((collapsed: boolean) => {
+    setEpigraphCollapsed(saveEpigraphCollapsed(collapsed));
+  }, []);
+
   const handleJumpToSection = useCallback((sectionId: GuideSectionTarget) => {
-    const targetEl = document.getElementById(sectionId);
-    if (targetEl) {
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (sectionId === 'diary') {
+      setActiveSection('diary');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    setActiveSection('journal');
+    window.requestAnimationFrame(() => {
+      const targetEl = document.getElementById(sectionId);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }, []);
+
+  const handleSelectJournalSection = useCallback(
+    (sectionId: 'today' | 'calendar' | 'trends' | 'archive') => {
+      setActiveSection('journal');
+      window.requestAnimationFrame(() => {
+        const targetEl = document.getElementById(sectionId);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    },
+    []
+  );
+
+  const handleOpenDiaryForDate = useCallback((dateIso: string) => {
+    setPendingNewDiaryDate(dateIso);
+    setActiveSection('diary');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+
+  const handleUpdatePrivacy = useCallback((updates: Partial<PrivacySettings>) => {
+    setPrivacy((prev) => savePrivacySettings({ ...prev, ...updates }));
+  }, []);
+
+  const handleSetLockCredential = useCallback((cred: StoredLockCredential | null) => {
+    saveLockCredential(cred);
+    setLockCredential(cred);
+    if (!cred) {
+      setIsLocked(false);
     }
   }, []);
+
+  const handleLockNow = useCallback(() => {
+    if (lockCredential) {
+      setPrivacyOpen(false);
+      setControlPanelOpen(false);
+      setGuideOpen(false);
+      setIsLocked(true);
+    }
+  }, [lockCredential]);
+
+  const handleEraseLocalData = useCallback(() => {
+    clearAllLocalJournalData({ keepSeedSentinel: true });
+    if (!user) {
+      setEntries([]);
+      setHabits([...DEFAULT_HABITS]);
+    }
+    setNotice('Local browser journal cache erased on this device.');
+  }, [user]);
+
+  const handleEraseCloudData = useCallback(async () => {
+    if (!user) return;
+    setSyncing(true);
+    try {
+      const removed = await deleteAllCloudEntries(user.uid);
+      setEntries([]);
+      setNotice(`Permanently deleted ${removed} cloud ${removed === 1 ? 'entry' : 'entries'}.`);
+    } catch (err) {
+      console.error(err);
+      setNotice('Could not delete cloud entries. Please try again.');
+    } finally {
+      setSyncing(false);
+    }
+  }, [user]);
+
+  const handleRestoreBackup = useCallback(
+    async (restoredEntries: JournalEntry[], restoredHabits: string[]) => {
+      if (restoredHabits.length > 0) {
+        await handleUpdateHabits(restoredHabits);
+      }
+      if (user) {
+        setSyncing(true);
+        try {
+          for (const item of restoredEntries.slice(0, 60)) {
+            await upsertCloudEntry(user.uid, item);
+          }
+          const refreshed = await fetchCloudEntries(user.uid);
+          setEntries(refreshed);
+        } finally {
+          setSyncing(false);
+        }
+      } else {
+        setEntries((prev) => {
+          const byDate = new Map(prev.map((e) => [e.date, e]));
+          for (const item of restoredEntries) {
+            byDate.set(item.date, { ...item, isSample: false });
+          }
+          const merged = Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date));
+          saveLocalEntries(merged);
+          return merged;
+        });
+      }
+      setNotice(`Restored ${restoredEntries.length} ${restoredEntries.length === 1 ? 'entry' : 'entries'} from encrypted backup.`);
+    },
+    [user, handleUpdateHabits]
+  );
+
+  const handleEmergencyResetLock = useCallback(() => {
+    saveLockCredential(null);
+    setLockCredential(null);
+    setIsLocked(false);
+    clearAllLocalJournalData({ keepSeedSentinel: true });
+    if (!user) {
+      setEntries([]);
+      setHabits([...DEFAULT_HABITS]);
+    }
+    setNotice('Local journal lock reset and local browser cache cleared.');
+  }, [user]);
 
   const existingEntry = useMemo(
     () => entries.find((e) => e.date === selectedDate) ?? null,
@@ -320,6 +552,18 @@ export default function App() {
       ? 'Private cloud sync'
       : 'Saved on this device';
 
+  // When passcode lock is engaged, do not mount journal entries in the DOM at all
+  if (isLocked && lockCredential) {
+    return (
+      <JournalLockScreen
+        credential={lockCredential}
+        isSignedIn={Boolean(user)}
+        onUnlock={() => setIsLocked(false)}
+        onEmergencyReset={handleEmergencyResetLock}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       <a
@@ -333,6 +577,13 @@ export default function App() {
       <TopBand
         user={user}
         authLoading={authLoading}
+        activeSection={activeSection}
+        unreadDiarySharedCount={unreadDiarySharedCount}
+        onSelectJournalSection={handleSelectJournalSection}
+        onSelectDiary={() => {
+          setActiveSection('diary');
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }}
         onSignIn={() => void handleSignIn()}
         onOpenControlPanel={() => setControlPanelOpen(true)}
       />
@@ -361,50 +612,73 @@ export default function App() {
         </div>
       )}
 
-      <main className="flex-1">
-        <TodaySpread
-          selectedDate={selectedDate}
-          todayIso={todayIso}
-          existingEntry={existingEntry}
-          habits={habits}
-          kpis={kpis}
-          themeName={activeThemeDef.name}
-          syncModeLabel={syncModeLabel}
-          saving={saving}
-          introDismissed={introDismissed}
-          onSelectDate={setSelectedDate}
-          onSaveEntry={handleSaveEntry}
-          onDeleteEntry={handleDeleteEntry}
-          onAddHabit={handleAddHabit}
-          onOpenControlPanel={() => setControlPanelOpen(true)}
-          onOpenGuide={() => setGuideOpen(true)}
-          onDismissIntro={() => handleSetIntroDismissed(true)}
-        />
+      <main className={`flex-1 ${activeSection === 'diary' ? 'pt-11' : ''}`}>
+        {activeSection === 'diary' ? (
+          <DiaryWorkspace
+            user={user}
+            journalEntries={entries}
+            pendingNewDate={pendingNewDiaryDate}
+            onConsumedPendingNewDate={() => setPendingNewDiaryDate(null)}
+            pendingInviteCode={pendingDiaryInvite}
+            onConsumedPendingInvite={() => setPendingDiaryInvite(null)}
+            onUnreadSharedCountChange={setUnreadDiarySharedCount}
+          />
+        ) : (
+          <>
+            <TodaySpread
+              selectedDate={selectedDate}
+              todayIso={todayIso}
+              existingEntry={existingEntry}
+              habits={habits}
+              kpis={kpis}
+              themeName={activeThemeDef.name}
+              syncModeLabel={syncModeLabel}
+              saving={saving}
+              introDismissed={introDismissed}
+              epigraphCollapsed={epigraphCollapsed}
+              discreetMode={privacy.discreetMode}
+              hasPasscodeLock={Boolean(lockCredential)}
+              onSelectDate={setSelectedDate}
+              onSaveEntry={handleSaveEntry}
+              onDeleteEntry={handleDeleteEntry}
+              onAddHabit={handleAddHabit}
+              onOpenControlPanel={() => setControlPanelOpen(true)}
+              onOpenGuide={() => setGuideOpen(true)}
+              onOpenPrivacy={() => setPrivacyOpen(true)}
+              onToggleDiscreet={() => handleUpdatePrivacy({ discreetMode: !privacy.discreetMode })}
+              onLockNow={handleLockNow}
+              onDismissIntro={() => handleSetIntroDismissed(true)}
+              onToggleEpigraph={() => handleSetEpigraphCollapsed(!epigraphCollapsed)}
+              onWriteInDiary={handleOpenDiaryForDate}
+            />
 
-        <CalendarSpread
-          entries={entries}
-          habits={habits}
-          todayIso={todayIso}
-          selectedDate={selectedDate}
-          onSelectDateAndFocus={handleSelectDateAndFocus}
-        />
+            <CalendarSpread
+              entries={entries}
+              habits={habits}
+              todayIso={todayIso}
+              selectedDate={selectedDate}
+              onSelectDateAndFocus={handleSelectDateAndFocus}
+            />
 
-        <TrendsSpread
-          entries={entries}
-          habits={habits}
-          todayIso={todayIso}
-          onSelectDateAndFocus={handleSelectDateAndFocus}
-        />
+            <TrendsSpread
+              entries={entries}
+              habits={habits}
+              todayIso={todayIso}
+              onSelectDateAndFocus={handleSelectDateAndFocus}
+            />
 
-        <ArchiveSpread
-          entries={entries}
-          habits={habits}
-          hasSampleEntries={hasSampleEntries}
-          onSelectDateAndFocus={handleSelectDateAndFocus}
-          onDeleteEntry={handleDeleteEntry}
-          onClearSampleEntries={handleClearSampleEntries}
-          onLoadSampleEntries={handleLoadSampleEntries}
-        />
+            <ArchiveSpread
+              entries={entries}
+              habits={habits}
+              hasSampleEntries={hasSampleEntries}
+              discreetMode={privacy.discreetMode}
+              onSelectDateAndFocus={handleSelectDateAndFocus}
+              onDeleteEntry={handleDeleteEntry}
+              onClearSampleEntries={handleClearSampleEntries}
+              onLoadSampleEntries={handleLoadSampleEntries}
+            />
+          </>
+        )}
       </main>
 
       <footer
@@ -417,10 +691,18 @@ export default function App() {
               Folio Journal
             </span>
             <span aria-hidden="true">·</span>
-            <span>Daily diary, mood &amp; habit tracker</span>
+            <span>Daily journal, live charts &amp; encrypted diary</span>
           </div>
 
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5">
+            <button
+              type="button"
+              onClick={() => setPrivacyOpen(true)}
+              className="bg-transparent border-0 p-0 text-xs underline underline-offset-4 cursor-pointer"
+              style={{ color: 'var(--ink-2)' }}
+            >
+              Security &amp; privacy
+            </button>
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
@@ -463,14 +745,33 @@ export default function App() {
         onSignIn={() => void handleSignIn()}
         onSignOut={() => void handleSignOut()}
         onImportLocalToCloud={handleImportLocalToCloud}
+        onOpenPrivacy={() => setPrivacyOpen(true)}
       />
 
       <SiteGuideModal
         open={guideOpen}
         introDismissed={introDismissed}
+        epigraphCollapsed={epigraphCollapsed}
         onClose={() => setGuideOpen(false)}
         onJumpToSection={handleJumpToSection}
         onToggleIntroBanner={handleSetIntroDismissed}
+        onToggleEpigraph={handleSetEpigraphCollapsed}
+      />
+
+      <SecurityPrivacyModal
+        open={privacyOpen}
+        user={user}
+        entries={entries}
+        habits={habits}
+        privacy={privacy}
+        lockCredential={lockCredential}
+        onClose={() => setPrivacyOpen(false)}
+        onUpdatePrivacy={handleUpdatePrivacy}
+        onSetLockCredential={handleSetLockCredential}
+        onLockNow={handleLockNow}
+        onRestoreBackup={handleRestoreBackup}
+        onEraseLocalData={handleEraseLocalData}
+        onEraseCloudData={handleEraseCloudData}
       />
     </div>
   );
