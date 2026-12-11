@@ -1,7 +1,42 @@
-import type { ThemeDefinition, ThemeId } from '../types/journal';
+import type {
+  InkNibDefinition,
+  InkNibWeight,
+  ThemeDefinition,
+  ThemeId,
+} from '../types/journal';
 
 export const THEME_STORAGE_KEY = 'folio.journal.theme.v1';
 export const DEFAULT_THEME: ThemeId = 'night-edition';
+
+export const INK_NIB_STORAGE_KEY = 'folio.journal.inkNib.v1';
+export const DEFAULT_INK_NIB: InkNibWeight = 'medium';
+
+export const INK_NIBS: InkNibDefinition[] = [
+  {
+    id: 'fine',
+    label: 'Fine',
+    code: 'F',
+    tipWidth: '0.4mm',
+    strokePx: 1.15,
+    description: 'Crisp hairline stroke for tight, detailed notes',
+  },
+  {
+    id: 'medium',
+    label: 'Medium',
+    code: 'M',
+    tipWidth: '0.7mm',
+    strokePx: 2.0,
+    description: 'Balanced everyday fountain-pen flow',
+  },
+  {
+    id: 'broad',
+    label: 'Broad',
+    code: 'B',
+    tipWidth: '1.1mm',
+    strokePx: 3.1,
+    description: 'Rich, wet calligraphic ink on ivory stock',
+  },
+];
 
 export const THEMES: ThemeDefinition[] = [
   {
@@ -11,6 +46,14 @@ export const THEMES: ThemeDefinition[] = [
     bandHex: '#F2B84B',
     paperHex: '#121318',
     isDark: true,
+  },
+  {
+    id: 'leather-journal',
+    name: 'Leather-Bound Journal',
+    tagline: 'Espresso leather binding, warm ivory cotton paper, ruled lines, fountain ink & silk ribbon',
+    bandHex: '#2B1D14',
+    paperHex: '#F6EFE2',
+    isDark: false,
   },
   {
     id: 'newsprint',
@@ -93,4 +136,100 @@ export function applyThemeToDocument(themeId: ThemeId, persist = true): void {
       // Ignore storage access errors
     }
   }
+}
+
+export function isInkNibWeight(value: unknown): value is InkNibWeight {
+  return value === 'fine' || value === 'medium' || value === 'broad';
+}
+
+export function loadStoredInkNib(): InkNibWeight {
+  try {
+    const saved = localStorage.getItem(INK_NIB_STORAGE_KEY);
+    if (isInkNibWeight(saved)) return saved;
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
+  return DEFAULT_INK_NIB;
+}
+
+export function applyInkNibToDocument(nib: InkNibWeight, persist = true): void {
+  const safeNib: InkNibWeight = isInkNibWeight(nib) ? nib : DEFAULT_INK_NIB;
+  document.documentElement.setAttribute('data-ink-nib', safeNib);
+  if (persist) {
+    try {
+      localStorage.setItem(INK_NIB_STORAGE_KEY, safeNib);
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+}
+
+export const PAPER_AGING_STORAGE_KEY = 'folio.journal.paperAging.v1';
+export const DEFAULT_PAPER_AGING = 45;
+
+export interface PaperAgingTokens {
+  intensity: number;
+  ratio: number;
+  grainOpacity: number;
+  vignetteAlpha: number;
+  warmthTintAlpha: number;
+  edgeWarmthAlpha: number;
+}
+
+export function clampPaperAging(value: unknown): number {
+  const num = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(num)) return DEFAULT_PAPER_AGING;
+  return Math.max(0, Math.min(100, Math.round(num)));
+}
+
+export function getPaperAgingLabel(intensity: number): string {
+  const clamped = clampPaperAging(intensity);
+  if (clamped === 0) return 'Fresh cotton';
+  if (clamped <= 30) return 'Lightly pressed';
+  if (clamped <= 65) return 'Archival ivory';
+  if (clamped <= 85) return 'Aged parchment';
+  return 'Heirloom patina';
+}
+
+export function computePaperAgingTokens(intensity: number): PaperAgingTokens {
+  const clamped = clampPaperAging(intensity);
+  const ratio = clamped / 100;
+  return {
+    intensity: clamped,
+    ratio: Number(ratio.toFixed(3)),
+    grainOpacity: Number((ratio * 0.16).toFixed(4)),
+    vignetteAlpha: Number((ratio * 0.24).toFixed(4)),
+    warmthTintAlpha: Number((ratio * 0.14).toFixed(4)),
+    edgeWarmthAlpha: Number((ratio * 0.32).toFixed(4)),
+  };
+}
+
+export function loadStoredPaperAging(): number {
+  try {
+    const saved = localStorage.getItem(PAPER_AGING_STORAGE_KEY);
+    if (saved !== null) return clampPaperAging(saved);
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
+  return DEFAULT_PAPER_AGING;
+}
+
+export function applyPaperAgingToDocument(intensity: number, persist = true): number {
+  const tokens = computePaperAgingTokens(intensity);
+  const root = document.documentElement;
+  root.setAttribute('data-paper-aging', String(tokens.intensity));
+  root.style.setProperty('--paper-aging', String(tokens.ratio));
+  root.style.setProperty('--paper-grain-opacity', String(tokens.grainOpacity));
+  root.style.setProperty('--paper-vignette-alpha', String(tokens.vignetteAlpha));
+  root.style.setProperty('--paper-warmth-alpha', String(tokens.warmthTintAlpha));
+  root.style.setProperty('--paper-edge-alpha', String(tokens.edgeWarmthAlpha));
+
+  if (persist) {
+    try {
+      localStorage.setItem(PAPER_AGING_STORAGE_KEY, String(tokens.intensity));
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+  return tokens.intensity;
 }

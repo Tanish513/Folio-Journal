@@ -373,7 +373,12 @@ export type ArchiveSortKey = 'date' | 'mood' | 'energy' | 'sleepHours' | 'habits
 
 export interface ArchiveFilterOptions {
   milestonesOnly?: boolean;
+  personalOnly?: boolean;
   selectedTag?: string | null;
+}
+
+export function countPersonalEntries(entries: JournalEntry[]): number {
+  return entries.reduce((count, entry) => (entry.isSample ? count : count + 1), 0);
 }
 
 export interface ArchiveTagSummary {
@@ -426,6 +431,7 @@ export function filterAndSortEntries(
     if (moodBucket === 'steady' && entry.mood !== 3) return false;
     if (moodBucket === 'low' && entry.mood > 2) return false;
     if (options.milestonesOnly && !entry.isMilestone) return false;
+    if (options.personalOnly && entry.isSample) return false;
     if (tagNeedle && !entry.tags.some((t) => t.trim().toLowerCase() === tagNeedle)) {
       return false;
     }

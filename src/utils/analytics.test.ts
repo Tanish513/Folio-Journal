@@ -6,6 +6,7 @@ import {
   computeKpis,
   computeMoodDistribution,
   computeOlsRegression,
+  countPersonalEntries,
   estimateReadingMinutes,
   exportEntriesToCsv,
   exportEntriesToMarkdown,
@@ -14,6 +15,17 @@ import {
   sanitizeEntry,
   validateEntry,
 } from './analytics';
+import {
+  clampPaperAging,
+  computePaperAgingTokens,
+  DEFAULT_INK_NIB,
+  DEFAULT_PAPER_AGING,
+  getPaperAgingLabel,
+  INK_NIBS,
+  isInkNibWeight,
+  isThemeId,
+  THEMES,
+} from './themes';
 import type { JournalEntry } from '../types/journal';
 
 function makeEntry(overrides: Partial<JournalEntry> = {}): JournalEntry {
@@ -241,5 +253,84 @@ test('estimateReadingMinutes returns at least 1 minute and scales cleanly for lo
   const longEntry = makeEntry({ body: longBody });
   assert.equal(estimateReadingMinutes(longEntry), 3);
 });
+
+test('filterAndSortEntries personalOnly excludes starter samples and composes with other filters', () => {
+  const entries = [
+    makeEntry({ date: '2026-12-10', title: 'My morning page', isSample: false, isMilestone: true, tags: ['focus'] }),
+    makeEntry({ date: '2026-12-09', title: 'Sample starter day', isSample: true, isMilestone: true, tags: ['focus'] }),
+    makeEntry({ date: '2026-12-08', title: 'My quiet evening', isSample: undefined, isMilestone: false, tags: ['calm'] }),
+  ];
+
+  assert.equal(countPersonalEntries(entries), 2);
+
+  const personal = filterAndSortEntries(entries, '', 'all', 'date', 'desc', { personalOnly: true });
+  assert.deepEqual(
+    personal.map((e) => e.date),
+    ['2026-12-10', '2026-12-08']
+  );
+
+  const personalMilestones = filterAndSortEntries(entries, 'morning', 'all', 'date', 'desc', {
+    personalOnly: true,
+    milestonesOnly: true,
+    selectedTag: 'focus',
+  });
+  assert.deepEqual(
+    personalMilestones.map((e) => e.date),
+    ['2026-12-10']
+  );
+});
+
+test('Leather-Bound Journal theme is registered in THEMES and recognized by isThemeId', () => {
+  assert.equal(isThemeId('leather-journal'), true);
+  assert.equal(isThemeId('nonexistent-theme'), false);
+  const leather = THEMES.find((t) => t.id === 'leather-journal');
+  assert.ok(leather);
+  assert.equal(leather.name, 'Leather-Bound Journal');
+  assert.equal(leather.isDark, false);
+});
+
+test('Fountain ink nib selector exposes fine, medium, and broad stroke weights cleanly', () => {
+  assert.equal(DEFAULT_INK_NIB, 'medium');
+  assert.deepEqual(
+    INK_NIBS.map((n) => n.id),
+    ['fine', 'medium', 'broad']
+  );
+  assert.equal(isInkNibWeight('fine'), true);
+  assert.equal(isInkNibWeight('medium'), true);
+  assert.equal(isInkNibWeight('broad'), true);
+  assert.equal(isInkNibWeight('extra-bold'), false);
+  assert.ok(INK_NIBS[0].strokePx < INK_NIBS[1].strokePx);
+  assert.ok(INK_NIBS[1].strokePx < INK_NIBS[2].strokePx);
+});
+
+test('Paper aging intensity clamps safely, maps labels, and scales grain and vignette monotonically', () => {
+  assert.equal(DEFAULT_PAPER_AGING, 45);
+  assert.equal(clampPaperAging(-20), 0);
+  assert.equal(clampPaperAging(140), 100);
+  assert.equal(clampPaperAging(44.6), 45);
+  assert.equal(clampPaperAging('not-a-number'), DEFAULT_PAPER_AGING);
+
+  assert.equal(getPaperAgingLabel(0), 'Fresh cotton');
+  assert.equal(getPaperAgingLabel(20), 'Lightly pressed');
+  assert.equal(getPaperAgingLabel(45), 'Archival ivory');
+  assert.equal(getPaperAgingLabel(75), 'Aged parchment');
+  assert.equal(getPaperAgingLabel(100), 'Heirloom patina');
+
+  const fresh = computePaperAgingTokens(0);
+  const archival = computePaperAgingTokens(45);
+  const heirloom = computePaperAgingTokens(100);
+
+  assert.equal(fresh.grainOpacity, 0);
+  assert.equal(fresh.vignetteAlpha, 0);
+  assert.equal(fresh.warmthTintAlpha, 0);
+  assert.equal(fresh.edgeWarmthAlpha, 0);
+
+  assert.ok(fresh.grainOpacity < archival.grainOpacity && archival.grainOpacity < heirloom.grainOpacity);
+  assert.ok(fresh.vignetteAlpha < archival.vignetteAlpha && archival.vignetteAlpha < heirloom.vignetteAlpha);
+  assert.ok(fresh.warmthTintAlpha < archival.warmthTintAlpha && archival.warmthTintAlpha < heirloom.warmthTintAlpha);
+  assert.ok(fresh.edgeWarmthAlpha < archival.edgeWarmthAlpha && archival.edgeWarmthAlpha < heirloom.edgeWarmthAlpha);
+});
+
+
 
 

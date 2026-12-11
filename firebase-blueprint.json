@@ -23,6 +23,7 @@
           "description": "Selected Folio WCAG AA colour theme identifier.",
           "enum": [
             "night-edition",
+            "leather-journal",
             "lavender-press",
             "newsprint",
             "gazette-mono",

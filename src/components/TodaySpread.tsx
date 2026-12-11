@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  Library,
   Lock,
   Plus,
   RefreshCw,
@@ -43,6 +44,7 @@ interface TodaySpreadProps {
   epigraphCollapsed: boolean;
   discreetMode: boolean;
   hasPasscodeLock: boolean;
+  personalEntryCount: number;
   onSelectDate: (iso: string) => void;
   onSaveEntry: (entry: JournalEntry) => Promise<void>;
   onDeleteEntry: (date: string) => Promise<void>;
@@ -50,6 +52,7 @@ interface TodaySpreadProps {
   onOpenControlPanel: () => void;
   onOpenGuide: () => void;
   onOpenPrivacy: () => void;
+  onOpenMyEntries: () => void;
   onToggleDiscreet: () => void;
   onLockNow: () => void;
   onDismissIntro: () => void;
@@ -93,6 +96,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
   epigraphCollapsed,
   discreetMode,
   hasPasscodeLock,
+  personalEntryCount,
   onSelectDate,
   onSaveEntry,
   onDeleteEntry,
@@ -100,6 +104,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
   onOpenControlPanel,
   onOpenGuide,
   onOpenPrivacy,
+  onOpenMyEntries,
   onToggleDiscreet,
   onLockNow,
   onDismissIntro,
@@ -273,6 +278,18 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
             )}
             <button
               type="button"
+              onClick={onOpenMyEntries}
+              className="folio-btn-outline !min-h-[32px] text-xs whitespace-nowrap"
+              style={{ borderColor: 'var(--ink)', color: 'var(--ink)' }}
+            >
+              <Library className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                My entries
+                <span className="font-mono-tabular opacity-75"> ({personalEntryCount})</span>
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={onOpenPrivacy}
               className="folio-btn-outline !min-h-[32px] text-xs whitespace-nowrap"
             >
@@ -369,7 +386,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
         />
 
         {/* Two-Page Spined Editorial Spread */}
-        <form onSubmit={handleSubmit} noValidate>
+        <form onSubmit={handleSubmit} noValidate className="folio-ribbon-spread pt-2">
           <div className="folio-spine-grid folio-spine-grid--spined">
             {/* LEFT PAGE: Writing & Reflection */}
             <div className="col-span-12 lg:col-span-6 lg:pr-5 flex flex-col gap-5">

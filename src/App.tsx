@@ -3,19 +3,26 @@ import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebas
 import { auth, googleProvider } from './firebase';
 import {
   DEFAULT_HABITS,
+  type InkNibWeight,
   type JournalEntry,
   type ThemeId,
 } from './types/journal';
 import {
   computeKpis,
+  countPersonalEntries,
   getTodayIso,
   sanitizeEntry,
   sanitizeStringList,
 } from './utils/analytics';
 import { buildSampleEntries } from './utils/seedData';
 import {
+  applyInkNibToDocument,
+  applyPaperAgingToDocument,
   applyThemeToDocument,
   DEFAULT_THEME,
+  INK_NIBS,
+  loadStoredInkNib,
+  loadStoredPaperAging,
   loadStoredTheme,
   THEMES,
 } from './utils/themes';
@@ -42,6 +49,8 @@ import { ControlPanelModal } from './components/ControlPanelModal';
 import { SiteGuideModal, type GuideSectionTarget } from './components/SiteGuideModal';
 import { SecurityPrivacyModal } from './components/SecurityPrivacyModal';
 import { JournalLockScreen } from './components/JournalLockScreen';
+import { MyEntriesDrawer } from './components/MyEntriesDrawer';
+import { EntryReaderModal } from './components/EntryReaderModal';
 import {
   loadEpigraphCollapsed,
   loadIntroDismissed,
@@ -62,6 +71,8 @@ export default function App() {
   const todayIso = useMemo(() => getTodayIso(), []);
   const [selectedDate, setSelectedDate] = useState<string>(todayIso);
   const [theme, setTheme] = useState<ThemeId>(() => loadStoredTheme());
+  const [inkNib, setInkNib] = useState<InkNibWeight>(() => loadStoredInkNib());
+  const [paperAging, setPaperAging] = useState<number>(() => loadStoredPaperAging());
   const [habits, setHabits] = useState<string[]>(() => loadLocalHabits());
   const [entries, setEntries] = useState<JournalEntry[]>(() => loadLocalEntries(todayIso));
 
@@ -74,6 +85,11 @@ export default function App() {
   const [controlPanelOpen, setControlPanelOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [myEntriesOpen, setMyEntriesOpen] = useState(false);
+  const [quickReadingState, setQuickReadingState] = useState<{
+    date: string;
+    personalOnly: boolean;
+  } | null>(null);
   const [introDismissed, setIntroDismissed] = useState<boolean>(() => loadIntroDismissed());
   const [epigraphCollapsed, setEpigraphCollapsed] = useState<boolean>(() =>
     loadEpigraphCollapsed()
@@ -109,10 +125,18 @@ export default function App() {
     }
   }, [pendingDiaryInvite]);
 
-  // Sync theme attribute on document root
+  // Sync theme and fountain ink nib attributes on document root
   useEffect(() => {
     applyThemeToDocument(theme, true);
   }, [theme]);
+
+  useEffect(() => {
+    applyInkNibToDocument(inkNib, true);
+  }, [inkNib]);
+
+  useEffect(() => {
+    applyPaperAgingToDocument(paperAging, true);
+  }, [paperAging]);
 
   // Keyboard shortcuts: Ctrl/Cmd+Shift+P toggles Discreet mode, Ctrl/Cmd+Shift+L locks immediately
   useEffect(() => {
@@ -245,6 +269,16 @@ export default function App() {
     },
     [user]
   );
+
+  const handleSelectInkNib = useCallback((nextNib: InkNibWeight) => {
+    setInkNib(nextNib);
+    applyInkNibToDocument(nextNib, true);
+  }, []);
+
+  const handleChangePaperAging = useCallback((nextIntensity: number) => {
+    const safe = applyPaperAgingToDocument(nextIntensity, true);
+    setPaperAging(safe);
+  }, []);
 
   const handleSaveEntry = useCallback(
     async (draft: JournalEntry) => {
@@ -451,6 +485,8 @@ export default function App() {
       setPrivacyOpen(false);
       setControlPanelOpen(false);
       setGuideOpen(false);
+      setMyEntriesOpen(false);
+      setQuickReadingState(null);
       setIsLocked(true);
     }
   }, [lockCredential]);
@@ -538,6 +574,30 @@ export default function App() {
     [entries]
   );
 
+  const personalEntryCount = useMemo(
+    () => countPersonalEntries(entries),
+    [entries]
+  );
+
+  const quickReadingList = useMemo(() => {
+    if (!quickReadingState) return [];
+    const scoped = quickReadingState.personalOnly
+      ? entries.filter((e) => !e.isSample)
+      : entries;
+    return [...scoped].sort((a, b) => b.date.localeCompare(a.date));
+  }, [entries, quickReadingState]);
+
+  const quickReadingIndex = useMemo(() => {
+    if (!quickReadingState) return -1;
+    return quickReadingList.findIndex((e) => e.date === quickReadingState.date);
+  }, [quickReadingList, quickReadingState]);
+
+  const quickReadingEntry = useMemo(() => {
+    if (!quickReadingState) return null;
+    if (quickReadingIndex >= 0) return quickReadingList[quickReadingIndex];
+    return entries.find((e) => e.date === quickReadingState.date) ?? null;
+  }, [quickReadingList, entries, quickReadingState, quickReadingIndex]);
+
   const localUnsyncedCount = useMemo(() => {
     if (!user) return 0;
     const localCustom = loadLocalEntries(todayIso).filter((e) => !e.isSample);
@@ -546,6 +606,11 @@ export default function App() {
   }, [user, entries, todayIso]);
 
   const activeThemeDef = THEMES.find((t) => t.id === theme) ?? THEMES[0];
+  const activeNibDef = INK_NIBS.find((n) => n.id === inkNib) ?? INK_NIBS[1];
+  const activeThemeDisplayName =
+    theme === 'leather-journal'
+      ? `${activeThemeDef.name} (${activeNibDef.label} nib)`
+      : activeThemeDef.name;
   const syncModeLabel = !authReady || syncing
     ? 'Syncing…'
     : user
@@ -631,13 +696,14 @@ export default function App() {
               existingEntry={existingEntry}
               habits={habits}
               kpis={kpis}
-              themeName={activeThemeDef.name}
+              themeName={activeThemeDisplayName}
               syncModeLabel={syncModeLabel}
               saving={saving}
               introDismissed={introDismissed}
               epigraphCollapsed={epigraphCollapsed}
               discreetMode={privacy.discreetMode}
               hasPasscodeLock={Boolean(lockCredential)}
+              personalEntryCount={personalEntryCount}
               onSelectDate={setSelectedDate}
               onSaveEntry={handleSaveEntry}
               onDeleteEntry={handleDeleteEntry}
@@ -645,6 +711,7 @@ export default function App() {
               onOpenControlPanel={() => setControlPanelOpen(true)}
               onOpenGuide={() => setGuideOpen(true)}
               onOpenPrivacy={() => setPrivacyOpen(true)}
+              onOpenMyEntries={() => setMyEntriesOpen(true)}
               onToggleDiscreet={() => handleUpdatePrivacy({ discreetMode: !privacy.discreetMode })}
               onLockNow={handleLockNow}
               onDismissIntro={() => handleSetIntroDismissed(true)}
@@ -733,12 +800,16 @@ export default function App() {
       <ControlPanelModal
         open={controlPanelOpen}
         theme={theme}
+        inkNib={inkNib}
+        paperAging={paperAging}
         habits={habits}
         user={user}
         authLoading={authLoading}
         localUnsyncedCount={localUnsyncedCount}
         onClose={() => setControlPanelOpen(false)}
         onSelectTheme={handleSelectTheme}
+        onSelectInkNib={handleSelectInkNib}
+        onChangePaperAging={handleChangePaperAging}
         onAddHabit={handleAddHabit}
         onRemoveHabit={handleRemoveHabit}
         onResetHabits={handleResetHabits}
@@ -772,6 +843,57 @@ export default function App() {
         onRestoreBackup={handleRestoreBackup}
         onEraseLocalData={handleEraseLocalData}
         onEraseCloudData={handleEraseCloudData}
+      />
+
+      <MyEntriesDrawer
+        open={myEntriesOpen}
+        entries={entries}
+        todayIso={todayIso}
+        discreetMode={privacy.discreetMode}
+        onClose={() => setMyEntriesOpen(false)}
+        onReadEntry={(dateIso, personalOnly) => {
+          setMyEntriesOpen(false);
+          setQuickReadingState({ date: dateIso, personalOnly });
+        }}
+        onEditEntry={handleSelectDateAndFocus}
+        onOpenDiary={() => {
+          setActiveSection('diary');
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        }}
+        onJumpToArchive={() => handleSelectJournalSection('archive')}
+      />
+
+      <EntryReaderModal
+        entry={quickReadingEntry}
+        habits={habits}
+        discreetMode={privacy.discreetMode}
+        currentIndex={quickReadingIndex}
+        totalCount={quickReadingList.length}
+        hasNewer={quickReadingIndex > 0}
+        hasOlder={quickReadingIndex >= 0 && quickReadingIndex < quickReadingList.length - 1}
+        onClose={() => setQuickReadingState(null)}
+        onStepNewer={() => {
+          if (quickReadingIndex > 0 && quickReadingState) {
+            setQuickReadingState({
+              ...quickReadingState,
+              date: quickReadingList[quickReadingIndex - 1].date,
+            });
+          }
+        }}
+        onStepOlder={() => {
+          if (
+            quickReadingIndex >= 0 &&
+            quickReadingIndex < quickReadingList.length - 1 &&
+            quickReadingState
+          ) {
+            setQuickReadingState({
+              ...quickReadingState,
+              date: quickReadingList[quickReadingIndex + 1].date,
+            });
+          }
+        }}
+        onEditEntry={handleSelectDateAndFocus}
+        onSelectTag={() => handleSelectJournalSection('archive')}
       />
     </div>
   );

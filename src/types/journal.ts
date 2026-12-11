@@ -1,5 +1,6 @@
 export type ThemeId =
   | 'night-edition'
+  | 'leather-journal'
   | 'newsprint'
   | 'lavender-press'
   | 'forest-ochre'
@@ -14,6 +15,17 @@ export interface ThemeDefinition {
   bandHex: string;
   paperHex: string;
   isDark: boolean;
+}
+
+export type InkNibWeight = 'fine' | 'medium' | 'broad';
+
+export interface InkNibDefinition {
+  id: InkNibWeight;
+  label: string;
+  code: 'F' | 'M' | 'B';
+  tipWidth: string;
+  strokePx: number;
+  description: string;
 }
 
 export interface JournalEntry {

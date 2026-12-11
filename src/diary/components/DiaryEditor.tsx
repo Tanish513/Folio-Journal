@@ -794,7 +794,7 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({
 
       {/* Editorial Printed Page Sheet */}
       <article
-        className={`max-w-[760px] mx-auto border px-6 py-9 sm:px-14 sm:py-14 ${
+        className={`folio-ribbon-sheet relative max-w-[760px] mx-auto border px-6 py-9 sm:px-14 sm:py-14 ${
           isShared
             ? 'border-[var(--band)] bg-[var(--paper-raised)]'
             : 'border-[var(--rule)] bg-[var(--paper-raised)]'
@@ -1040,7 +1040,7 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({
                       onChange={(e) => updateTextBlock(block.id, e.target.value)}
                       rows={Math.max(5, block.content.split('\n').length + 2)}
                       placeholder="Write freely... Supports **bold**, *italic*, ## heading, > quote, and - list."
-                      className="w-full bg-transparent border-0 resize-y font-display text-[17px] leading-[1.9] text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:outline-none"
+                      className="folio-diary-textarea w-full bg-transparent border-0 resize-y font-display text-[17px] leading-[1.9] text-[var(--ink)] placeholder:text-[var(--ink-3)] focus:outline-none"
                     />
                   ) : (
                     <RichTextRenderer content={block.content} />

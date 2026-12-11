@@ -1,18 +1,33 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { LogIn, LogOut, Plus, RotateCcw, Shield, Trash2, X } from 'lucide-react';
-import { BLUEPRINT_LIMITS, DEFAULT_HABITS, type ThemeId } from '../types/journal';
-import { DEFAULT_THEME, THEMES } from '../utils/themes';
+import { Feather, Layers, LogIn, LogOut, Plus, RotateCcw, Shield, Trash2, X } from 'lucide-react';
+import {
+  BLUEPRINT_LIMITS,
+  DEFAULT_HABITS,
+  type InkNibWeight,
+  type ThemeId,
+} from '../types/journal';
+import {
+  DEFAULT_PAPER_AGING,
+  DEFAULT_THEME,
+  getPaperAgingLabel,
+  INK_NIBS,
+  THEMES,
+} from '../utils/themes';
 
 interface ControlPanelModalProps {
   open: boolean;
   theme: ThemeId;
+  inkNib: InkNibWeight;
+  paperAging: number;
   habits: string[];
   user: User | null;
   authLoading: boolean;
   localUnsyncedCount: number;
   onClose: () => void;
   onSelectTheme: (theme: ThemeId) => void;
+  onSelectInkNib: (nib: InkNibWeight) => void;
+  onChangePaperAging: (intensity: number) => void;
   onAddHabit: (habit: string) => Promise<void>;
   onRemoveHabit: (habit: string) => Promise<void>;
   onResetHabits: () => Promise<void>;
@@ -25,12 +40,16 @@ interface ControlPanelModalProps {
 export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
   open,
   theme,
+  inkNib,
+  paperAging,
   habits,
   user,
   authLoading,
   localUnsyncedCount,
   onClose,
   onSelectTheme,
+  onSelectInkNib,
+  onChangePaperAging,
   onAddHabit,
   onRemoveHabit,
   onResetHabits,
@@ -130,47 +149,214 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
               )}
             </div>
             <p className="text-xs mb-3" style={{ color: 'var(--ink-3)' }}>
-              Recolours every spread, chart, and control across 7 WCAG AA palettes.
+              Recolours every spread, chart, and control across 8 WCAG AA palettes—including the tactile Leather-Bound Journal.
             </p>
 
             <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="Journal colour theme">
               {THEMES.map((t) => {
                 const selected = t.id === theme;
+                const activeNibDef = INK_NIBS.find((n) => n.id === inkNib) ?? INK_NIBS[1];
                 return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => onSelectTheme(t.id)}
-                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 border text-left cursor-pointer transition-colors"
-                    style={{
-                      borderColor: selected ? 'var(--ink)' : 'var(--rule)',
-                      background: selected ? 'var(--paper-raised)' : 'transparent',
-                    }}
-                  >
-                    <div className="min-w-0">
-                      <span className="block text-sm font-medium" style={{ color: 'var(--ink)' }}>
-                        {t.name}
-                        {t.id === DEFAULT_THEME ? ' (Default)' : ''}
-                      </span>
-                      <span className="block text-xs truncate" style={{ color: 'var(--ink-3)' }}>
-                        {t.tagline}
-                      </span>
-                    </div>
-
-                    <div
-                      data-swatch={t.id}
-                      aria-hidden="true"
-                      className="flex items-center shrink-0 border"
-                      style={{ borderColor: 'var(--rule)' }}
+                  <div key={t.id} className="flex flex-col">
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => onSelectTheme(t.id)}
+                      className="flex items-center justify-between gap-3 px-3.5 py-2.5 border text-left cursor-pointer transition-colors"
+                      style={{
+                        borderColor: selected ? 'var(--ink)' : 'var(--rule)',
+                        background: selected ? 'var(--paper-raised)' : 'transparent',
+                      }}
                     >
-                      <span className="w-5 h-5 block" style={{ background: 'var(--paper)' }} />
-                      <span className="w-5 h-5 block" style={{ background: 'var(--band)' }} />
-                      <span className="w-5 h-5 block" style={{ background: 'var(--violet)' }} />
-                      <span className="w-5 h-5 block" style={{ background: 'var(--vermilion)' }} />
-                    </div>
-                  </button>
+                      <div className="min-w-0">
+                        <span className="block text-sm font-medium" style={{ color: 'var(--ink)' }}>
+                          {t.name}
+                          {t.id === DEFAULT_THEME ? ' (Default)' : ''}
+                        </span>
+                        <span className="block text-xs truncate" style={{ color: 'var(--ink-3)' }}>
+                          {t.tagline}
+                        </span>
+                      </div>
+
+                      <div
+                        data-swatch={t.id}
+                        aria-hidden="true"
+                        className="flex items-center shrink-0 border"
+                        style={{ borderColor: 'var(--rule)' }}
+                      >
+                        <span className="w-5 h-5 block" style={{ background: 'var(--paper)' }} />
+                        <span className="w-5 h-5 block" style={{ background: 'var(--band)' }} />
+                        <span className="w-5 h-5 block" style={{ background: 'var(--violet)' }} />
+                        <span className="w-5 h-5 block" style={{ background: 'var(--vermilion)' }} />
+                      </div>
+                    </button>
+
+                    {/* Fountain Ink Nib Selector (embedded inside Leather-Bound Journal settings) */}
+                    {t.id === 'leather-journal' && selected && (
+                      <div
+                        className="border border-t-0 px-3.5 py-3 flex flex-col gap-2.5"
+                        style={{
+                          borderColor: 'var(--ink)',
+                          background: 'var(--paper-subtle)',
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="inline-flex items-center gap-1.5 text-xs font-medium"
+                            style={{ color: 'var(--ink)' }}
+                          >
+                            <Feather className="w-3.5 h-3.5" style={{ color: 'var(--violet-ink)' }} aria-hidden="true" />
+                            <span>Fountain ink nib</span>
+                          </span>
+                          <span
+                            className="font-mono-tabular text-[11px]"
+                            style={{ color: 'var(--ink-2)' }}
+                          >
+                            {activeNibDef.label} ({activeNibDef.code}) · {activeNibDef.tipWidth}
+                          </span>
+                        </div>
+
+                        <div
+                          className="folio-seg-group w-full"
+                          role="group"
+                          aria-label="Fountain ink nib weight"
+                        >
+                          {INK_NIBS.map((nib) => {
+                            const active = nib.id === inkNib;
+                            return (
+                              <button
+                                key={nib.id}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => onSelectInkNib(nib.id)}
+                                className="folio-seg-btn flex-1 !min-h-[38px] !px-2.5 flex-col !gap-1 py-1.5"
+                              >
+                                <span className="inline-flex items-center gap-1.5 text-xs">
+                                  <span>{nib.label}</span>
+                                  <span className="font-mono-tabular text-[10px] opacity-75">
+                                    {nib.code}
+                                  </span>
+                                </span>
+                                <svg
+                                  width="44"
+                                  height="6"
+                                  viewBox="0 0 44 6"
+                                  aria-hidden="true"
+                                  className="block"
+                                >
+                                  <path
+                                    d="M 2 3.4 Q 14 2.2, 22 3 T 42 2.8"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth={nib.strokePx}
+                                    strokeLinecap="round"
+                                  />
+                                </svg>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Paper Aging Intensity Slider */}
+                        <div
+                          className="pt-2.5 border-t flex flex-col gap-2"
+                          style={{ borderColor: 'var(--rule)' }}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <label
+                              htmlFor="cp-paper-aging"
+                              className="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer"
+                              style={{ color: 'var(--ink)' }}
+                            >
+                              <Layers
+                                className="w-3.5 h-3.5"
+                                style={{ color: 'var(--violet-ink)' }}
+                                aria-hidden="true"
+                              />
+                              <span>Paper aging</span>
+                            </label>
+                            <span
+                              className="font-mono-tabular text-[11px]"
+                              style={{ color: 'var(--ink-2)' }}
+                            >
+                              {getPaperAgingLabel(paperAging)} · {paperAging}%
+                            </span>
+                          </div>
+
+                          <input
+                            id="cp-paper-aging"
+                            type="range"
+                            min={0}
+                            max={100}
+                            step={1}
+                            value={paperAging}
+                            aria-label="Paper aging intensity"
+                            aria-valuetext={`${paperAging}%, ${getPaperAgingLabel(paperAging)}`}
+                            onChange={(e) => onChangePaperAging(Number(e.target.value))}
+                            className="folio-range w-full m-0"
+                          />
+
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <button
+                              type="button"
+                              onClick={() => onChangePaperAging(0)}
+                              className="bg-transparent border-0 p-0 cursor-pointer hover:underline underline-offset-4"
+                              style={{
+                                color: paperAging === 0 ? 'var(--ink)' : 'var(--ink-3)',
+                                fontWeight: paperAging === 0 ? 600 : 400,
+                              }}
+                            >
+                              Fresh (0%)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onChangePaperAging(DEFAULT_PAPER_AGING)}
+                              className="bg-transparent border-0 p-0 cursor-pointer hover:underline underline-offset-4"
+                              style={{
+                                color:
+                                  paperAging === DEFAULT_PAPER_AGING
+                                    ? 'var(--ink)'
+                                    : 'var(--ink-3)',
+                                fontWeight: paperAging === DEFAULT_PAPER_AGING ? 600 : 400,
+                              }}
+                            >
+                              Archival ({DEFAULT_PAPER_AGING}%)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onChangePaperAging(100)}
+                              className="bg-transparent border-0 p-0 cursor-pointer hover:underline underline-offset-4"
+                              style={{
+                                color: paperAging === 100 ? 'var(--ink)' : 'var(--ink-3)',
+                                fontWeight: paperAging === 100 ? 600 : 400,
+                              }}
+                            >
+                              Heirloom (100%)
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Live Cotton Paper & Fountain Ink Preview Swatch */}
+                        <div
+                          className="folio-aged-swatch px-3 py-2.5 border flex flex-col gap-0.5"
+                          style={{
+                            borderColor: 'var(--rule)',
+                          }}
+                        >
+                          <p
+                            className="folio-nib-preview relative text-sm leading-snug m-0"
+                            style={{ color: 'var(--ink-nib-color, var(--ink))' }}
+                          >
+                            Ink settles softly into warm ivory cotton stock.
+                          </p>
+                          <span className="relative text-[11px]" style={{ color: 'var(--ink-3)' }}>
+                            {activeNibDef.description} · {getPaperAgingLabel(paperAging)} grain &amp; vignette
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>

@@ -170,7 +170,7 @@ export const EntryReaderModal: React.FC<EntryReaderModalProps> = ({
         {/* Scrollable Editorial Reading Sheet */}
         <div
           ref={bodyRef}
-          className="px-6 sm:px-10 py-7 sm:py-9 overflow-y-auto flex-1"
+          className="folio-ribbon-sheet relative px-6 sm:px-10 py-7 sm:py-9 overflow-y-auto flex-1"
           style={{ background: 'var(--paper)' }}
         >
           <article className="max-w-prose mx-auto flex flex-col gap-6">
@@ -268,7 +268,7 @@ export const EntryReaderModal: React.FC<EntryReaderModalProps> = ({
             {/* Main Reflection Prose */}
             {paragraphs.length > 0 ? (
               <div
-                className={`flex flex-col gap-4 text-[16px] leading-[1.8] ${veiled ? 'folio-discreet-veil' : ''}`}
+                className={`folio-reader-prose flex flex-col gap-4 text-[16px] leading-[1.8] ${veiled ? 'folio-discreet-veil' : ''}`}
                 style={{ color: 'var(--ink)' }}
               >
                 {paragraphs.map((para, idx) => (

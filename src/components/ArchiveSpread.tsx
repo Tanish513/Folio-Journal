@@ -5,6 +5,7 @@ import {
   Bookmark,
   Download,
   FileText,
+  PenLine,
   RotateCcw,
   Search,
   Trash2,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { MOOD_LABELS, type JournalEntry } from '../types/journal';
 import {
+  countPersonalEntries,
   exportEntriesToCsv,
   exportEntriesToMarkdown,
   extractArchiveTags,
@@ -56,11 +58,14 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [moodBucket, setMoodBucket] = useState<'all' | 'elevated' | 'steady' | 'low'>('all');
   const [milestonesOnly, setMilestonesOnly] = useState(false);
+  const [personalOnly, setPersonalOnly] = useState(false);
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<ArchiveSortKey>('date');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [confirmDeleteDate, setConfirmDeleteDate] = useState<string | null>(null);
   const [readingDate, setReadingDate] = useState<string | null>(null);
+
+  const personalCount = useMemo(() => countPersonalEntries(entries), [entries]);
 
   const milestoneCount = useMemo(
     () => entries.filter((e) => e.isMilestone).length,
@@ -73,9 +78,10 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
     () =>
       filterAndSortEntries(entries, searchQuery, moodBucket, sortBy, sortDir, {
         milestonesOnly,
+        personalOnly,
         selectedTag,
       }),
-    [entries, searchQuery, moodBucket, milestonesOnly, selectedTag, sortBy, sortDir]
+    [entries, searchQuery, moodBucket, milestonesOnly, personalOnly, selectedTag, sortBy, sortDir]
   );
 
   const readingIndex = useMemo(() => {
@@ -93,12 +99,14 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
     searchQuery.trim().length > 0 ||
     moodBucket !== 'all' ||
     milestonesOnly ||
+    personalOnly ||
     selectedTag !== null;
 
   const resetAllFilters = () => {
     setSearchQuery('');
     setMoodBucket('all');
     setMilestonesOnly(false);
+    setPersonalOnly(false);
     setSelectedTag(null);
   };
 
@@ -265,6 +273,27 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
 
               <button
                 type="button"
+                aria-pressed={personalOnly}
+                onClick={() => setPersonalOnly((v) => !v)}
+                className="folio-btn-outline !min-h-[34px] text-xs whitespace-nowrap"
+                style={
+                  personalOnly
+                    ? {
+                        background: 'var(--ink)',
+                        borderColor: 'var(--ink)',
+                        color: 'var(--paper)',
+                      }
+                    : undefined
+                }
+              >
+                <PenLine className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  My entries only ({personalCount})
+                </span>
+              </button>
+
+              <button
+                type="button"
                 aria-pressed={milestonesOnly}
                 onClick={() => setMilestonesOnly((v) => !v)}
                 className="folio-btn-outline !min-h-[34px] text-xs whitespace-nowrap"
@@ -371,12 +400,18 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
             style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)' }}
           >
             <p className="font-display text-xl mb-1.5" style={{ color: 'var(--ink)' }}>
-              {entries.length === 0 ? 'Your archive is clean and ready' : 'No pages match these filters'}
+              {entries.length === 0
+                ? 'Your archive is clean and ready'
+                : personalOnly && personalCount === 0
+                  ? 'No personal entries saved yet'
+                  : 'No pages match these filters'}
             </p>
             <p className="text-sm mb-4" style={{ color: 'var(--ink-3)' }}>
               {entries.length === 0
                 ? 'Write your first daily page above, or load starter sample days to preview the charts.'
-                : 'Try clearing your search, milestone filter, or topic selection.'}
+                : personalOnly && personalCount === 0
+                  ? 'Save a daily reflection on Today’s spread and it will appear here right away.'
+                  : 'Try clearing your search, personal-only toggle, milestone filter, or topic selection.'}
             </p>
             {entries.length > 0 && (
               <button
@@ -384,7 +419,7 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
                 onClick={resetAllFilters}
                 className="folio-btn-outline text-xs"
               >
-                Reset filters
+                {personalOnly && personalCount === 0 ? 'Show starter sample days' : 'Reset filters'}
               </button>
             )}
           </div>

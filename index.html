@@ -7,20 +7,39 @@
   <meta name="theme-color" content="#121318" />
   <script>
     (function () {
-      var ids = ['night-edition','lavender-press','newsprint','gazette-mono','swiss-poster','forest-ochre','riso-pastel'];
+      var ids = ['night-edition','leather-journal','lavender-press','newsprint','gazette-mono','swiss-poster','forest-ochre','riso-pastel'];
       var t = 'night-edition';
+      var nibs = ['fine','medium','broad'];
+      var n = 'medium';
+      var a = 45;
       try {
         var s = localStorage.getItem('folio.journal.theme.v1');
         if (ids.indexOf(s) > -1) t = s;
+        var sn = localStorage.getItem('folio.journal.inkNib.v1');
+        if (nibs.indexOf(sn) > -1) n = sn;
+        var sa = localStorage.getItem('folio.journal.paperAging.v1');
+        if (sa !== null) {
+          var parsed = Math.round(Number(sa));
+          if (!isNaN(parsed) && parsed >= 0 && parsed <= 100) a = parsed;
+        }
       } catch (e) {}
-      document.documentElement.setAttribute('data-theme', t);
+      var r = a / 100;
+      var root = document.documentElement;
+      root.setAttribute('data-theme', t);
+      root.setAttribute('data-ink-nib', n);
+      root.setAttribute('data-paper-aging', String(a));
+      root.style.setProperty('--paper-aging', r.toFixed(3));
+      root.style.setProperty('--paper-grain-opacity', (r * 0.16).toFixed(4));
+      root.style.setProperty('--paper-vignette-alpha', (r * 0.24).toFixed(4));
+      root.style.setProperty('--paper-warmth-alpha', (r * 0.14).toFixed(4));
+      root.style.setProperty('--paper-edge-alpha', (r * 0.32).toFixed(4));
     })();
   </script>
   <title>Folio — Daily Journal &amp; Habit Tracker</title>
-  <meta name="description" content="An editorial daily diary, mood and habit tracker with interactive personal analytics, Night Edition theme, 7 WCAG AA colour palettes, and private cloud sync." />
+  <meta name="description" content="An editorial daily diary, mood and habit tracker with interactive personal analytics, Night Edition and Leather-Bound Journal themes, 8 WCAG AA colour palettes, and private cloud sync." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Folio — Daily Journal &amp; Habit Tracker" />
-  <meta property="og:description" content="An editorial daily diary, mood and habit tracker with interactive personal analytics, Night Edition theme, 7 WCAG AA colour palettes, and private cloud sync." />
+  <meta property="og:description" content="An editorial daily diary, mood and habit tracker with interactive personal analytics, Night Edition and Leather-Bound Journal themes, 8 WCAG AA colour palettes, and private cloud sync." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />

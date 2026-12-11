@@ -54,4 +54,11 @@ test('firebase-blueprint.json required keys match firestore.rules validation blu
       assert.ok(rules.includes(`'${reqKey}'`), `Missing ${entity} key ${reqKey} in firestore.rules`);
     }
   }
+  for (const themeId of blueprint.entities.UserProfile.properties.theme.enum) {
+    assert.ok(rules.includes(`'${themeId}'`), `Missing theme ${themeId} in firestore.rules`);
+  }
+  assert.ok(
+    blueprint.entities.UserProfile.properties.theme.enum.includes('leather-journal'),
+    'Expected leather-journal in firebase-blueprint.json theme enum'
+  );
 });
