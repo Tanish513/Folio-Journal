@@ -1,4 +1,4 @@
-import type { JournalEntry } from '../types/journal';
+import type { DailyTask, IntradayLog, JournalEntry } from '../types/journal';
 import { shiftIsoDate } from './analytics';
 
 interface SampleTemplate {
@@ -12,6 +12,8 @@ interface SampleTemplate {
   sleepHours: number;
   completedHabits: string[];
   tags: string[];
+  logs?: IntradayLog[];
+  tasks?: DailyTask[];
   isMilestone: boolean;
 }
 
@@ -27,6 +29,50 @@ const TEMPLATES: SampleTemplate[] = [
     sleepHours: 8.0,
     completedHabits: ['Deep Work', 'Movement', 'Reading', 'Hydration', 'Sunlight Walk', 'Screen-Free Wind Down'],
     tags: ['focus', 'calm', 'reading'],
+    logs: [
+      { id: 'log-1a', time: '09:10', note: 'Morning kickoff — cleared inbox and outlined the two core deliverables before standup.', mood: 5, energy: 5 },
+      { id: 'log-1b', time: '14:15', note: 'Wrapped sprint review with design; slight afternoon lull after back-to-back calls.', mood: 4, energy: 3 },
+      { id: 'log-1c', time: '18:00', note: 'Closed laptop on time, cooked soup, and reset workspace for tomorrow.', mood: 5, energy: 4 },
+    ],
+    tasks: [
+      {
+        id: 'task-1a',
+        text: 'Finalize Q4 milestone checklist',
+        done: true,
+        priority: 'high',
+        category: 'Work',
+        subtasks: [
+          { id: 'sub-1a-1', text: 'Verify release metrics with analytics', done: true },
+          { id: 'sub-1a-2', text: 'Sign off timeline with product lead', done: true },
+        ],
+      },
+      { id: 'task-1b', text: 'Send review notes to design team', done: true, priority: 'medium', category: 'Meetings' },
+      { id: 'task-1c', text: 'Audit weekly metrics dashboard', done: true, priority: 'medium', category: 'Focus' },
+      {
+        id: 'task-1d',
+        text: 'Prepare client walkthrough deck',
+        done: false,
+        priority: 'high',
+        category: 'Work',
+        subtasks: [
+          { id: 'sub-1d-1', text: 'Pull updated Q4 conversion & retention slides', done: true },
+          { id: 'sub-1d-2', text: 'Record 2-minute prototype clip for slide 6', done: false },
+          { id: 'sub-1d-3', text: 'Add rollout timeline & next-step owners', done: false },
+        ],
+        notes: '### Walkthrough agenda\n\nFocus on **measurable outcomes** first, then live demo:\n- Highlight the `+18%` weekly retention lift\n- Share `v2.4` migration checklist with client engineers\n\n> Keep Q&A buffer to at least 10 minutes.',
+      },
+      {
+        id: 'task-1e',
+        text: 'Clean up backlog labels & priorities',
+        done: false,
+        priority: 'low',
+        category: 'Admin',
+        subtasks: [
+          { id: 'sub-1e-1', text: 'Archive stale Q3 tickets', done: false },
+          { id: 'sub-1e-2', text: 'Tag incoming design requests', done: false },
+        ],
+      },
+    ],
     isMilestone: true,
   },
   {
@@ -40,6 +86,17 @@ const TEMPLATES: SampleTemplate[] = [
     sleepHours: 7.5,
     completedHabits: ['Deep Work', 'Movement', 'Hydration', 'Sunlight Walk', 'Screen-Free Wind Down'],
     tags: ['routine', 'outdoors'],
+    logs: [
+      { id: 'log-2a', time: '08:45', note: 'Knocked out three quick admin items before opening Slack.', mood: 4, energy: 5 },
+      { id: 'log-2b', time: '13:30', note: 'Energy dipped after lunch — took a 20-minute outdoor loop to reset.', mood: 3, energy: 3 },
+      { id: 'log-2c', time: '17:20', note: 'Clean afternoon block; shipped documentation updates.', mood: 5, energy: 4 },
+    ],
+    tasks: [
+      { id: 'task-2a', text: 'Clear weekly admin & invoices', done: true, priority: 'medium', category: 'Admin' },
+      { id: 'task-2b', text: 'Update onboarding documentation', done: true, priority: 'high', category: 'Focus' },
+      { id: 'task-2c', text: 'Review open pull requests', done: true, priority: 'medium', category: 'Work' },
+      { id: 'task-2d', text: 'Draft release notes summary', done: false, priority: 'medium', category: 'Work' },
+    ],
     isMilestone: false,
   },
   {
@@ -53,6 +110,15 @@ const TEMPLATES: SampleTemplate[] = [
     sleepHours: 8.0,
     completedHabits: ['Deep Work', 'Reading', 'Hydration', 'Sunlight Walk'],
     tags: ['friends', 'ideas'],
+    logs: [
+      { id: 'log-3a', time: '10:00', note: 'Roadmap coffee sync with Sam — resolved all three architecture questions.', mood: 5, energy: 5 },
+      { id: 'log-3b', time: '16:10', note: 'Translated napkin sketches into concrete sprint tickets.', mood: 5, energy: 4 },
+    ],
+    tasks: [
+      { id: 'task-3a', text: 'Roadmap sync with Sam', done: true, priority: 'high', category: 'Meetings' },
+      { id: 'task-3b', text: 'Break roadmap into sprint tickets', done: true, priority: 'high', category: 'Focus' },
+      { id: 'task-3c', text: 'Share recap notes in team thread', done: true, priority: 'low', category: 'Work' },
+    ],
     isMilestone: true,
   },
   {
@@ -66,6 +132,15 @@ const TEMPLATES: SampleTemplate[] = [
     sleepHours: 5.5,
     completedHabits: ['Hydration', 'Screen-Free Wind Down'],
     tags: ['rest', 'recovery'],
+    logs: [
+      { id: 'log-4a', time: '09:30', note: 'Slow start after short sleep; trimmed task list down to essentials.', mood: 2, energy: 2 },
+      { id: 'log-4b', time: '15:00', note: 'Finished the critical hotfix and moved non-urgent calls to Friday.', mood: 3, energy: 2 },
+    ],
+    tasks: [
+      { id: 'task-4a', text: 'Ship urgent bug hotfix', done: true, priority: 'high', category: 'Work' },
+      { id: 'task-4b', text: 'Reschedule non-essential syncs', done: true, priority: 'low', category: 'Meetings' },
+      { id: 'task-4c', text: 'Refine analytics queries', done: false, priority: 'medium', category: 'Focus' },
+    ],
     isMilestone: false,
   },
   {
@@ -79,6 +154,11 @@ const TEMPLATES: SampleTemplate[] = [
     sleepHours: 7.5,
     completedHabits: ['Deep Work', 'Movement', 'Reading', 'Hydration', 'Sunlight Walk'],
     tags: ['running', 'morning'],
+    tasks: [
+      { id: 'task-5a', text: 'Complete API schema review', done: true },
+      { id: 'task-5b', text: 'Pair on test coverage', done: true },
+      { id: 'task-5c', text: 'Outline next week priorities', done: true },
+    ],
     isMilestone: false,
   },
   {
@@ -92,6 +172,10 @@ const TEMPLATES: SampleTemplate[] = [
     sleepHours: 8.5,
     completedHabits: ['Movement', 'Reading', 'Hydration', 'Sunlight Walk', 'Screen-Free Wind Down'],
     tags: ['slow-day', 'home'],
+    tasks: [
+      { id: 'task-6a', text: 'Weekly desk & notebook reset', done: true },
+      { id: 'task-6b', text: 'Prep meals for Monday–Wednesday', done: true },
+    ],
     isMilestone: true,
   },
   {
@@ -105,6 +189,10 @@ const TEMPLATES: SampleTemplate[] = [
     sleepHours: 7.0,
     completedHabits: ['Deep Work', 'Hydration', 'Reading'],
     tags: ['craft', 'work'],
+    tasks: [
+      { id: 'task-7a', text: 'Send v1 specification draft for review', done: true },
+      { id: 'task-7b', text: 'Archive completed sprint issues', done: true },
+    ],
     isMilestone: false,
   },
   {
@@ -291,6 +379,13 @@ export function buildSampleEntries(todayIso: string): JournalEntry[] {
     sleepHours: tpl.sleepHours,
     completedHabits: [...tpl.completedHabits],
     tags: [...tpl.tags],
+    logs: tpl.logs ? tpl.logs.map((l) => ({ ...l })) : [],
+    tasks: tpl.tasks
+      ? tpl.tasks.map((t) => ({
+          ...t,
+          subtasks: t.subtasks ? t.subtasks.map((s) => ({ ...s })) : undefined,
+        }))
+      : [],
     isMilestone: tpl.isMilestone,
     isSample: true,
     createdAtMs: now - Math.abs(tpl.offsetDays) * 86_400_000 - idx * 1000,

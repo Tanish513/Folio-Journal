@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { BookMarked, Feather, Layers, LogIn, LogOut, Plus, RotateCcw, Shield, Trash2, X } from 'lucide-react';
+import { Award, BookMarked, Feather, Layers, LogIn, LogOut, Moon, Plus, RotateCcw, Shield, Sun, Trash2, X } from 'lucide-react';
 import {
   BLUEPRINT_LIMITS,
   DEFAULT_HABITS,
+  type HogwartsHouse,
   type InkNibWeight,
   type LeatherFinish,
   type ThemeId,
+  type WizardingLightMode,
 } from '../types/journal';
 import {
   DEFAULT_PAPER_AGING,
@@ -16,6 +18,8 @@ import {
   LEATHER_FINISHES,
   THEMES,
 } from '../utils/themes';
+import { getHogwartsHouseDef, HOGWARTS_HOUSES } from '../utils/hogwarts';
+import { SortingHatQuiz } from './SortingHatQuiz';
 
 interface ControlPanelModalProps {
   open: boolean;
@@ -23,6 +27,8 @@ interface ControlPanelModalProps {
   inkNib: InkNibWeight;
   paperAging: number;
   leatherFinish: LeatherFinish;
+  hogwartsHouse: HogwartsHouse;
+  wizardingLight: WizardingLightMode;
   habits: string[];
   user: User | null;
   authLoading: boolean;
@@ -32,6 +38,8 @@ interface ControlPanelModalProps {
   onSelectInkNib: (nib: InkNibWeight) => void;
   onChangePaperAging: (intensity: number) => void;
   onSelectLeatherFinish: (finish: LeatherFinish) => void;
+  onSelectHogwartsHouse: (house: HogwartsHouse) => void;
+  onSelectWizardingLight: (mode: WizardingLightMode) => void;
   onAddHabit: (habit: string) => Promise<void>;
   onRemoveHabit: (habit: string) => Promise<void>;
   onResetHabits: () => Promise<void>;
@@ -47,6 +55,8 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
   inkNib,
   paperAging,
   leatherFinish,
+  hogwartsHouse,
+  wizardingLight,
   habits,
   user,
   authLoading,
@@ -56,6 +66,8 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
   onSelectInkNib,
   onChangePaperAging,
   onSelectLeatherFinish,
+  onSelectHogwartsHouse,
+  onSelectWizardingLight,
   onAddHabit,
   onRemoveHabit,
   onResetHabits,
@@ -155,7 +167,7 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
               )}
             </div>
             <p className="text-xs mb-3" style={{ color: 'var(--ink-3)' }}>
-              Recolours every spread, chart, and control across 9 WCAG AA palettes—including Kyoto Mist and the Leather-Bound Journal.
+              Recolours every spread, chart, and control across 10 WCAG AA palettes—including Hogwarts Archive, Kyoto Mist, and the Leather-Bound Journal.
             </p>
 
             <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="Journal colour theme">
@@ -413,6 +425,112 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
                             {activeNibDef.description} · {getPaperAgingLabel(paperAging)} grain &amp; vignette
                           </span>
                         </div>
+                      </div>
+                    )}
+
+                    {/* Hogwarts Archive Controls (4 Houses, Lumos/Nox Lighting, Sorting Hat Quiz) */}
+                    {t.id === 'hogwarts-archive' && selected && (
+                      <div
+                        className="border border-t-0 px-3.5 py-3 flex flex-col gap-3"
+                        style={{
+                          borderColor: 'var(--ink)',
+                          background: 'var(--paper-subtle)',
+                        }}
+                      >
+                        {/* Four Hogwarts Houses */}
+                        <div className="flex flex-col gap-2 pb-2.5 border-b" style={{ borderColor: 'var(--rule)' }}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className="inline-flex items-center gap-1.5 text-xs font-medium"
+                              style={{ color: 'var(--ink)' }}
+                            >
+                              <Award className="w-3.5 h-3.5" style={{ color: 'var(--violet-ink)' }} aria-hidden="true" />
+                              <span>Hogwarts House</span>
+                            </span>
+                            <span className="text-[11px]" style={{ color: 'var(--ink-2)' }}>
+                              {getHogwartsHouseDef(hogwartsHouse).name} · {getHogwartsHouseDef(hogwartsHouse).commonRoom}
+                            </span>
+                          </div>
+
+                          <div
+                            className="grid grid-cols-2 gap-1.5"
+                            role="group"
+                            aria-label="Hogwarts House palette"
+                          >
+                            {HOGWARTS_HOUSES.map((house) => {
+                              const active = house.id === hogwartsHouse;
+                              return (
+                                <button
+                                  key={house.id}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => onSelectHogwartsHouse(house.id)}
+                                  className="folio-hover-lift px-2.5 py-2 border text-left cursor-pointer flex flex-col gap-1"
+                                  style={{
+                                    borderColor: active ? 'var(--ink)' : 'var(--rule)',
+                                    background: active ? 'var(--paper-raised)' : 'transparent',
+                                    color: 'var(--ink)',
+                                  }}
+                                >
+                                  <span
+                                    aria-hidden="true"
+                                    className="block w-full h-3 border"
+                                    style={{
+                                      background: `linear-gradient(90deg, ${house.bannerHex} 0%, ${house.bannerHex} 76%, ${house.metalHex} 76%, ${house.metalHex} 100%)`,
+                                      borderColor: house.metalHex,
+                                    }}
+                                  />
+                                  <span className="text-xs font-semibold leading-tight block">
+                                    {house.name}
+                                  </span>
+                                  <span className="text-[10px] leading-tight block truncate" style={{ color: 'var(--ink-3)' }}>
+                                    {house.traits}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Lumos / Nox Candlelight Switch */}
+                        <div className="flex flex-col gap-2 pb-2.5 border-b" style={{ borderColor: 'var(--rule)' }}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-medium" style={{ color: 'var(--ink)' }}>
+                              Castle lighting
+                            </span>
+                            <span className="text-[11px]" style={{ color: 'var(--ink-2)' }}>
+                              {wizardingLight === 'lumos'
+                                ? 'Lumos · Sunlit Great Hall parchment'
+                                : 'Nox · Midnight Astronomy Tower & wand light'}
+                            </span>
+                          </div>
+                          <div className="folio-seg-group w-full" role="group" aria-label="Castle lighting mode">
+                            <button
+                              type="button"
+                              className="folio-seg-btn flex-1 !min-h-[32px] text-xs"
+                              aria-pressed={wizardingLight === 'lumos'}
+                              onClick={() => onSelectWizardingLight('lumos')}
+                            >
+                              <Sun className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Lumos (Parchment)</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="folio-seg-btn flex-1 !min-h-[32px] text-xs"
+                              aria-pressed={wizardingLight === 'nox'}
+                              onClick={() => onSelectWizardingLight('nox')}
+                            >
+                              <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Nox (Candlelight)</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Interactive Sorting Hat Mini-Quiz */}
+                        <SortingHatQuiz
+                          currentHouse={hogwartsHouse}
+                          onSortedHouse={onSelectHogwartsHouse}
+                        />
                       </div>
                     )}
                   </div>

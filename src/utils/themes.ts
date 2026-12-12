@@ -1,10 +1,12 @@
 import type {
+  HogwartsHouse,
   InkNibDefinition,
   InkNibWeight,
   LeatherFinish,
   LeatherFinishDefinition,
   ThemeDefinition,
   ThemeId,
+  WizardingLightMode,
 } from '../types/journal';
 
 export const THEME_STORAGE_KEY = 'folio.journal.theme.v1';
@@ -15,6 +17,12 @@ export const DEFAULT_INK_NIB: InkNibWeight = 'medium';
 
 export const LEATHER_FINISH_STORAGE_KEY = 'folio.journal.leatherFinish.v1';
 export const DEFAULT_LEATHER_FINISH: LeatherFinish = 'cognac';
+
+export const HOGWARTS_HOUSE_STORAGE_KEY = 'folio.journal.hogwartsHouse.v1';
+export const DEFAULT_HOGWARTS_HOUSE: HogwartsHouse = 'gryffindor';
+
+export const WIZARDING_LIGHT_STORAGE_KEY = 'folio.journal.wizardingLight.v1';
+export const DEFAULT_WIZARDING_LIGHT: WizardingLightMode = 'lumos';
 
 export const LEATHER_FINISHES: LeatherFinishDefinition[] = [
   {
@@ -93,6 +101,14 @@ export const THEMES: ThemeDefinition[] = [
     tagline: 'Airy celadon porcelain, morning mist canvas, deep jade ink & warm persimmon spark',
     bandHex: '#184A47',
     paperHex: '#F3F7F5',
+    isDark: false,
+  },
+  {
+    id: 'hogwarts-archive',
+    name: 'Hogwarts Archive',
+    tagline: 'Great Hall parchment, four Hogwarts Houses, live House Cup hourglasses & Lumos / Nox candlelight',
+    bandHex: '#6E161C',
+    paperHex: '#F7EFE0',
     isDark: false,
   },
   {
@@ -304,4 +320,69 @@ export function applyLeatherFinishToDocument(
     }
   }
   return safeFinish;
+}
+
+export function isHogwartsHouse(value: unknown): value is HogwartsHouse {
+  return (
+    value === 'gryffindor' ||
+    value === 'slytherin' ||
+    value === 'ravenclaw' ||
+    value === 'hufflepuff'
+  );
+}
+
+export function loadStoredHogwartsHouse(): HogwartsHouse {
+  try {
+    const saved = localStorage.getItem(HOGWARTS_HOUSE_STORAGE_KEY);
+    if (isHogwartsHouse(saved)) return saved;
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
+  return DEFAULT_HOGWARTS_HOUSE;
+}
+
+export function applyHogwartsHouseToDocument(
+  house: HogwartsHouse,
+  persist = true
+): HogwartsHouse {
+  const safeHouse: HogwartsHouse = isHogwartsHouse(house) ? house : DEFAULT_HOGWARTS_HOUSE;
+  document.documentElement.setAttribute('data-hogwarts-house', safeHouse);
+  if (persist) {
+    try {
+      localStorage.setItem(HOGWARTS_HOUSE_STORAGE_KEY, safeHouse);
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+  return safeHouse;
+}
+
+export function isWizardingLightMode(value: unknown): value is WizardingLightMode {
+  return value === 'lumos' || value === 'nox';
+}
+
+export function loadStoredWizardingLightMode(): WizardingLightMode {
+  try {
+    const saved = localStorage.getItem(WIZARDING_LIGHT_STORAGE_KEY);
+    if (isWizardingLightMode(saved)) return saved;
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
+  return DEFAULT_WIZARDING_LIGHT;
+}
+
+export function applyWizardingLightModeToDocument(
+  mode: WizardingLightMode,
+  persist = true
+): WizardingLightMode {
+  const safeMode: WizardingLightMode = isWizardingLightMode(mode) ? mode : DEFAULT_WIZARDING_LIGHT;
+  document.documentElement.setAttribute('data-wizarding-light', safeMode);
+  if (persist) {
+    try {
+      localStorage.setItem(WIZARDING_LIGHT_STORAGE_KEY, safeMode);
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+  return safeMode;
 }

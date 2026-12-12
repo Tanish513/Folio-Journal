@@ -9,6 +9,13 @@ import {
   type OlsResult,
   type ValidationResult,
 } from '../types/journal';
+import {
+  computeTaskSummary,
+  countEntryWords,
+  deriveDailyPulse,
+  sanitizeDailyTasks,
+  sanitizeIntradayLogs,
+} from './rollups';
 
 export function getTodayIso(now: Date = new Date()): string {
   const year = now.getFullYear();
@@ -84,14 +91,9 @@ export function sanitizeStringList(items: string[], maxItems: number): string[] 
 }
 
 export function sanitizeEntry(entry: JournalEntry): JournalEntry {
-  const mood = Math.min(
-    BLUEPRINT_LIMITS.MOOD_MAX,
-    Math.max(BLUEPRINT_LIMITS.MOOD_MIN, Math.round(Number(entry.mood) || 3))
-  );
-  const energy = Math.min(
-    BLUEPRINT_LIMITS.ENERGY_MAX,
-    Math.max(BLUEPRINT_LIMITS.ENERGY_MIN, Math.round(Number(entry.energy) || 3))
-  );
+  const logs = sanitizeIntradayLogs(entry.logs);
+  const tasks = sanitizeDailyTasks(entry.tasks);
+  const pulse = deriveDailyPulse(logs, entry.mood, entry.energy);
   const rawSleep = Number(entry.sleepHours);
   const sleepHours = Number.isFinite(rawSleep)
     ? Math.round(Math.min(BLUEPRINT_LIMITS.SLEEP_MAX, Math.max(BLUEPRINT_LIMITS.SLEEP_MIN, rawSleep)) * 2) / 2
@@ -103,11 +105,13 @@ export function sanitizeEntry(entry: JournalEntry): JournalEntry {
     body: stripControlChars(entry.body || '', true).trim().slice(0, BLUEPRINT_LIMITS.BODY_MAX),
     highlight: stripControlChars(entry.highlight || '', false).trim().slice(0, BLUEPRINT_LIMITS.HIGHLIGHT_MAX),
     prompt: stripControlChars(entry.prompt || '', false).trim().slice(0, BLUEPRINT_LIMITS.PROMPT_MAX),
-    mood,
-    energy,
+    mood: pulse.moodInt,
+    energy: pulse.energyInt,
     sleepHours,
     completedHabits: sanitizeStringList(entry.completedHabits || [], BLUEPRINT_LIMITS.HABITS_MAX),
     tags: sanitizeStringList(entry.tags || [], BLUEPRINT_LIMITS.TAGS_MAX),
+    logs,
+    tasks,
     isMilestone: Boolean(entry.isMilestone),
     isSample: entry.isSample,
     createdAtMs: entry.createdAtMs,
@@ -124,10 +128,12 @@ export function validateEntry(entry: JournalEntry): ValidationResult {
     entry.title.trim().length > 0 ||
     entry.body.trim().length > 0 ||
     entry.highlight.trim().length > 0 ||
-    entry.completedHabits.length > 0;
+    entry.completedHabits.length > 0 ||
+    (entry.logs?.length ?? 0) > 0 ||
+    (entry.tasks?.length ?? 0) > 0;
 
   if (!hasContent) {
-    errors.push('Add a headline, reflection, highlight, or at least one completed habit before saving.');
+    errors.push('Add a headline, task, work log, or habit before saving.');
   }
   if (entry.title.length > BLUEPRINT_LIMITS.TITLE_MAX) {
     errors.push(`Headline must be ${BLUEPRINT_LIMITS.TITLE_MAX} characters or fewer.`);
@@ -225,10 +231,7 @@ export function computeKpis(
     habitRate30d = Math.round((totalCompleted / totalPossible) * 100);
   }
 
-  const totalWords = entries.reduce(
-    (sum, e) => sum + countWords(e.title) + countWords(e.body) + countWords(e.highlight),
-    0
-  );
+  const totalWords = entries.reduce((sum, e) => sum + countEntryWords(e), 0);
 
   return {
     totalEntries: entries.length,
@@ -259,12 +262,19 @@ export function computeCalendarMatrix(
       : 0;
     const habitRatio =
       entry && habits.length > 0 ? Math.min(1, completedCount / habits.length) : 0;
+    const taskSummary = computeTaskSummary(entry?.tasks);
+    const taskRatio =
+      entry && taskSummary.total > 0 ? Math.min(1, taskSummary.completed / taskSummary.total) : 0;
 
     cells.push({
       date,
       dayOfWeek: parseIsoDate(date).getDay(),
       entry,
       habitRatio,
+      taskRatio,
+      tasksCompleted: taskSummary.completed,
+      tasksTotal: taskSummary.total,
+      logCount: entry?.logs?.length ?? 0,
       mood: entry ? entry.mood : 0,
       isToday: date === todayIso,
     });
@@ -410,8 +420,7 @@ export function extractArchiveTags(entries: JournalEntry[]): ArchiveTagSummary[]
 }
 
 export function estimateReadingMinutes(entry: JournalEntry): number {
-  const totalWords =
-    countWords(entry.title) + countWords(entry.body) + countWords(entry.highlight);
+  const totalWords = countEntryWords(entry);
   return Math.max(1, Math.ceil(totalWords / 200));
 }
 
@@ -445,6 +454,10 @@ export function filterAndSortEntries(
       MOOD_LABELS[entry.mood] || '',
       ...entry.tags,
       ...entry.completedHabits,
+      ...(entry.logs ?? []).map((l) => `${l.time} ${l.note}`),
+      ...(entry.tasks ?? []).map(
+        (t) => `${t.text} ${t.notes ?? ''} ${(t.subtasks ?? []).map((s) => s.text).join(' ')}`
+      ),
     ]
       .join(' ')
       .toLowerCase();
@@ -498,6 +511,8 @@ export function exportEntriesToCsv(
     'Energy (1-5)',
     'Sleep Hours',
     'Completed Habits',
+    'Tasks Completed',
+    'Intraday Logs',
     'Tags',
     'Highlight',
     'Milestone',
@@ -505,8 +520,13 @@ export function exportEntriesToCsv(
   ];
   const rows = [...entries]
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map((e) =>
-      [
+    .map((e) => {
+      const taskSummary = computeTaskSummary(e.tasks);
+      const taskCol = taskSummary.total > 0 ? `${taskSummary.completed}/${taskSummary.total}` : '';
+      const logsCol = redact
+        ? `${e.logs?.length ?? 0} logs`
+        : (e.logs ?? []).map((l) => `[${l.time} M${l.mood}/E${l.energy}] ${l.note}`).join(' | ');
+      return [
         e.date,
         redact ? '[Redacted]' : e.title,
         e.mood,
@@ -514,14 +534,16 @@ export function exportEntriesToCsv(
         e.energy,
         e.sleepHours,
         e.completedHabits.join('; '),
+        taskCol,
+        logsCol,
         redact ? '' : e.tags.join('; '),
         redact ? '[Redacted]' : e.highlight,
         e.isMilestone ? 'Yes' : 'No',
         redact ? '[Redacted]' : e.body,
       ]
         .map(escapeCsvCell)
-        .join(',')
-    );
+        .join(',');
+    });
   return [header.join(','), ...rows].join('\n');
 }
 
@@ -532,6 +554,7 @@ export function exportEntriesToMarkdown(
   const redact = Boolean(options.redactText);
   const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date));
   const sections = sorted.map((e) => {
+    const taskSummary = computeTaskSummary(e.tasks);
     const lines: string[] = [
       `## ${e.date} — ${redact ? 'Redacted Entry' : e.title || 'Daily Entry'}`,
       '',
@@ -540,11 +563,37 @@ export function exportEntriesToMarkdown(
       `- **Sleep:** ${e.sleepHours}h`,
       `- **Habits:** ${e.completedHabits.length > 0 ? e.completedHabits.join(', ') : 'None logged'}`,
     ];
+    if (taskSummary.total > 0) {
+      lines.push(`- **Tasks:** ${taskSummary.completed}/${taskSummary.total} completed`);
+    }
     if (!redact && e.tags.length > 0) {
       lines.push(`- **Tags:** ${e.tags.join(', ')}`);
     }
     if (!redact && e.highlight) {
       lines.push('', `> **Highlight:** ${e.highlight}`);
+    }
+    if (!redact && (e.logs?.length ?? 0) > 0) {
+      lines.push('', '### Intraday check-ins');
+      for (const l of e.logs ?? []) {
+        lines.push(`- **${l.time}** (Mood ${l.mood}/5 · Energy ${l.energy}/5): ${l.note}`);
+      }
+    }
+    if (!redact && (e.tasks?.length ?? 0) > 0) {
+      lines.push('', '### Daily tasks');
+      for (const t of e.tasks ?? []) {
+        lines.push(`- [${t.done ? 'x' : ' '}] ${t.text}`);
+        for (const sub of t.subtasks ?? []) {
+          lines.push(`  - [${sub.done ? 'x' : ' '}] ${sub.text}`);
+        }
+        if (t.notes && t.notes.trim().length > 0) {
+          lines.push(
+            ...t.notes
+              .trim()
+              .split('\n')
+              .map((line) => `  > ${line}`)
+          );
+        }
+      }
     }
     if (!redact && e.body) {
       lines.push('', e.body);

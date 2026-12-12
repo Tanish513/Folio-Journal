@@ -2,12 +2,32 @@ export type ThemeId =
   | 'night-edition'
   | 'leather-journal'
   | 'kyoto-mist'
+  | 'hogwarts-archive'
   | 'newsprint'
   | 'lavender-press'
   | 'forest-ochre'
   | 'gazette-mono'
   | 'swiss-poster'
   | 'riso-pastel';
+
+export type HogwartsHouse = 'gryffindor' | 'slytherin' | 'ravenclaw' | 'hufflepuff';
+
+export type WizardingLightMode = 'lumos' | 'nox';
+
+export interface HogwartsHouseDefinition {
+  id: HogwartsHouse;
+  name: string;
+  founder: string;
+  animal: string;
+  motto: string;
+  gemName: string;
+  commonRoom: string;
+  bannerHex: string;
+  metalHex: string;
+  gemHex: string;
+  gemGlowHex: string;
+  traits: string;
+}
 
 export interface ThemeDefinition {
   id: ThemeId;
@@ -40,17 +60,95 @@ export interface LeatherFinishDefinition {
   tagline: string;
 }
 
+export interface IntradayLog {
+  id: string;
+  time: string; // HH:MM (24-hour)
+  note: string;
+  mood: number; // integer 1..5
+  energy: number; // integer 1..5
+}
+
+export type TaskPriority = 'high' | 'medium' | 'low';
+
+export const TASK_PRIORITIES: readonly TaskPriority[] = ['high', 'medium', 'low'] as const;
+
+export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+};
+
+export const DEFAULT_TASK_CATEGORIES: readonly string[] = [
+  'Work',
+  'Focus',
+  'Meetings',
+  'Admin',
+  'Personal',
+] as const;
+
+export type JournalTabId = 'today' | 'calendar' | 'trends' | 'archive';
+
+export interface TaskSubtask {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface DailyTask {
+  id: string;
+  text: string;
+  done: boolean;
+  priority?: TaskPriority;
+  category?: string;
+  carriedFromDate?: string; // YYYY-MM-DD of original day if carried over
+  subtasks?: TaskSubtask[]; // <= 15 checklist items
+  notes?: string; // <= 2500 chars rich markdown notes
+}
+
+export type RollupPeriod = 'day' | 'week' | 'month' | 'all';
+
+export interface PeriodRollup {
+  period: RollupPeriod;
+  label: string;
+  daysLogged: number;
+  totalLogs: number;
+  tasksCompleted: number;
+  tasksTotal: number;
+  taskRate: number | null;
+  avgMood: number | null;
+  avgEnergy: number | null;
+  avgSleep: number | null;
+  habitRate: number | null;
+  totalWords: number;
+}
+
+export interface GroupedTrendPoint {
+  key: string;
+  label: string;
+  sublabel: string;
+  mood: number;
+  energy: number;
+  tasksCompleted: number;
+  tasksTotal: number;
+  logCount: number;
+  daysCount: number;
+  focusDate?: string;
+  isMilestone?: boolean;
+}
+
 export interface JournalEntry {
   date: string; // YYYY-MM-DD (serves as document ID)
   title: string;
   body: string;
   highlight: string;
   prompt: string;
-  mood: number; // integer 1..5
-  energy: number; // integer 1..5
+  mood: number; // integer 1..5 (auto-derived from logs avg when logs exist)
+  energy: number; // integer 1..5 (auto-derived from logs avg when logs exist)
   sleepHours: number; // 0..24
   completedHabits: string[]; // <= 12
   tags: string[]; // <= 8
+  logs?: IntradayLog[]; // <= 24 timestamped intraday check-ins
+  tasks?: DailyTask[]; // <= 30 daily work/to-do tasks
   isMilestone: boolean;
   isSample?: boolean;
   createdAtMs?: number;
@@ -80,6 +178,10 @@ export interface CalendarCell {
   dayOfWeek: number; // 0 = Sun .. 6 = Sat
   entry: JournalEntry | null;
   habitRatio: number; // 0..1
+  taskRatio: number; // 0..1
+  tasksCompleted: number;
+  tasksTotal: number;
+  logCount: number;
   mood: number; // 0 if no entry, else 1..5
   isToday: boolean;
 }
@@ -133,6 +235,8 @@ export const BLUEPRINT_LIMITS = {
   UID_MAX: 128,
   UID_PATTERN: /^[a-zA-Z0-9_-]+$/,
   DATE_PATTERN: /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/,
+  TIME_PATTERN: /^([01]\d|2[0-3]):[0-5]\d$/,
+  ID_MAX: 64,
   DISPLAY_NAME_MAX: 100,
   TITLE_MAX: 160,
   BODY_MAX: 12000,
@@ -140,6 +244,14 @@ export const BLUEPRINT_LIMITS = {
   PROMPT_MAX: 240,
   HABITS_MAX: 12,
   TAGS_MAX: 8,
+  LOGS_MAX: 24,
+  LOG_NOTE_MAX: 1200,
+  TASKS_MAX: 30,
+  TASK_TEXT_MAX: 160,
+  TASK_CATEGORY_MAX: 24,
+  SUBTASKS_MAX: 15,
+  SUBTASK_TEXT_MAX: 140,
+  TASK_NOTES_MAX: 2500,
   ITEM_TEXT_MAX: 60,
   MOOD_MIN: 1,
   MOOD_MAX: 5,

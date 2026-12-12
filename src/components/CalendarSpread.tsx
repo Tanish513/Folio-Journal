@@ -5,18 +5,22 @@ import {
   computeHabitStats,
   formatShortDate,
 } from '../utils/analytics';
+import { HogwartsCornerFiligree, HogwartsSpreadFootnote } from './HogwartsMarginalia';
 
 interface CalendarSpreadProps {
   entries: JournalEntry[];
   habits: string[];
   todayIso: string;
   selectedDate: string;
+  isHogwarts?: boolean;
   onSelectDateAndFocus: (iso: string) => void;
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function getCellFill(cell: CalendarCell, mode: 'mood' | 'habits'): string {
+type CalendarMatrixMode = 'mood' | 'habits' | 'tasks';
+
+function getCellFill(cell: CalendarCell, mode: CalendarMatrixMode): string {
   if (!cell.entry) return 'var(--neutral-data)';
   if (mode === 'mood') {
     switch (cell.mood) {
@@ -32,6 +36,14 @@ function getCellFill(cell: CalendarCell, mode: 'mood' | 'habits'): string {
         return 'var(--vermilion)';
     }
   }
+  if (mode === 'tasks') {
+    if (cell.tasksTotal === 0 || cell.taskRatio === null) return 'var(--neutral-data)';
+    if (cell.taskRatio >= 0.85) return 'var(--violet-600)';
+    if (cell.taskRatio >= 0.65) return 'var(--violet-500)';
+    if (cell.taskRatio >= 0.4) return 'var(--violet-300)';
+    if (cell.taskRatio > 0) return 'var(--violet-200)';
+    return 'var(--vermilion)';
+  }
   // Habits mode
   if (cell.habitRatio >= 0.85) return 'var(--violet-600)';
   if (cell.habitRatio >= 0.65) return 'var(--violet-500)';
@@ -45,9 +57,10 @@ export const CalendarSpread: React.FC<CalendarSpreadProps> = ({
   habits,
   todayIso,
   selectedDate,
+  isHogwarts = false,
   onSelectDateAndFocus,
 }) => {
-  const [matrixMode, setMatrixMode] = useState<'mood' | 'habits'>('mood');
+  const [matrixMode, setMatrixMode] = useState<CalendarMatrixMode>('mood');
   const [habitWindow, setHabitWindow] = useState<7 | 30 | null>(30);
   const [hoveredCell, setHoveredCell] = useState<CalendarCell | null>(null);
   const [showTable, setShowTable] = useState(false);
@@ -86,9 +99,10 @@ export const CalendarSpread: React.FC<CalendarSpreadProps> = ({
     <section
       id="calendar"
       aria-labelledby="calendar-heading"
-      className="folio-spread"
+      className="folio-spread folio-spread--first"
     >
       <div className="folio-container">
+        {isHogwarts && <HogwartsCornerFiligree />}
         <div className="folio-spine-grid folio-spine-grid--spined">
           {/* LEFT PAGE: 84-Day Unit Matrix Calendar */}
           <div className="col-span-12 lg:col-span-6 lg:pr-5 flex flex-col gap-5">
@@ -119,6 +133,14 @@ export const CalendarSpread: React.FC<CalendarSpreadProps> = ({
                 >
                   By habits
                 </button>
+                <button
+                  type="button"
+                  className="folio-seg-btn"
+                  aria-pressed={matrixMode === 'tasks'}
+                  onClick={() => setMatrixMode('tasks')}
+                >
+                  By tasks
+                </button>
               </div>
             </div>
 
@@ -148,7 +170,7 @@ export const CalendarSpread: React.FC<CalendarSpreadProps> = ({
                       {week.map((cell) => {
                         const isSelected = cell.date === selectedDate;
                         const label = cell.entry
-                          ? `${cell.date}: ${cell.entry.title || 'Logged'}, mood ${cell.mood}/5, ${cell.entry.completedHabits.length} habits`
+                          ? `${cell.date}: ${cell.entry.title || 'Logged'}, mood ${cell.mood}/5, ${cell.tasksCompleted}/${cell.tasksTotal} tasks, ${cell.logCount} logs, ${cell.entry.completedHabits.length} habits`
                           : `${cell.date}: No entry logged`;
                         return (
                           <button
@@ -183,7 +205,13 @@ export const CalendarSpread: React.FC<CalendarSpreadProps> = ({
                 style={{ borderColor: 'var(--rule)', color: 'var(--ink-3)' }}
               >
                 <div className="flex items-center gap-3">
-                  <span>{matrixMode === 'mood' ? 'Mood scale:' : 'Habit completion:'}</span>
+                  <span>
+                    {matrixMode === 'mood'
+                      ? 'Mood scale:'
+                      : matrixMode === 'tasks'
+                        ? 'Task completion:'
+                        : 'Habit completion:'}
+                  </span>
                   {matrixMode === 'mood' ? (
                     <div className="flex items-center gap-2 font-mono-tabular text-[11px]">
                       <span className="inline-flex items-center gap-1">
@@ -259,6 +287,12 @@ export const CalendarSpread: React.FC<CalendarSpreadProps> = ({
                     <p className="text-xs font-mono-tabular mt-0.5" style={{ color: 'var(--ink-3)' }}>
                       Mood {activeCell.mood}/5 ({MOOD_LABELS[activeCell.mood]}) · Sleep{' '}
                       {activeCell.entry.sleepHours.toFixed(1)}h ·{' '}
+                      {activeCell.tasksTotal > 0
+                        ? `${activeCell.tasksCompleted}/${activeCell.tasksTotal} tasks · `
+                        : ''}
+                      {activeCell.logCount > 0
+                        ? `${activeCell.logCount} ${activeCell.logCount === 1 ? 'log' : 'logs'} · `
+                        : ''}
                       {activeCell.entry.completedHabits.length}/{habits.length} habits
                     </p>
                   )}
@@ -296,6 +330,8 @@ export const CalendarSpread: React.FC<CalendarSpreadProps> = ({
                       <th className="text-left py-2 px-3 font-medium">Date</th>
                       <th className="text-left py-2 px-3 font-medium">Title</th>
                       <th className="text-right py-2 px-3 font-medium">Mood</th>
+                      <th className="text-right py-2 px-3 font-medium">Tasks</th>
+                      <th className="text-right py-2 px-3 font-medium">Logs</th>
                       <th className="text-right py-2 px-3 font-medium">Habits</th>
                     </tr>
                   </thead>
@@ -309,6 +345,12 @@ export const CalendarSpread: React.FC<CalendarSpreadProps> = ({
                           <td className="py-2 px-3 font-mono-tabular">{c.date}</td>
                           <td className="py-2 px-3">{c.entry?.title || 'Untitled'}</td>
                           <td className="py-2 px-3 text-right font-mono-tabular">{c.mood}/5</td>
+                          <td className="py-2 px-3 text-right font-mono-tabular">
+                            {c.tasksTotal > 0 ? `${c.tasksCompleted}/${c.tasksTotal}` : '—'}
+                          </td>
+                          <td className="py-2 px-3 text-right font-mono-tabular">
+                            {c.logCount}
+                          </td>
                           <td className="py-2 px-3 text-right font-mono-tabular">
                             {Math.round(c.habitRatio * 100)}%
                           </td>
@@ -338,7 +380,7 @@ export const CalendarSpread: React.FC<CalendarSpreadProps> = ({
             <hr className="border-0 border-t m-0" style={{ borderColor: 'var(--ink)' }} />
 
             <p className="text-sm leading-relaxed max-w-prose" style={{ color: 'var(--ink-2)' }}>
-              Every square on the left corresponds to one calendar day. Switch between mood intensity and daily habit completion to spot steady streaks, recharge days, and where small routines quietly hold the week together.
+              Every square on the left corresponds to one calendar day. Switch between mood intensity, daily habit completion, and work task completion to spot steady streaks, productive sprints, and where small routines quietly hold the week together.
             </p>
 
             {/* Habit Consistency Breakdown */}
@@ -436,6 +478,8 @@ export const CalendarSpread: React.FC<CalendarSpreadProps> = ({
             </div>
           </div>
         </div>
+
+        {isHogwarts && <HogwartsSpreadFootnote variant="calendar" />}
       </div>
     </section>
   );

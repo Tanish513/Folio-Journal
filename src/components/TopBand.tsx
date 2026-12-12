@@ -1,28 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
+import type { JournalTabId } from '../types/journal';
 
 interface TopBandProps {
   user: User | null;
   authLoading: boolean;
   activeSection: 'journal' | 'diary';
+  activeJournalTab: JournalTabId;
   unreadDiarySharedCount: number;
-  onSelectJournalSection: (id: 'today' | 'calendar' | 'trends' | 'archive') => void;
+  onSelectJournalSection: (id: JournalTabId) => void;
   onSelectDiary: () => void;
   onSignIn: () => void;
   onOpenControlPanel: () => void;
 }
 
-const NAV_ITEMS = [
+const NAV_ITEMS: ReadonlyArray<{ id: JournalTabId; label: string }> = [
   { id: 'today', label: 'Today' },
   { id: 'calendar', label: 'Calendar' },
   { id: 'trends', label: 'Trends' },
   { id: 'archive', label: 'Archive' },
-] as const;
+];
 
 export const TopBand: React.FC<TopBandProps> = ({
   user,
   authLoading,
   activeSection,
+  activeJournalTab,
   unreadDiarySharedCount,
   onSelectJournalSection,
   onSelectDiary,
@@ -62,25 +65,29 @@ export const TopBand: React.FC<TopBandProps> = ({
           Folio Journal
         </a>
 
-        {/* Zone 2: Journal links + separate Diary tab */}
+        {/* Zone 2: Focused Journal tab links + separate Diary tab */}
         <nav aria-label="Folio sections" className="hidden md:flex items-center gap-7">
-          {NAV_ITEMS.map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              onClick={(e) => {
-                e.preventDefault();
-                onSelectJournalSection(item.id);
-              }}
-              className="text-xs font-medium whitespace-nowrap shrink-0 no-underline hover:underline underline-offset-4 transition-opacity"
-              style={{
-                color: 'var(--white)',
-                opacity: activeSection === 'journal' ? 1 : 0.78,
-              }}
-            >
-              {item.label}
-            </a>
-          ))}
+          {NAV_ITEMS.map((item) => {
+            const isActive = activeSection === 'journal' && activeJournalTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => onSelectJournalSection(item.id)}
+                className="bg-transparent border-0 p-0 text-xs whitespace-nowrap shrink-0 cursor-pointer hover:underline underline-offset-4 transition-opacity"
+                style={{
+                  color: 'var(--white)',
+                  fontWeight: isActive ? 600 : 400,
+                  opacity: isActive ? 1 : 0.78,
+                  textDecoration: isActive ? 'underline' : undefined,
+                  textUnderlineOffset: '5px',
+                }}
+              >
+                {item.label}
+              </button>
+            );
+          })}
           <span
             aria-hidden="true"
             className="h-3.5 w-px"
@@ -90,11 +97,13 @@ export const TopBand: React.FC<TopBandProps> = ({
             type="button"
             onClick={onSelectDiary}
             aria-current={activeSection === 'diary' ? 'page' : undefined}
-            className="inline-flex items-center gap-1.5 bg-transparent border-0 p-0 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer hover:underline underline-offset-4"
+            className="inline-flex items-center gap-1.5 bg-transparent border-0 p-0 text-xs whitespace-nowrap shrink-0 cursor-pointer hover:underline underline-offset-4 transition-opacity"
             style={{
               color: 'var(--white)',
+              fontWeight: activeSection === 'diary' ? 600 : 500,
+              opacity: activeSection === 'diary' ? 1 : 0.86,
               textDecoration: activeSection === 'diary' ? 'underline' : undefined,
-              textUnderlineOffset: '4px',
+              textUnderlineOffset: '5px',
             }}
           >
             <span>Diary</span>
@@ -113,7 +122,7 @@ export const TopBand: React.FC<TopBandProps> = ({
           <button
             type="button"
             onClick={() =>
-              activeSection === 'diary' ? onSelectJournalSection('today') : onSelectDiary()
+              activeSection === 'diary' ? onSelectJournalSection(activeJournalTab) : onSelectDiary()
             }
             className="md:hidden h-7 px-2.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer border"
             style={{

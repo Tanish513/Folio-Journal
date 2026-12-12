@@ -79,4 +79,27 @@ test('firebase-blueprint.json required keys and app themes match firestore.rules
     blueprintThemes.includes('leather-journal'),
     'Expected leather-journal in firebase-blueprint.json theme enum'
   );
+  assert.ok(
+    blueprintThemes.includes('hogwarts-archive'),
+    'Expected hogwarts-archive in firebase-blueprint.json theme enum'
+  );
+});
+
+test('JournalEntry optional intraday logs and daily tasks are bounded and synchronized with blueprint', () => {
+  assert.ok(blueprint.entities.JournalEntry.properties.logs, 'Missing logs in blueprint JournalEntry');
+  assert.ok(blueprint.entities.JournalEntry.properties.tasks, 'Missing tasks in blueprint JournalEntry');
+  assert.match(rules, /function isValidIntradayLogs\(listVal\)/);
+  assert.match(rules, /listVal\.size\(\) <= 24/);
+  assert.match(rules, /function isValidDailyTasks\(listVal\)/);
+  assert.match(rules, /listVal\.size\(\) <= 30/);
+  assert.match(rules, /'priority', 'category', 'carriedFromDate', 'subtasks', 'notes'/);
+  assert.match(rules, /item\.priority in \['high', 'medium', 'low'\]/);
+  assert.match(rules, /item\.category\.size\(\) <= 24/);
+  assert.match(rules, /function isValidTaskSubtaskItem\(sub\)/);
+  assert.match(rules, /sub\.text\.size\(\) <= 140/);
+  assert.match(rules, /function isValidTaskSubtasks\(listVal\)/);
+  assert.match(rules, /listVal\.size\(\) <= 15/);
+  assert.match(rules, /item\.notes\.size\(\) <= 2500/);
+  assert.match(rules, /!\('logs' in data\) \|\| isValidIntradayLogs\(data\.logs\)/);
+  assert.match(rules, /!\('tasks' in data\) \|\| isValidDailyTasks\(data\.tasks\)/);
 });

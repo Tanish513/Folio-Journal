@@ -7,16 +7,24 @@
   <meta name="theme-color" content="#121318" />
   <script>
     (function () {
-      var ids = ['night-edition','leather-journal','lavender-press','newsprint','gazette-mono','swiss-poster','forest-ochre','riso-pastel'];
+      var ids = ['night-edition','leather-journal','kyoto-mist','hogwarts-archive','lavender-press','newsprint','gazette-mono','swiss-poster','forest-ochre','riso-pastel'];
       var t = 'night-edition';
       var nibs = ['fine','medium','broad'];
       var n = 'medium';
+      var houses = ['gryffindor','slytherin','ravenclaw','hufflepuff'];
+      var h = 'gryffindor';
+      var lights = ['lumos','nox'];
+      var l = 'lumos';
       var a = 45;
       try {
         var s = localStorage.getItem('folio.journal.theme.v1');
         if (ids.indexOf(s) > -1) t = s;
         var sn = localStorage.getItem('folio.journal.inkNib.v1');
         if (nibs.indexOf(sn) > -1) n = sn;
+        var sh = localStorage.getItem('folio.journal.hogwartsHouse.v1');
+        if (houses.indexOf(sh) > -1) h = sh;
+        var sl = localStorage.getItem('folio.journal.wizardingLight.v1');
+        if (lights.indexOf(sl) > -1) l = sl;
         var sa = localStorage.getItem('folio.journal.paperAging.v1');
         if (sa !== null) {
           var parsed = Math.round(Number(sa));
@@ -27,6 +35,8 @@
       var root = document.documentElement;
       root.setAttribute('data-theme', t);
       root.setAttribute('data-ink-nib', n);
+      root.setAttribute('data-hogwarts-house', h);
+      root.setAttribute('data-wizarding-light', l);
       root.setAttribute('data-paper-aging', String(a));
       root.style.setProperty('--paper-aging', r.toFixed(3));
       root.style.setProperty('--paper-grain-opacity', (r * 0.16).toFixed(4));
@@ -36,13 +46,13 @@
     })();
   </script>
   <title>Folio — Daily Journal &amp; Habit Tracker</title>
-  <meta name="description" content="An editorial daily diary, mood and habit tracker with interactive personal analytics, Night Edition and Leather-Bound Journal themes, 8 WCAG AA colour palettes, and private cloud sync." />
+  <meta name="description" content="An editorial daily diary, mood and habit tracker with interactive personal analytics, Night Edition, Leather-Bound Journal, Kyoto Mist, and Hogwarts Archive themes, and private cloud sync." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Folio — Daily Journal &amp; Habit Tracker" />
-  <meta property="og:description" content="An editorial daily diary, mood and habit tracker with interactive personal analytics, Night Edition and Leather-Bound Journal themes, 8 WCAG AA colour palettes, and private cloud sync." />
+  <meta property="og:description" content="An editorial daily diary, mood and habit tracker with interactive personal analytics, Night Edition, Leather-Bound Journal, Kyoto Mist, and Hogwarts Archive themes, and private cloud sync." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
 </head>
 <body>
   <div id="root"></div>

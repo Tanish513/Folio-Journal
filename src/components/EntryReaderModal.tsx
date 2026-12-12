@@ -2,18 +2,21 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
   BookOpen,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Eye,
   PenLine,
   X,
 } from 'lucide-react';
 import { ENERGY_LABELS, MOOD_LABELS, type JournalEntry } from '../types/journal';
 import {
-  countWords,
   estimateReadingMinutes,
   formatLongDate,
+  formatShortDate,
 } from '../utils/analytics';
+import { computeTaskSummary, countEntryWords } from '../utils/rollups';
 
 interface EntryReaderModalProps {
   entry: JournalEntry | null;
@@ -87,7 +90,7 @@ export const EntryReaderModal: React.FC<EntryReaderModalProps> = ({
   }
 
   const veiled = discreetMode && !revealLocally;
-  const words = countWords(entry.body);
+  const words = countEntryWords(entry);
   const readingMins = estimateReadingMinutes(entry);
   const paragraphs = entry.body
     .split(/\n{2,}/)
@@ -95,6 +98,9 @@ export const EntryReaderModal: React.FC<EntryReaderModalProps> = ({
     .filter(Boolean);
   const completedInRoster = entry.completedHabits.filter((h) => habits.includes(h));
   const habitsTotal = Math.max(habits.length, completedInRoster.length);
+  const entryLogs = entry.logs ?? [];
+  const entryTasks = entry.tasks ?? [];
+  const taskSummary = computeTaskSummary(entryTasks);
 
   return (
     <dialog
@@ -284,10 +290,104 @@ export const EntryReaderModal: React.FC<EntryReaderModalProps> = ({
                   </p>
                 ))}
               </div>
-            ) : (
+            ) : entryLogs.length === 0 && entryTasks.length === 0 ? (
               <p className="text-sm italic m-0" style={{ color: 'var(--ink-3)' }}>
                 No long-form reflection was recorded on this page—only check-in notes.
               </p>
+            ) : null}
+
+            {/* Intraday Timestamped Work Timeline */}
+            {entryLogs.length > 0 && (
+              <section
+                aria-label="Timestamped work logs"
+                className="pt-5 border-t flex flex-col gap-3"
+                style={{ borderColor: 'var(--rule)' }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="inline-flex items-center gap-1.5 text-xs font-medium"
+                    style={{ color: 'var(--ink-2)' }}
+                  >
+                    <Clock className="w-3.5 h-3.5" style={{ color: 'var(--violet-ink)' }} aria-hidden="true" />
+                    <span>Timeline work logs</span>
+                  </span>
+                  <span className="font-mono-tabular text-xs" style={{ color: 'var(--ink-3)' }}>
+                    {entryLogs.length} {entryLogs.length === 1 ? 'entry' : 'entries'}
+                  </span>
+                </div>
+                <ol
+                  className="list-none m-0 p-0 border-l-2 pl-4 flex flex-col gap-2.5"
+                  style={{ borderColor: 'var(--rule)' }}
+                >
+                  {entryLogs.map((log) => (
+                    <li key={log.id} className="flex flex-col gap-0.5">
+                      <div className="flex items-center gap-2.5 text-xs font-mono-tabular">
+                        <span className="font-medium" style={{ color: 'var(--violet-ink)' }}>
+                          {log.time}
+                        </span>
+                        <span style={{ color: 'var(--ink-3)' }}>
+                          Mood {log.mood}/5 · Energy {log.energy}/5
+                        </span>
+                      </div>
+                      <p
+                        className={`text-sm leading-relaxed m-0 ${veiled ? 'folio-discreet-veil' : ''}`}
+                        style={{ color: 'var(--ink)' }}
+                      >
+                        {log.note}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
+            {/* Daily Work & To-Do Checklist */}
+            {entryTasks.length > 0 && (
+              <section
+                aria-label="Daily tasks"
+                className="pt-5 border-t flex flex-col gap-3"
+                style={{ borderColor: 'var(--rule)' }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium" style={{ color: 'var(--ink-2)' }}>
+                    Daily work tasks
+                  </span>
+                  <span className="font-mono-tabular text-xs" style={{ color: 'var(--violet-ink)' }}>
+                    {taskSummary.completed}/{taskSummary.total} done ({taskSummary.rate}%)
+                  </span>
+                </div>
+                <ul className="list-none m-0 p-0 flex flex-col gap-2">
+                  {entryTasks.map((task) => (
+                    <li key={task.id} className="flex items-start gap-2.5 text-sm">
+                      <span
+                        aria-hidden="true"
+                        className="w-4 h-4 mt-0.5 shrink-0 border flex items-center justify-center"
+                        style={{
+                          borderColor: task.done ? 'var(--violet)' : 'var(--rule)',
+                          background: task.done ? 'var(--violet)' : 'transparent',
+                          color: 'var(--on-violet)',
+                        }}
+                      >
+                        {task.done && <Check className="w-3 h-3 stroke-[3]" />}
+                      </span>
+                      <span
+                        className={`${task.done ? 'line-through opacity-75' : ''} ${veiled ? 'folio-discreet-veil' : ''}`}
+                        style={{ color: task.done ? 'var(--ink-3)' : 'var(--ink)' }}
+                      >
+                        {task.text}
+                        {task.carriedFromDate && (
+                          <span
+                            className="ml-2 font-mono-tabular text-[11px]"
+                            style={{ color: 'var(--ink-3)' }}
+                          >
+                            (from {formatShortDate(task.carriedFromDate)})
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
 
             {/* Editorial Check-In Ledger */}

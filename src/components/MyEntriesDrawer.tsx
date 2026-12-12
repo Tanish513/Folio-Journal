@@ -15,6 +15,7 @@ import {
   filterAndSortEntries,
   formatLongDate,
 } from '../utils/analytics';
+import { computeTaskSummary } from '../utils/rollups';
 
 interface MyEntriesDrawerProps {
   open: boolean;
@@ -222,7 +223,13 @@ export const MyEntriesDrawer: React.FC<MyEntriesDrawerProps> = ({
             <ol className="list-none p-0 m-0 divide-y" style={{ borderColor: 'var(--rule)' }}>
               {visibleEntries.map((entry) => {
                 const readingMins = estimateReadingMinutes(entry);
-                const excerpt = entry.body.trim() || entry.highlight.trim();
+                const taskSummary = computeTaskSummary(entry.tasks);
+                const logCount = entry.logs?.length ?? 0;
+                const latestLog = logCount > 0 ? entry.logs![logCount - 1] : null;
+                const excerpt =
+                  entry.body.trim() ||
+                  entry.highlight.trim() ||
+                  (latestLog ? `${latestLog.time} — ${latestLog.note}` : '');
                 return (
                   <li
                     key={entry.date}
@@ -255,6 +262,22 @@ export const MyEntriesDrawer: React.FC<MyEntriesDrawerProps> = ({
                       >
                         {entry.mood}/5 {MOOD_LABELS[entry.mood]}
                       </span>
+                      {taskSummary.total > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono-tabular" style={{ color: 'var(--ink-2)' }}>
+                            {taskSummary.completed}/{taskSummary.total} tasks
+                          </span>
+                        </>
+                      )}
+                      {logCount > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono-tabular">
+                            {logCount} {logCount === 1 ? 'log' : 'logs'}
+                          </span>
+                        </>
+                      )}
                       <span aria-hidden="true">·</span>
                       <span className="font-mono-tabular">{readingMins} min read</span>
                       {entry.isMilestone && (

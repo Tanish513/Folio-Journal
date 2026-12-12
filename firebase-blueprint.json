@@ -25,6 +25,7 @@
             "night-edition",
             "leather-journal",
             "kyoto-mist",
+            "hogwarts-archive",
             "lavender-press",
             "newsprint",
             "gazette-mono",
@@ -124,6 +125,14 @@
         "tags": {
           "type": "array",
           "description": "Bounded list of up to 8 topic tags for filtering and archive search."
+        },
+        "logs": {
+          "type": "array",
+          "description": "Optional bounded list of up to 24 timestamped intraday check-in logs with per-entry mood (1-5) and energy (1-5) ratings."
+        },
+        "tasks": {
+          "type": "array",
+          "description": "Optional bounded list of up to 30 daily work or to-do checklist items with completion status, optional priority (high, medium, low), optional category (1-24 chars), optional carriedFromDate, optional subtasks checklist (up to 15 items, 1-140 chars each), and optional markdown notes (up to 2500 chars)."
         },
         "isMilestone": {
           "type": "boolean",

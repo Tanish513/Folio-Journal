@@ -46,6 +46,7 @@ service cloud.firestore {
         'night-edition',
         'leather-journal',
         'kyoto-mist',
+        'hogwarts-archive',
         'lavender-press',
         'newsprint',
         'gazette-mono',
@@ -79,6 +80,58 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidIntradayLogItem(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'time', 'note', 'mood', 'energy'])
+        && item.keys().hasOnly(['id', 'time', 'note', 'mood', 'energy'])
+        && item.id is string && item.id.size() >= 1 && item.id.size() <= 64 && item.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && item.time is string && item.time.size() == 5 && item.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && item.note is string && item.note.size() >= 1 && item.note.size() <= 1200
+        && item.mood is int && item.mood >= 1 && item.mood <= 5
+        && item.energy is int && item.energy >= 1 && item.energy <= 5;
+    }
+
+    function isValidIntradayLogs(listVal) {
+      return listVal is list
+        && listVal.size() <= 24
+        && (listVal.size() == 0 || isValidIntradayLogItem(listVal[0]));
+    }
+
+    function isValidTaskSubtaskItem(sub) {
+      return sub is map
+        && sub.keys().hasAll(['id', 'text', 'done'])
+        && sub.keys().hasOnly(['id', 'text', 'done'])
+        && sub.id is string && sub.id.size() >= 1 && sub.id.size() <= 64 && sub.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && sub.text is string && sub.text.size() >= 1 && sub.text.size() <= 140
+        && sub.done is bool;
+    }
+
+    function isValidTaskSubtasks(listVal) {
+      return listVal is list
+        && listVal.size() <= 15
+        && (listVal.size() == 0 || isValidTaskSubtaskItem(listVal[0]));
+    }
+
+    function isValidDailyTaskItem(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'text', 'done'])
+        && item.keys().hasOnly(['id', 'text', 'done', 'priority', 'category', 'carriedFromDate', 'subtasks', 'notes'])
+        && item.id is string && item.id.size() >= 1 && item.id.size() <= 64 && item.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && item.text is string && item.text.size() >= 1 && item.text.size() <= 160
+        && item.done is bool
+        && (!('priority' in item) || (item.priority is string && item.priority in ['high', 'medium', 'low']))
+        && (!('category' in item) || (item.category is string && item.category.size() >= 1 && item.category.size() <= 24))
+        && (!('carriedFromDate' in item) || isValidDateId(item.carriedFromDate))
+        && (!('subtasks' in item) || isValidTaskSubtasks(item.subtasks))
+        && (!('notes' in item) || (item.notes is string && item.notes.size() <= 2500));
+    }
+
+    function isValidDailyTasks(listVal) {
+      return listVal is list
+        && listVal.size() <= 30
+        && (listVal.size() == 0 || isValidDailyTaskItem(listVal[0]));
+    }
+
     function isValidJournalEntry(data, userId, entryId) {
       return data.keys().hasAll([
           'uid', 'date', 'title', 'body', 'highlight', 'prompt',
@@ -88,7 +141,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'date', 'title', 'body', 'highlight', 'prompt',
           'mood', 'energy', 'sleepHours', 'completedHabits', 'tags',
-          'isMilestone', 'createdAt', 'updatedAt'
+          'logs', 'tasks', 'isMilestone', 'createdAt', 'updatedAt'
         ])
         && data.uid is string
         && data.uid.size() >= 1 && data.uid.size() <= 128
@@ -106,6 +159,8 @@ service cloud.firestore {
         && data.sleepHours is number && data.sleepHours >= 0 && data.sleepHours <= 24
         && isValidStringList(data.completedHabits, 12)
         && isValidStringList(data.tags, 8)
+        && (!('logs' in data) || isValidIntradayLogs(data.logs))
+        && (!('tasks' in data) || isValidDailyTasks(data.tasks))
         && data.isMilestone is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -291,10 +346,12 @@ service cloud.firestore {
           && (
             incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'body', 'highlight', 'prompt', 'mood', 'energy',
-              'sleepHours', 'completedHabits', 'tags', 'isMilestone', 'updatedAt'
+              'sleepHours', 'completedHabits', 'tags', 'logs', 'tasks', 'isMilestone', 'updatedAt'
             ])
             || incoming().diff(existing()).affectedKeys().hasOnly(['isMilestone', 'updatedAt'])
             || incoming().diff(existing()).affectedKeys().hasOnly(['completedHabits', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['logs', 'mood', 'energy', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['tasks', 'updatedAt'])
           )
           && exists(/databases/$(database)/documents/users/$(userId));
 

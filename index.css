@@ -191,6 +191,257 @@
   --emblem-crest: #184A47;
 }
 
+/* Hogwarts Archive — Great Hall Parchment & Four Houses (Gryffindor Lumos Default) */
+:root[data-theme="hogwarts-archive"],
+[data-swatch="hogwarts-archive"] {
+  color-scheme: light;
+  --paper: #F7EFE0;
+  --paper-raised: #FFFBF2;
+  --paper-subtle: #EDE1CA;
+  --ink: #221610;
+  --ink-2: #4E392B;
+  --ink-3: #6C5342;
+  --rule: #D6C3A1;
+  --band: #6E161C;
+  --white: #FDF6E6;
+  --violet: #7D1B21;
+  --violet-ink: #6A1419;
+  --vermilion: #9A6710;
+  --vermilion-ink: #7F5308;
+  --magenta: #8B3E1C;
+  --on-violet: #FFF9EC;
+  --on-vermilion: #FFFBF2;
+  --on-magenta: #FFFBF2;
+  --violet-100: #F4E6D6;
+  --violet-200: #E4C3AE;
+  --violet-300: #CA927A;
+  --violet-400: #A55348;
+  --violet-500: #7D1B21;
+  --violet-600: #4B0C11;
+  --neutral-data: #DFD1B7;
+  --scrim: color-mix(in srgb, #140B0D 64%, transparent);
+  --emblem-a: #7D1B21;
+  --emblem-b: #9A6710;
+  --emblem-c: #8B3E1C;
+  --emblem-crest: #D4A13E;
+  --house-metal: #D4A13E;
+  --house-metal-soft: #E9C77B;
+  --house-desk: #160D11;
+  --house-desk-glow: rgba(232, 184, 88, 0.16);
+  --house-cover: #5B1117;
+  --house-cover-deep: #34080C;
+  --wand-glow: rgba(246, 206, 118, 0.19);
+}
+
+:root[data-theme="hogwarts-archive"][data-hogwarts-house="slytherin"] {
+  --paper: #EFF4F0;
+  --paper-raised: #F9FCF9;
+  --paper-subtle: #E2EBE5;
+  --ink: #111F18;
+  --ink-2: #31483D;
+  --ink-3: #4E665B;
+  --rule: #C2D3C8;
+  --band: #113C2A;
+  --white: #F3F8F5;
+  --violet: #16543A;
+  --violet-ink: #10452E;
+  --vermilion: #3E5968;
+  --vermilion-ink: #314957;
+  --magenta: #2B6254;
+  --on-violet: #F4FAF6;
+  --on-vermilion: #F7FAFC;
+  --on-magenta: #F4FAF6;
+  --violet-100: #E2F0E8;
+  --violet-200: #B9D9C8;
+  --violet-300: #7EB89C;
+  --violet-400: #3E8A68;
+  --violet-500: #16543A;
+  --violet-600: #0A3020;
+  --neutral-data: #CFDCD4;
+  --emblem-a: #16543A;
+  --emblem-b: #3E5968;
+  --emblem-c: #2B6254;
+  --emblem-crest: #A7BAC4;
+  --house-metal: #A7BAC4;
+  --house-metal-soft: #CFDDE4;
+  --house-desk: #0D1613;
+  --house-desk-glow: rgba(140, 212, 178, 0.14);
+  --house-cover: #113C2A;
+  --house-cover-deep: #092117;
+  --wand-glow: rgba(124, 216, 176, 0.16);
+}
+
+:root[data-theme="hogwarts-archive"][data-hogwarts-house="ravenclaw"] {
+  --paper: #F2F0EB;
+  --paper-raised: #FCFBF8;
+  --paper-subtle: #E5E3DC;
+  --ink: #131B2B;
+  --ink-2: #364159;
+  --ink-3: #515D75;
+  --rule: #C5C9D6;
+  --band: #172E54;
+  --white: #F7F6F2;
+  --violet: #1D3E73;
+  --violet-ink: #163260;
+  --vermilion: #945B22;
+  --vermilion-ink: #7B4A19;
+  --magenta: #4C487A;
+  --on-violet: #F7F8FC;
+  --on-vermilion: #FFFBF5;
+  --on-magenta: #F7F8FC;
+  --violet-100: #E4EAF4;
+  --violet-200: #BDCBE6;
+  --violet-300: #87A2D4;
+  --violet-400: #4C72B5;
+  --violet-500: #1D3E73;
+  --violet-600: #0F2347;
+  --neutral-data: #D2D6E0;
+  --emblem-a: #1D3E73;
+  --emblem-b: #945B22;
+  --emblem-c: #4C487A;
+  --emblem-crest: #C78C4E;
+  --house-metal: #C78C4E;
+  --house-metal-soft: #E0B27F;
+  --house-desk: #0E1320;
+  --house-desk-glow: rgba(132, 168, 232, 0.15);
+  --house-cover: #172E54;
+  --house-cover-deep: #0C1A33;
+  --wand-glow: rgba(164, 198, 250, 0.17);
+}
+
+:root[data-theme="hogwarts-archive"][data-hogwarts-house="hufflepuff"] {
+  --paper: #F7F2E2;
+  --paper-raised: #FFFDF5;
+  --paper-subtle: #ECE4CC;
+  --ink: #1E1912;
+  --ink-2: #4A4030;
+  --ink-3: #665943;
+  --rule: #D6C9A5;
+  --band: #282118;
+  --white: #FBF4DF;
+  --violet: #8D6208;
+  --violet-ink: #724E04;
+  --vermilion: #42382B;
+  --vermilion-ink: #2C241B;
+  --magenta: #7A541F;
+  --on-violet: #FFFDF5;
+  --on-vermilion: #FBF4DF;
+  --on-magenta: #FFFDF5;
+  --violet-100: #F4ECDA;
+  --violet-200: #E7D2A3;
+  --violet-300: #D4B263;
+  --violet-400: #B38728;
+  --violet-500: #8D6208;
+  --violet-600: #573B03;
+  --neutral-data: #DFD5BA;
+  --emblem-a: #8D6208;
+  --emblem-b: #42382B;
+  --emblem-c: #7A541F;
+  --emblem-crest: #E2B13C;
+  --house-metal: #E2B13C;
+  --house-metal-soft: #F2D078;
+  --house-desk: #16130E;
+  --house-desk-glow: rgba(235, 192, 82, 0.15);
+  --house-cover: #2C2419;
+  --house-cover-deep: #19140E;
+  --wand-glow: rgba(245, 206, 102, 0.19);
+}
+
+/* Hogwarts Archive — Nox Mode (Midnight Astronomy Tower Candlelight) */
+:root[data-theme="hogwarts-archive"][data-wizarding-light="nox"] {
+  color-scheme: dark;
+  --paper: #15141C;
+  --paper-raised: #1E1C27;
+  --paper-subtle: #191721;
+  --ink: #F2ECE0;
+  --ink-2: #C9BFA9;
+  --ink-3: #A19782;
+  --rule: #3A3446;
+  --band: #7D1B22;
+  --white: #FDF6E6;
+  --violet: #E2B04A;
+  --violet-ink: #F0C66B;
+  --vermilion: #E56A5C;
+  --vermilion-ink: #F3877A;
+  --magenta: #D98A6C;
+  --on-violet: #1A1208;
+  --on-vermilion: #1A0E0E;
+  --on-magenta: #1A100C;
+  --violet-100: #241F22;
+  --violet-200: #3E2F24;
+  --violet-300: #664928;
+  --violet-400: #9E7334;
+  --violet-500: #E2B04A;
+  --violet-600: #F7DCA0;
+  --neutral-data: #2B2836;
+  --scrim: color-mix(in srgb, #06050A 74%, transparent);
+  --house-desk: #0B0A10;
+  --house-desk-glow: rgba(232, 184, 88, 0.14);
+}
+
+:root[data-theme="hogwarts-archive"][data-wizarding-light="nox"][data-hogwarts-house="slytherin"] {
+  --band: #144A34;
+  --white: #F2FAF6;
+  --violet: #52C48A;
+  --violet-ink: #76D9A6;
+  --vermilion: #A9C2CF;
+  --vermilion-ink: #C4D8E2;
+  --magenta: #63B3A8;
+  --on-violet: #0A1E15;
+  --on-vermilion: #0E171D;
+  --on-magenta: #0B1B19;
+  --violet-100: #182621;
+  --violet-200: #1D3D30;
+  --violet-300: #27634B;
+  --violet-400: #38946D;
+  --violet-500: #52C48A;
+  --violet-600: #A5ECC6;
+  --house-desk: #080E0C;
+  --house-desk-glow: rgba(82, 196, 138, 0.13);
+}
+
+:root[data-theme="hogwarts-archive"][data-wizarding-light="nox"][data-hogwarts-house="ravenclaw"] {
+  --band: #1D3A6B;
+  --white: #F4F7FC;
+  --violet: #7FA8F2;
+  --violet-ink: #A1C0FA;
+  --vermilion: #DE9E5D;
+  --vermilion-ink: #ECBA85;
+  --magenta: #A798EA;
+  --on-violet: #0D1626;
+  --on-vermilion: #1E1308;
+  --on-magenta: #120F24;
+  --violet-100: #1A2133;
+  --violet-200: #233359;
+  --violet-300: #334F8C;
+  --violet-400: #5278C4;
+  --violet-500: #7FA8F2;
+  --violet-600: #C2D8FF;
+  --house-desk: #080B14;
+  --house-desk-glow: rgba(127, 168, 242, 0.14);
+}
+
+:root[data-theme="hogwarts-archive"][data-wizarding-light="nox"][data-hogwarts-house="hufflepuff"] {
+  --band: #2C2419;
+  --white: #FDF5DF;
+  --violet: #EAB844;
+  --violet-ink: #F5CD6D;
+  --vermilion: #C9A97E;
+  --vermilion-ink: #DFC5A0;
+  --magenta: #D9A45B;
+  --on-violet: #1C1508;
+  --on-vermilion: #1C160E;
+  --on-magenta: #1C150A;
+  --violet-100: #262119;
+  --violet-200: #42351F;
+  --violet-300: #6E5528;
+  --violet-400: #AA8432;
+  --violet-500: #EAB844;
+  --violet-600: #FAE19E;
+  --house-desk: #0D0B08;
+  --house-desk-glow: rgba(234, 184, 68, 0.14);
+}
+
 :root[data-theme="newsprint"],
 [data-swatch="newsprint"] {
   color-scheme: light;
@@ -764,6 +1015,146 @@ body {
 
 .folio-ribbon-toggle[aria-pressed="true"]:hover:not(:disabled) .folio-ribbon-toggle__tail {
   height: 41px;
+}
+
+/* Quick Date Picker Dropdown anchored to .folio-ribbon-toggle */
+@keyframes folio-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.folio-ribbon-toggle[aria-expanded="true"] .folio-ribbon-toggle__tail {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.folio-ribbon-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  width: min(312px, calc(100vw - 36px));
+  background: var(--paper-raised);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--ink) 26%, var(--rule));
+  box-shadow:
+    0 18px 40px -10px rgba(0, 0, 0, 0.32),
+    0 0 0 1px color-mix(in srgb, var(--violet) 16%, transparent);
+  animation: folio-popover-in 180ms var(--ease-out);
+  overflow: hidden;
+}
+
+.folio-ribbon-popover[data-placement="top"] {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
+.folio-ribbon-cal-day {
+  appearance: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 28px;
+  padding: 1px 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 140ms var(--ease-std),
+    border-color 140ms var(--ease-std),
+    color 140ms var(--ease-std);
+}
+
+.folio-ribbon-cal-day[data-outside="true"] {
+  color: var(--ink-3);
+  opacity: 0.52;
+}
+
+.folio-ribbon-cal-day[data-today="true"] {
+  border-color: color-mix(in srgb, var(--violet) 65%, var(--rule));
+  font-weight: 600;
+}
+
+.folio-ribbon-cal-day:hover:not(:disabled) {
+  background: var(--paper-subtle);
+  border-color: color-mix(in srgb, var(--violet) 60%, var(--rule));
+  transform: translateY(-1px);
+  opacity: 1;
+}
+
+.folio-ribbon-cal-day[data-selected="true"],
+.folio-ribbon-cal-day[data-selected="true"]:hover {
+  background: var(--violet);
+  color: var(--on-violet);
+  border-color: var(--violet);
+  opacity: 1;
+  font-weight: 600;
+}
+
+.folio-ribbon-cal-day:disabled {
+  opacity: 0.24;
+  cursor: not-allowed;
+}
+
+.folio-ribbon-cal-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  display: block;
+}
+
+.folio-ribbon-cal-dot[data-state="empty"] {
+  background: transparent;
+}
+
+.folio-ribbon-cal-dot[data-state="logged"] {
+  background: var(--violet);
+}
+
+.folio-ribbon-cal-dot[data-state="pinned"] {
+  width: 6px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--vermilion);
+}
+
+.folio-ribbon-cal-day[data-selected="true"] .folio-ribbon-cal-dot[data-state="logged"],
+.folio-ribbon-cal-day[data-selected="true"] .folio-ribbon-cal-dot[data-state="pinned"] {
+  background: var(--on-violet);
+}
+
+.folio-ribbon-pinned-row {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--ease-std),
+    border-color 140ms var(--ease-std),
+    transform 160ms var(--ease-out);
+}
+
+.folio-ribbon-pinned-row:hover {
+  background: var(--paper-subtle);
+  border-color: color-mix(in srgb, var(--vermilion) 42%, var(--rule));
+  transform: translateX(2px);
 }
 
 .folio-input,
@@ -1568,6 +1959,16 @@ dialog.folio-drawer[open] {
   border-radius: 6px;
 }
 
+:root[data-theme="kyoto-mist"] .folio-ribbon-popover {
+  border-radius: 12px;
+  box-shadow: 0 20px 48px rgba(14, 42, 40, 0.18);
+}
+
+:root[data-theme="kyoto-mist"] .folio-ribbon-cal-day,
+:root[data-theme="kyoto-mist"] .folio-ribbon-pinned-row {
+  border-radius: 6px;
+}
+
 :root[data-theme="kyoto-mist"] aside[aria-label="About Folio Journal"] {
   border-radius: 10px;
   background: #F4FAF8 !important;
@@ -1585,6 +1986,804 @@ dialog.folio-drawer[open] {
   color: var(--ink-2) !important;
 }
 
+/* ============================================================================
+   Hogwarts Archive — Great Hall Parchment, Four Houses & Nox Wand-Light Craft
+   ============================================================================ */
+:root[data-theme="hogwarts-archive"] {
+  --font-hogwarts: "Cinzel", "Fraunces", Georgia, serif;
+  background-color: var(--house-desk);
+}
+
+/* Enchanted Great Hall starry candlelit ceiling framing the open parchment spreads */
+:root[data-theme="hogwarts-archive"] body {
+  background-color: var(--house-desk);
+  background-image:
+    radial-gradient(1.5px 1.5px at 14% 12%, rgba(255, 232, 168, 0.55) 0%, transparent 100%),
+    radial-gradient(1px 1px at 28% 24%, rgba(255, 240, 196, 0.42) 0%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 78% 16%, rgba(255, 232, 168, 0.52) 0%, transparent 100%),
+    radial-gradient(1px 1px at 88% 34%, rgba(255, 244, 212, 0.36) 0%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 62% 8%, rgba(255, 232, 168, 0.45) 0%, transparent 100%),
+    radial-gradient(1px 1px at 8% 46%, rgba(255, 236, 186, 0.34) 0%, transparent 100%),
+    radial-gradient(ellipse 84% 440px at 50% 40px, var(--house-desk-glow) 0%, transparent 72%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 52%, rgba(0, 0, 0, 0.54) 100%);
+  background-attachment: fixed;
+}
+
+/* Cursorial warm Lumos wand-tip spotlight active only in Nox mode */
+.hogwarts-wand-light {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 440px;
+  height: 440px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 25;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 260ms var(--ease-std);
+  background: radial-gradient(
+    circle,
+    var(--wand-glow, rgba(246, 206, 118, 0.18)) 0%,
+    color-mix(in srgb, var(--wand-glow, rgba(246, 206, 118, 0.18)) 38%, transparent) 42%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+}
+
+:root[data-theme="hogwarts-archive"] main {
+  position: relative;
+  isolation: isolate;
+  padding-bottom: 42px;
+}
+
+:root[data-theme="hogwarts-archive"] .folio-spread {
+  border-bottom: 0;
+  padding-top: 22px;
+  padding-bottom: 22px;
+}
+
+:root[data-theme="hogwarts-archive"] .folio-spread--first {
+  padding-top: 74px;
+}
+
+@media (min-width: 768px) {
+  :root[data-theme="hogwarts-archive"] .folio-spread--first {
+    padding-top: 82px;
+  }
+}
+
+/* Illuminated Hogwarts Parchment Folio Spread */
+:root[data-theme="hogwarts-archive"] main .folio-container {
+  position: relative;
+  max-width: min(1248px, calc(100% - 28px));
+  margin-left: auto;
+  margin-right: auto;
+  padding: 26px 22px;
+  border-radius: 3px;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--house-metal) 10%, transparent) 0%, transparent 56%),
+    linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--house-metal) 5%, transparent) 100%);
+  border: 1px solid color-mix(in srgb, var(--house-metal) 62%, var(--rule));
+  box-shadow:
+    inset 0 0 0 3px var(--paper),
+    inset 0 0 0 4px color-mix(in srgb, var(--house-metal) 32%, transparent),
+    inset 0 0 64px color-mix(in srgb, var(--house-cover-deep) 14%, transparent),
+    0 24px 58px rgba(0, 0, 0, 0.52),
+    0 4px 16px rgba(0, 0, 0, 0.34);
+}
+
+@media (min-width: 768px) {
+  :root[data-theme="hogwarts-archive"] main .folio-container {
+    max-width: min(1248px, calc(100% - 56px));
+    padding: 36px 40px;
+  }
+}
+
+@media (min-width: 1200px) {
+  :root[data-theme="hogwarts-archive"] main .folio-container {
+    padding: 40px 48px;
+  }
+}
+
+/* Subtle parchment paper fiber grain (light Lumos mode only so Nox stays crisp) */
+:root[data-theme="hogwarts-archive"]:not([data-wizarding-light="nox"]) main .folio-container::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0.3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  mix-blend-mode: multiply;
+  opacity: 0.055;
+}
+
+:root[data-theme="hogwarts-archive"] main > section.folio-container,
+:root[data-theme="hogwarts-archive"] main > div > section.folio-container {
+  margin-top: 24px;
+  margin-bottom: 24px;
+}
+
+/* Engraved Cinzel display headings on Hogwarts Archive spreads */
+:root[data-theme="hogwarts-archive"] header.fixed a.font-display,
+:root[data-theme="hogwarts-archive"] #today-heading,
+:root[data-theme="hogwarts-archive"] #house-cup-title {
+  font-family: var(--font-hogwarts);
+  letter-spacing: 0.015em;
+}
+
+/* House Banner Top Bar with Burnished Metallic Double Rule */
+:root[data-theme="hogwarts-archive"] header.fixed {
+  background: linear-gradient(180deg, var(--band) 0%, var(--house-cover-deep) 100%) !important;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--house-metal) 78%, transparent);
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+    0 6px 24px rgba(0, 0, 0, 0.46);
+}
+
+:root[data-theme="hogwarts-archive"] header.fixed a.font-display {
+  color: var(--house-metal-soft) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme="hogwarts-archive"] header.fixed > div > div:last-child > button:last-child {
+  background: linear-gradient(180deg, #FDF6E6 0%, #EFE2C4 100%) !important;
+  color: #1F140E !important;
+  border-color: var(--house-metal) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Colophon Footer in matching House Banner Velvet & Metallic Foil */
+:root[data-theme="hogwarts-archive"] footer {
+  background: linear-gradient(180deg, var(--house-cover-deep) 0%, var(--band) 100%);
+  border-top: 1.5px solid color-mix(in srgb, var(--house-metal) 62%, transparent) !important;
+  color: #E3D9C5 !important;
+}
+
+:root[data-theme="hogwarts-archive"] footer .font-display {
+  font-family: var(--font-hogwarts);
+  color: var(--house-metal-soft) !important;
+}
+
+:root[data-theme="hogwarts-archive"] footer button,
+:root[data-theme="hogwarts-archive"] footer a {
+  color: #FAF3E3 !important;
+}
+
+:root[data-theme="hogwarts-archive"] footer button:hover,
+:root[data-theme="hogwarts-archive"] footer a:hover {
+  color: var(--house-metal-soft) !important;
+}
+
+/* Gilded Primary CTA & High-Contrast Segmented Controls across all 4 Houses x Lumos/Nox */
+:root[data-theme="hogwarts-archive"] .folio-seg-btn,
+:root[data-theme="hogwarts-archive"] .folio-btn-primary,
+:root[data-theme="hogwarts-archive"] .folio-btn-outline,
+:root[data-theme="hogwarts-archive"] .folio-hover-lift {
+  --hover-glow: var(--house-metal);
+}
+
+:root[data-theme="hogwarts-archive"] .folio-btn-primary {
+  background: linear-gradient(180deg, var(--band) 0%, var(--house-cover-deep) 100%);
+  color: var(--white);
+  border-color: color-mix(in srgb, var(--house-metal) 78%, var(--band));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 3px 10px rgba(0, 0, 0, 0.28);
+}
+
+:root[data-theme="hogwarts-archive"] .folio-btn-primary:hover:not(:disabled) {
+  opacity: 1;
+  filter: brightness(1.1);
+  border-color: var(--house-metal-soft);
+}
+
+:root[data-theme="hogwarts-archive"] .folio-seg-btn {
+  background: color-mix(in srgb, var(--paper-raised) 78%, transparent);
+  border-color: var(--rule);
+  color: var(--ink);
+}
+
+:root[data-theme="hogwarts-archive"] .folio-seg-btn:hover {
+  background: var(--paper-raised);
+  border-color: color-mix(in srgb, var(--house-metal) 78%, var(--violet-ink));
+  color: var(--violet-ink);
+}
+
+:root[data-theme="hogwarts-archive"] .folio-seg-btn[aria-pressed="true"] {
+  background: var(--violet);
+  color: var(--on-violet);
+  border-color: var(--violet);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+:root[data-theme="hogwarts-archive"] .folio-seg-btn[aria-pressed="true"]:hover {
+  background: var(--violet);
+  color: var(--on-violet);
+  border-color: var(--house-metal);
+}
+
+:root[data-theme="hogwarts-archive"] .folio-seg-group[aria-label="Daily energy rating"] .folio-seg-btn[aria-pressed="true"] {
+  background: var(--vermilion);
+  color: var(--on-vermilion);
+  border-color: var(--vermilion);
+}
+
+:root[data-theme="hogwarts-archive"] .folio-seg-group[aria-label="Daily energy rating"] .folio-seg-btn[aria-pressed="true"]:hover {
+  background: var(--vermilion);
+  color: var(--on-vermilion);
+  border-color: var(--house-metal);
+}
+
+/* Wax Seal Ribbon Toggle Accent */
+:root[data-theme="hogwarts-archive"] .folio-ribbon-toggle[aria-pressed="true"] {
+  background: linear-gradient(180deg, var(--band) 0%, var(--house-cover-deep) 100%);
+  border-color: var(--house-metal);
+  color: var(--white);
+}
+
+:root[data-theme="hogwarts-archive"] .folio-ribbon-toggle[aria-pressed="true"] .folio-ribbon-toggle__tail {
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0%, transparent 32%, rgba(0, 0, 0, 0.24) 100%),
+    linear-gradient(180deg, var(--band) 0%, var(--house-cover-deep) 100%);
+}
+
+/* Soft open-grimoire center spine shadow on desktop */
+@media (min-width: 1024px) {
+  :root[data-theme="hogwarts-archive"] .folio-spine-grid--spined::before {
+    width: 38px;
+    margin-left: -19px;
+    background: linear-gradient(
+      to right,
+      transparent 0%,
+      color-mix(in srgb, var(--house-cover-deep) 7%, transparent) 26%,
+      color-mix(in srgb, var(--house-cover-deep) 18%, transparent) 50%,
+      color-mix(in srgb, var(--house-cover-deep) 7%, transparent) 74%,
+      transparent 100%
+    );
+  }
+}
+
+/* Marauder's Map ink-vanishing discreet veil when Mischief Managed is engaged */
+:root[data-theme="hogwarts-archive"] .folio-discreet-veil {
+  filter: blur(8px) sepia(0.35);
+  opacity: 0.42;
+  transition: filter 260ms var(--ease-out), opacity 260ms var(--ease-out);
+}
+
+/* Enhanced Cursor Wand Light (works vividly in both Lumos sunlit parchment and Nox midnight candlelight) */
+.hogwarts-wand-light {
+  width: 460px;
+  height: 460px;
+  z-index: 35;
+}
+
+.hogwarts-wand-light--nox {
+  background: radial-gradient(
+    circle,
+    rgba(255, 232, 158, 0.36) 0%,
+    color-mix(in srgb, var(--wand-glow, rgba(246, 206, 118, 0.24)) 62%, transparent) 36%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+}
+
+.hogwarts-wand-light--lumos {
+  background: radial-gradient(
+    circle,
+    rgba(255, 222, 118, 0.32) 0%,
+    rgba(244, 188, 66, 0.14) 36%,
+    transparent 68%
+  );
+  mix-blend-mode: normal;
+}
+
+.hogwarts-wand-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 54;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 200ms var(--ease-std);
+  background: radial-gradient(
+    circle,
+    #FFFFFF 0%,
+    var(--wand-tip-color, #F7CE5B) 46%,
+    transparent 76%
+  );
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--wand-tip-color, #F7CE5B) 85%, transparent),
+    0 0 34px color-mix(in srgb, var(--wand-tip-color, #F7CE5B) 45%, transparent);
+}
+
+.hogwarts-spell-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 55;
+}
+
+/* Timed Full-Viewport Theatrical Spell Stage Overlay */
+.hogwarts-spell-stage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 56;
+  overflow: hidden;
+}
+
+@keyframes hogwarts-stage-fade-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  72% {
+    opacity: 0.72;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+.hogwarts-stage-lumos {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 34%,
+    rgba(255, 246, 198, 0.62) 0%,
+    rgba(247, 206, 91, 0.28) 38%,
+    rgba(247, 206, 91, 0.06) 66%,
+    transparent 82%
+  );
+  animation: hogwarts-stage-fade-pulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hogwarts-stage-nox {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(2px 2px at 18% 22%, #FFF5CC 0%, transparent 100%),
+    radial-gradient(2px 2px at 34% 38%, #C9DCFF 0%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 56% 18%, #FFF5CC 0%, transparent 100%),
+    radial-gradient(2px 2px at 74% 32%, #C9DCFF 0%, transparent 100%),
+    radial-gradient(2px 2px at 84% 20%, #FFF5CC 0%, transparent 100%),
+    radial-gradient(ellipse at 50% 36%, rgba(36, 52, 112, 0.28) 0%, rgba(10, 14, 28, 0.62) 78%);
+  animation: hogwarts-stage-fade-pulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hogwarts-stage-leviosa {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(247, 206, 91, 0.24) 0%,
+    rgba(247, 206, 91, 0.08) 28%,
+    transparent 62%
+  );
+  animation: hogwarts-stage-fade-pulse 4.0s ease-in-out forwards;
+}
+
+/* Expecto Patronum Silver-Blue Mist Wave & Gliding House Guardian Silhouette */
+.hogwarts-stage-patronum {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes hogwarts-patronus-mist-sweep {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  78% {
+    opacity: 0.78;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+
+.hogwarts-patronus-mist {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 72% 54% at 50% 48%,
+    rgba(218, 240, 255, 0.44) 0%,
+    rgba(130, 196, 255, 0.22) 40%,
+    rgba(56, 112, 196, 0.08) 68%,
+    transparent 86%
+  );
+  animation: hogwarts-patronus-mist-sweep 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes hogwarts-patronus-glide {
+  0% {
+    opacity: 0;
+    transform: translate3d(-110px, 18px, 0) scale(0.88);
+  }
+  22% {
+    opacity: 0.96;
+    transform: translate3d(-12px, -4px, 0) scale(1);
+  }
+  74% {
+    opacity: 0.92;
+    transform: translate3d(26px, -10px, 0) scale(1.03);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(120px, -22px, 0) scale(1.08);
+  }
+}
+
+.hogwarts-patronus-crest {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #EBF7FF;
+  filter:
+    drop-shadow(0 0 18px rgba(164, 220, 255, 0.92))
+    drop-shadow(0 0 42px rgba(102, 180, 255, 0.65));
+  animation: hogwarts-patronus-glide 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hogwarts-patronus-svg {
+  width: min(320px, 68vw);
+  height: auto;
+}
+
+.hogwarts-patronus-caption {
+  font-family: var(--font-hogwarts, var(--font-display));
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #F4FAFF;
+  text-shadow: 0 0 16px rgba(132, 206, 255, 0.95);
+}
+
+/* Alohomora Expanding Antique-Brass Unlocking Ring */
+.hogwarts-stage-alohomora {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes hogwarts-alohomora-unlock {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) rotate(-35deg);
+  }
+  25% {
+    opacity: 0.95;
+    transform: scale(1) rotate(0deg);
+  }
+  75% {
+    opacity: 0.55;
+    transform: scale(1.24) rotate(22deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42) rotate(40deg);
+  }
+}
+
+.hogwarts-alohomora-ring {
+  width: 240px;
+  height: 240px;
+  border-radius: 999px;
+  border: 2px dashed rgba(240, 190, 82, 0.85);
+  box-shadow:
+    inset 0 0 42px rgba(122, 212, 166, 0.3),
+    0 0 46px rgba(240, 190, 82, 0.45);
+  background: radial-gradient(
+    circle,
+    rgba(240, 190, 82, 0.22) 0%,
+    rgba(122, 212, 166, 0.12) 48%,
+    transparent 74%
+  );
+  animation: hogwarts-alohomora-unlock 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Mischief Managed Marauder's Parchment Sweep */
+.hogwarts-stage-mischief {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(182, 132, 72, 0.24) 0%,
+    rgba(110, 68, 30, 0.14) 55%,
+    transparent 82%
+  );
+  animation: hogwarts-stage-fade-pulse 2.6s ease-out forwards;
+}
+
+/* Top-Center Illuminated Incantation Banner */
+@keyframes hogwarts-banner-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -14px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+}
+
+.hogwarts-spell-banner {
+  position: fixed;
+  top: 58px;
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  width: min(470px, calc(100vw - 28px));
+  padding: 12px 16px;
+  border-radius: 3px;
+  border: 1.5px solid color-mix(in srgb, var(--spell-accent, var(--house-metal)) 84%, #FFF6D1);
+  background: linear-gradient(180deg, rgba(28, 17, 15, 0.95) 0%, rgba(17, 11, 12, 0.96) 100%);
+  color: #FAF3E3;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 236, 184, 0.16),
+    0 18px 44px rgba(0, 0, 0, 0.56),
+    0 0 28px color-mix(in srgb, var(--spell-accent, var(--house-metal)) 38%, transparent);
+  animation: hogwarts-banner-in 240ms var(--ease-out) forwards;
+}
+
+.hogwarts-spell-banner__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  color: var(--spell-accent, #F7CE5B);
+  background: color-mix(in srgb, var(--spell-accent, #F7CE5B) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--spell-accent, #F7CE5B) 55%, transparent);
+}
+
+.hogwarts-spell-banner__title {
+  font-family: var(--font-hogwarts, var(--font-display));
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--spell-accent, #FCE29B);
+  line-height: 1.2;
+}
+
+.hogwarts-spell-banner__body {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #F3E9D4;
+}
+
+.hogwarts-spell-banner__note {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed rgba(240, 190, 82, 0.45);
+  color: #FCE9BD;
+}
+
+/* Wingardium Leviosa unmistakable floating parchment + staggered inner cards */
+@keyframes hogwarts-leviosa-float {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(0, -12px, 0);
+  }
+  55% {
+    transform: translate3d(0, -20px, 0);
+  }
+  82% {
+    transform: translate3d(0, -8px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hogwarts-leviosa-card-float {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  28% {
+    transform: translate3d(0, -14px, 0) rotate(-0.55deg);
+  }
+  58% {
+    transform: translate3d(0, -20px, 0) rotate(0.55deg);
+  }
+  84% {
+    transform: translate3d(0, -8px, 0) rotate(-0.25deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+:root[data-theme="hogwarts-archive"][data-spell-leviosa="true"] main .folio-container {
+  animation: hogwarts-leviosa-float 4.1s cubic-bezier(0.37, 0, 0.63, 1);
+  box-shadow:
+    inset 0 0 0 3px var(--paper),
+    inset 0 0 0 4px color-mix(in srgb, var(--house-metal) 72%, transparent),
+    0 38px 78px rgba(0, 0, 0, 0.58),
+    0 0 44px color-mix(in srgb, var(--house-metal) 44%, transparent);
+}
+
+:root[data-theme="hogwarts-archive"][data-spell-leviosa="true"] .hogwarts-levitate-card {
+  animation: hogwarts-leviosa-card-float 3.9s cubic-bezier(0.37, 0, 0.63, 1) var(--leviosa-delay, 0ms);
+  box-shadow:
+    0 18px 34px rgba(0, 0, 0, 0.24),
+    0 0 22px color-mix(in srgb, var(--house-metal) 38%, transparent);
+}
+
+/* Give Hogwarts Archive spreads extra bottom scroll clearance above the sleek bottom-right Wand trigger */
+:root[data-theme="hogwarts-archive"] main {
+  padding-bottom: 84px;
+}
+
+/* Floating Hogwarts Wand & Spells Dock (sleek compact trigger, never obscures form CTAs) */
+.hogwarts-wand-dock {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 46;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.hogwarts-wand-trigger {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px 0 10px;
+  border-radius: 3px;
+  border: 1.5px solid color-mix(in srgb, var(--house-metal) 82%, transparent);
+  background: linear-gradient(180deg, var(--band) 0%, var(--house-cover-deep) 100%);
+  color: #FAF3E3;
+  font-family: var(--font-hogwarts, var(--font-display));
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 10px 24px rgba(0, 0, 0, 0.44);
+  transition:
+    transform 180ms var(--ease-out),
+    border-color 180ms var(--ease-std),
+    box-shadow 180ms var(--ease-out);
+}
+
+.hogwarts-wand-trigger:hover {
+  transform: translateY(-2px);
+  border-color: var(--house-metal-soft);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 14px 30px rgba(0, 0, 0, 0.52),
+    0 0 18px color-mix(in srgb, var(--house-metal) 36%, transparent);
+}
+
+.hogwarts-wand-trigger:active {
+  transform: translateY(0);
+}
+
+.hogwarts-spell-panel {
+  width: min(392px, calc(100vw - 24px));
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid color-mix(in srgb, var(--house-metal) 72%, var(--rule));
+  border-radius: 3px;
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.5),
+    0 0 0 1px color-mix(in srgb, var(--house-metal) 22%, transparent);
+  overflow: hidden;
+  animation: folio-popover-in 180ms var(--ease-out);
+}
+
+/* Keep footer colophon links clear of the fixed bottom-right Cast spell dock */
+:root[data-theme="hogwarts-archive"] footer {
+  padding-bottom: 64px;
+}
+
+@media (min-width: 768px) {
+  :root[data-theme="hogwarts-archive"] footer {
+    padding-bottom: 40px;
+  }
+  :root[data-theme="hogwarts-archive"] footer .folio-container {
+    padding-right: 152px;
+  }
+}
+
+/* Engraved Antique-Brass Corner Filigree on Hogwarts Parchment Spreads */
+.hogwarts-corner-filigree {
+  position: absolute;
+  inset: 8px;
+  pointer-events: none;
+  z-index: 3;
+  color: color-mix(in srgb, var(--house-metal) 76%, var(--ink-3));
+  opacity: 0.72;
+}
+
+.hogwarts-corner {
+  position: absolute;
+}
+
+.hogwarts-corner--tl {
+  top: 0;
+  left: 0;
+}
+
+.hogwarts-corner--tr {
+  top: 0;
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.hogwarts-corner--bl {
+  bottom: 0;
+  left: 0;
+  transform: scaleY(-1);
+}
+
+.hogwarts-corner--br {
+  bottom: 0;
+  right: 0;
+  transform: scale(-1, -1);
+}
+
+/* Hand-Drawn Sepia & Antique-Gilt Parchment Ink Doodles & Stamps */
+.hogwarts-ink-doodle {
+  color: color-mix(in srgb, var(--violet-ink) 58%, var(--ink-2));
+  opacity: 0.78;
+}
+
+.hogwarts-parchment-stamp {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border: 1.25px dashed color-mix(in srgb, var(--vermilion-ink) 72%, var(--house-metal));
+  color: color-mix(in srgb, var(--vermilion-ink) 86%, var(--ink));
+  background: color-mix(in srgb, var(--paper-subtle) 62%, transparent);
+  transform: rotate(-2.5deg);
+  letter-spacing: 0.04em;
+  user-select: none;
+}
+
 /* Over-the-shoulder discreet privacy veil */
 .folio-discreet-veil {
   filter: blur(7px);
@@ -1596,15 +2795,12 @@ dialog.folio-drawer[open] {
   html {
     scroll-behavior: auto;
   }
-  *, *::before, *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-  }
   .folio-seg-btn:hover,
   .folio-btn-primary:hover,
   .folio-btn-outline:hover,
   .folio-hover-lift:hover,
-  .folio-ribbon-toggle:hover {
+  .folio-ribbon-toggle:hover,
+  .hogwarts-wand-trigger:hover {
     transform: none !important;
     animation: none !important;
   }

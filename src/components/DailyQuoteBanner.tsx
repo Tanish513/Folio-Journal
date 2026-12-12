@@ -1,19 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, PenLine, RefreshCw, RotateCcw } from 'lucide-react';
 import { formatQuoteAsPrompt, getQuoteForDate } from '../utils/dailyQuotes';
+import { getWizardingEpigraphForDate } from '../utils/hogwarts';
 
 interface DailyQuoteBannerProps {
   selectedDate: string;
   isToday: boolean;
   collapsed: boolean;
+  isHogwarts?: boolean;
   onToggleCollapsed: () => void;
-  onUseAsPrompt: (promptText: string) => void;
+  onUseAsPrompt?: (promptText: string) => void;
 }
 
 export const DailyQuoteBanner: React.FC<DailyQuoteBannerProps> = ({
   selectedDate,
   isToday,
   collapsed,
+  isHogwarts = false,
   onToggleCollapsed,
   onUseAsPrompt,
 }) => {
@@ -24,7 +27,9 @@ export const DailyQuoteBanner: React.FC<DailyQuoteBannerProps> = ({
     setOffset(0);
   }, [selectedDate]);
 
-  const quote = getQuoteForDate(selectedDate, offset);
+  const quote = isHogwarts
+    ? getWizardingEpigraphForDate(selectedDate, offset)
+    : getQuoteForDate(selectedDate, offset);
   const isCustomOffset = offset !== 0;
 
   if (collapsed) {
@@ -39,7 +44,13 @@ export const DailyQuoteBanner: React.FC<DailyQuoteBannerProps> = ({
             className="font-medium whitespace-nowrap shrink-0"
             style={{ color: 'var(--violet-ink)' }}
           >
-            {isToday ? 'Daily epigraph' : 'Day’s epigraph'}
+            {isHogwarts
+              ? isToday
+                ? 'Wizarding epigraph'
+                : 'Chronicle epigraph'
+              : isToday
+                ? 'Daily epigraph'
+                : 'Day’s epigraph'}
           </span>
           <span aria-hidden="true" className="shrink-0" style={{ color: 'var(--ink-3)' }}>
             ·
@@ -78,14 +89,20 @@ export const DailyQuoteBanner: React.FC<DailyQuoteBannerProps> = ({
           style={{ color: 'var(--ink-3)' }}
         >
           <span className="font-medium" style={{ color: 'var(--violet-ink)' }}>
-            {isToday ? 'Daily epigraph' : 'Day’s epigraph'}
+            {isHogwarts
+              ? isToday
+                ? 'Wizarding epigraph'
+                : 'Chronicle epigraph'
+              : isToday
+                ? 'Daily epigraph'
+                : 'Day’s epigraph'}
           </span>
           <span aria-hidden="true">·</span>
           <span>{quote.theme}</span>
           {isCustomOffset && (
             <>
               <span aria-hidden="true">·</span>
-              <span>Reading room archive</span>
+              <span>{isHogwarts ? 'Hogwarts Library' : 'Reading room archive'}</span>
             </>
           )}
         </div>
@@ -106,14 +123,16 @@ export const DailyQuoteBanner: React.FC<DailyQuoteBannerProps> = ({
 
       <div className="flex flex-wrap items-center gap-2.5 lg:flex-col lg:items-end lg:gap-2 shrink-0">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onUseAsPrompt(formatQuoteAsPrompt(quote))}
-            className="folio-btn-outline !min-h-[34px] text-xs whitespace-nowrap"
-          >
-            <PenLine className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Use as prompt</span>
-          </button>
+          {onUseAsPrompt && (
+            <button
+              type="button"
+              onClick={() => onUseAsPrompt(formatQuoteAsPrompt(quote))}
+              className="folio-btn-outline !min-h-[34px] text-xs whitespace-nowrap"
+            >
+              <PenLine className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Use as prompt</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setOffset((prev) => prev + 1)}

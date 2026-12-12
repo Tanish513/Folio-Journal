@@ -20,13 +20,16 @@ import {
   filterAndSortEntries,
   type ArchiveSortKey,
 } from '../utils/analytics';
+import { computeTaskSummary } from '../utils/rollups';
 import { EntryReaderModal } from './EntryReaderModal';
+import { HogwartsCornerFiligree, HogwartsSpreadFootnote } from './HogwartsMarginalia';
 
 interface ArchiveSpreadProps {
   entries: JournalEntry[];
   habits: string[];
   hasSampleEntries: boolean;
   discreetMode: boolean;
+  isHogwarts?: boolean;
   onSelectDateAndFocus: (iso: string) => void;
   onDeleteEntry: (date: string) => Promise<void>;
   onClearSampleEntries: () => Promise<void>;
@@ -50,6 +53,7 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
   habits,
   hasSampleEntries,
   discreetMode,
+  isHogwarts = false,
   onSelectDateAndFocus,
   onDeleteEntry,
   onClearSampleEntries,
@@ -138,9 +142,10 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
     <section
       id="archive"
       aria-labelledby="archive-heading"
-      className="folio-spread"
+      className="folio-spread folio-spread--first"
     >
       <div className="folio-container flex flex-col gap-6">
+        {isHogwarts && <HogwartsCornerFiligree />}
         {/* Header & Data Portability Actions */}
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
@@ -482,12 +487,15 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
                       Habits{renderSortIcon('habits')}
                     </button>
                   </th>
+                  <th className="text-right py-2.5 px-3 font-medium whitespace-nowrap">Tasks &amp; logs</th>
                   <th className="text-right py-2.5 px-3 font-medium whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((entry) => {
                   const isConfirming = confirmDeleteDate === entry.date;
+                  const taskSummary = computeTaskSummary(entry.tasks);
+                  const logCount = entry.logs?.length ?? 0;
                   return (
                     <tr
                       key={entry.date}
@@ -588,6 +596,30 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
                       >
                         {entry.completedHabits.length}/{habits.length}
                       </td>
+                      <td
+                        className="py-3 px-3 text-right font-mono-tabular text-xs whitespace-nowrap align-top"
+                        style={{ color: 'var(--ink-2)' }}
+                      >
+                        {taskSummary.total > 0 ? (
+                          <span
+                            style={{
+                              color:
+                                taskSummary.rate === 100
+                                  ? 'var(--violet-ink)'
+                                  : 'var(--ink)',
+                            }}
+                          >
+                            {taskSummary.completed}/{taskSummary.total} tasks
+                          </span>
+                        ) : (
+                          <span style={{ color: 'var(--ink-3)' }}>—</span>
+                        )}
+                        {logCount > 0 && (
+                          <span className="block text-[11px]" style={{ color: 'var(--ink-3)' }}>
+                            {logCount} {logCount === 1 ? 'log' : 'logs'}
+                          </span>
+                        )}
+                      </td>
                       <td className="py-3 px-3 text-right whitespace-nowrap align-top">
                         {isConfirming ? (
                           <div className="inline-flex items-center gap-1.5">
@@ -649,6 +681,8 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
             </table>
           </div>
         )}
+
+        {isHogwarts && <HogwartsSpreadFootnote variant="archive" />}
       </div>
 
       <EntryReaderModal

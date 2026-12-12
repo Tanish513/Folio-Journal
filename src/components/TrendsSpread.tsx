@@ -1,16 +1,24 @@
 import React, { useMemo, useState } from 'react';
-import { MOOD_LABELS, type JournalEntry } from '../types/journal';
+import {
+  MOOD_LABELS,
+  type GroupedTrendPoint,
+  type JournalEntry,
+} from '../types/journal';
 import {
   computeMoodDistribution,
   computeOlsRegression,
   formatShortDate,
 } from '../utils/analytics';
+import { computeGroupedTrendPoints, computeTaskSummary } from '../utils/rollups';
+import { HogwartsCornerFiligree, HogwartsSpreadFootnote } from './HogwartsMarginalia';
 import { StreakMilestonesSection } from './StreakMilestonesSection';
 
 interface TrendsSpreadProps {
   entries: JournalEntry[];
   habits: string[];
   todayIso: string;
+  selectedDate: string;
+  isHogwarts?: boolean;
   onSelectDateAndFocus: (iso: string) => void;
 }
 
@@ -18,12 +26,15 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
   entries,
   habits,
   todayIso,
+  selectedDate,
+  isHogwarts = false,
   onSelectDateAndFocus,
 }) => {
+  const [trendGranularity, setTrendGranularity] = useState<'day' | 'week' | 'month'>('day');
   const [moodWindow, setMoodWindow] = useState<7 | 30 | null>(30);
-  const [scatterAxis, setScatterAxis] = useState<'sleep' | 'habits'>('sleep');
+  const [scatterAxis, setScatterAxis] = useState<'sleep' | 'habits' | 'tasks'>('sleep');
   const [showTrendLine, setShowTrendLine] = useState(true);
-  const [hoveredTrendEntry, setHoveredTrendEntry] = useState<JournalEntry | null>(null);
+  const [hoveredTrendPoint, setHoveredTrendPoint] = useState<GroupedTrendPoint | null>(null);
   const [selectedMilestoneDate, setSelectedMilestoneDate] = useState<string | null>(null);
   const [hoveredScatter, setHoveredScatter] = useState<JournalEntry | null>(null);
 
@@ -31,6 +42,12 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
     () => [...entries].sort((a, b) => a.date.localeCompare(b.date)),
     [entries]
   );
+
+  const groupedTrend = useMemo(
+    () => computeGroupedTrendPoints(entries, trendGranularity, selectedDate),
+    [entries, trendGranularity, selectedDate]
+  );
+  const trendPoints = groupedTrend.points;
 
   const recentTrajectory = useMemo(() => chronoEntries.slice(-24), [chronoEntries]);
 
@@ -55,6 +72,14 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
   // Scatter points & OLS regression
   const scatterData = useMemo(() => {
     const habitSet = new Set(habits);
+    if (scatterAxis === 'tasks') {
+      return chronoEntries
+        .filter((entry) => (entry.tasks?.length ?? 0) > 0)
+        .map((entry) => {
+          const ts = computeTaskSummary(entry.tasks);
+          return { entry, x: ts.rate ?? 0, y: entry.mood };
+        });
+    }
     return chronoEntries.map((entry) => {
       const x =
         scatterAxis === 'sleep'
@@ -85,18 +110,18 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
     padT + plotH - ((rating - 1) / 4) * plotH;
 
   const moodPath = useMemo(() => {
-    if (recentTrajectory.length === 0) return '';
-    return recentTrajectory
-      .map((e, i) => `${i === 0 ? 'M' : 'L'} ${xPosTrend(i, recentTrajectory.length).toFixed(1)} ${yPosRating(e.mood).toFixed(1)}`)
+    if (trendPoints.length === 0) return '';
+    return trendPoints
+      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${xPosTrend(i, trendPoints.length).toFixed(1)} ${yPosRating(p.mood).toFixed(1)}`)
       .join(' ');
-  }, [recentTrajectory]);
+  }, [trendPoints]);
 
   const energyPath = useMemo(() => {
-    if (recentTrajectory.length === 0) return '';
-    return recentTrajectory
-      .map((e, i) => `${i === 0 ? 'M' : 'L'} ${xPosTrend(i, recentTrajectory.length).toFixed(1)} ${yPosRating(e.energy).toFixed(1)}`)
+    if (trendPoints.length === 0) return '';
+    return trendPoints
+      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${xPosTrend(i, trendPoints.length).toFixed(1)} ${yPosRating(p.energy).toFixed(1)}`)
       .join(' ');
-  }, [recentTrajectory]);
+  }, [trendPoints]);
 
   // SVG dimensions for Scatter Plot
   const scW = 540;
@@ -111,7 +136,9 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
   const xDomainMax =
     scatterAxis === 'sleep'
       ? Math.max(10, ...scatterData.map((d) => d.x))
-      : Math.max(habits.length, 4);
+      : scatterAxis === 'tasks'
+        ? 100
+        : Math.max(habits.length, 4);
   const xDomainMin = scatterAxis === 'sleep' ? 4 : 0;
 
   const xPosScatter = (x: number) => {
@@ -164,9 +191,10 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
     <section
       id="trends"
       aria-labelledby="trends-heading"
-      className="folio-spread"
+      className="folio-spread folio-spread--first"
     >
       <div className="folio-container flex flex-col gap-14">
+        {isHogwarts && <HogwartsCornerFiligree />}
         {/* ROW 1: Mood & Energy Trajectory + Highlight Milestones */}
         <div className="folio-spine-grid folio-spine-grid--spined">
           <div className="col-span-12 lg:col-span-6 lg:pr-5 flex flex-col gap-5">
@@ -233,24 +261,59 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
           </div>
 
           <div className="col-span-12 lg:col-span-6 lg:pl-5 flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-lg">Mood &amp; energy trajectory</h3>
-              <div className="flex items-center gap-4 text-xs font-mono-tabular" style={{ color: 'var(--ink-3)' }}>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-4 h-0.5 inline-block" style={{ background: 'var(--violet)' }} />
-                  Mood
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className="w-4 h-0.5 inline-block border-t-2 border-dashed"
-                    style={{ borderColor: 'var(--vermilion)' }}
-                  />
-                  Energy
-                </span>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="font-display text-lg">Mood &amp; energy trajectory</h3>
+                <p className="text-xs font-mono-tabular mt-0.5" style={{ color: 'var(--ink-3)' }}>
+                  {groupedTrend.mode === 'intraday'
+                    ? `Intraday curve for ${formatShortDate(selectedDate)} (${trendPoints.length} logs)`
+                    : groupedTrend.mode === 'weekly'
+                      ? `Weekly rollups across ${trendPoints.length} weeks`
+                      : groupedTrend.mode === 'monthly'
+                        ? `Monthly rollups across ${trendPoints.length} months`
+                        : `Daily pulse across ${trendPoints.length} logged days`}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="folio-seg-group" role="group" aria-label="Trajectory rollup granularity">
+                  {(
+                    [
+                      { id: 'day', label: 'Day' },
+                      { id: 'week', label: 'Week' },
+                      { id: 'month', label: 'Month' },
+                    ] as const
+                  ).map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      className="folio-seg-btn !min-h-[28px] !px-2.5 text-xs"
+                      aria-pressed={trendGranularity === g.id}
+                      onClick={() => {
+                        setTrendGranularity(g.id);
+                        setHoveredTrendPoint(null);
+                      }}
+                    >
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-3 text-xs font-mono-tabular" style={{ color: 'var(--ink-3)' }}>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3.5 h-0.5 inline-block" style={{ background: 'var(--violet)' }} />
+                    Mood
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="w-3.5 h-0.5 inline-block border-t-2 border-dashed"
+                      style={{ borderColor: 'var(--vermilion)' }}
+                    />
+                    Energy
+                  </span>
+                </div>
               </div>
             </div>
 
-            {recentTrajectory.length === 0 ? (
+            {trendPoints.length === 0 ? (
               <div
                 className="p-8 border text-center text-sm"
                 style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink-3)' }}
@@ -314,43 +377,48 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
                   />
 
                   {/* Interactive points */}
-                  {recentTrajectory.map((entry, idx) => {
-                    const cx = xPosTrend(idx, recentTrajectory.length);
-                    const cy = yPosRating(entry.mood);
+                  {trendPoints.map((point, idx) => {
+                    const cx = xPosTrend(idx, trendPoints.length);
+                    const cy = yPosRating(point.mood);
                     const showLabel =
+                      trendPoints.length <= 6 ||
                       idx === 0 ||
-                      idx === recentTrajectory.length - 1 ||
-                      idx === Math.floor(recentTrajectory.length / 2);
+                      idx === trendPoints.length - 1 ||
+                      idx === Math.floor(trendPoints.length / 2);
                     return (
-                      <g key={entry.date}>
+                      <g key={point.key}>
                         <circle
                           cx={cx}
                           cy={cy}
-                          r={entry.isMilestone ? 5 : 3.5}
-                          fill={entry.isMilestone ? 'var(--band)' : 'var(--violet)'}
+                          r={point.isMilestone ? 5 : 3.5}
+                          fill={point.isMilestone ? 'var(--band)' : 'var(--violet)'}
                           stroke="var(--paper-raised)"
                           strokeWidth="1.5"
                           className="cursor-pointer"
-                          onMouseEnter={() => setHoveredTrendEntry(entry)}
-                          onMouseLeave={() => setHoveredTrendEntry(null)}
-                          onClick={() => onSelectDateAndFocus(entry.date)}
+                          onMouseEnter={() => setHoveredTrendPoint(point)}
+                          onMouseLeave={() => setHoveredTrendPoint(null)}
+                          onClick={() => {
+                            if (point.focusDate) onSelectDateAndFocus(point.focusDate);
+                          }}
                         />
                         {showLabel && (
                           <text
                             x={cx}
                             y={trendH - 8}
                             textAnchor={
-                              idx === 0
-                                ? 'start'
-                                : idx === recentTrajectory.length - 1
-                                  ? 'end'
-                                  : 'middle'
+                              trendPoints.length === 1
+                                ? 'middle'
+                                : idx === 0
+                                  ? 'start'
+                                  : idx === trendPoints.length - 1
+                                    ? 'end'
+                                    : 'middle'
                             }
                             fontSize="10"
                             fill="var(--ink-3)"
                             fontFamily="var(--font-mono)"
                           >
-                            {formatShortDate(entry.date)}
+                            {point.label}
                           </text>
                         )}
                       </g>
@@ -360,15 +428,22 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
 
                 {/* Hover readout */}
                 <div className="min-h-[20px] mt-2 text-xs font-mono-tabular" style={{ color: 'var(--ink-2)' }}>
-                  {hoveredTrendEntry ? (
+                  {hoveredTrendPoint ? (
                     <span>
-                      {hoveredTrendEntry.date} · {hoveredTrendEntry.title || 'Logged'} · Mood{' '}
-                      {hoveredTrendEntry.mood}/5 · Energy {hoveredTrendEntry.energy}/5 · Sleep{' '}
-                      {hoveredTrendEntry.sleepHours}h
+                      {hoveredTrendPoint.label}
+                      {hoveredTrendPoint.sublabel ? ` · ${hoveredTrendPoint.sublabel}` : ''} · Mood{' '}
+                      {hoveredTrendPoint.mood.toFixed(1)}/5 · Energy{' '}
+                      {hoveredTrendPoint.energy.toFixed(1)}/5
+                      {hoveredTrendPoint.tasksTotal > 0
+                        ? ` · ${hoveredTrendPoint.tasksCompleted}/${hoveredTrendPoint.tasksTotal} tasks`
+                        : ''}
+                      {hoveredTrendPoint.logCount > 0 && groupedTrend.mode !== 'intraday'
+                        ? ` · ${hoveredTrendPoint.logCount} logs`
+                        : ''}
                     </span>
                   ) : (
                     <span style={{ color: 'var(--ink-3)' }}>
-                      Hover any point to inspect · Click to open day in editor
+                      Hover any point to inspect · Click to open page in editor
                     </span>
                   )}
                 </div>
@@ -532,7 +607,11 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-display text-lg">
-                  {scatterAxis === 'sleep' ? 'Sleep vs. mood' : 'Habits vs. mood'}
+                  {scatterAxis === 'sleep'
+                    ? 'Sleep vs. mood'
+                    : scatterAxis === 'tasks'
+                      ? 'Tasks completed vs. mood'
+                      : 'Habits vs. mood'}
                 </h3>
                 <p className="text-xs font-mono-tabular" style={{ color: 'var(--ink-3)' }}>
                   Live OLS trend across {scatterData.length} logged days
@@ -545,7 +624,7 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
                   aria-pressed={scatterAxis === 'sleep'}
                   onClick={() => setScatterAxis('sleep')}
                 >
-                  Sleep hours
+                  Sleep
                 </button>
                 <button
                   type="button"
@@ -553,7 +632,15 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
                   aria-pressed={scatterAxis === 'habits'}
                   onClick={() => setScatterAxis('habits')}
                 >
-                  Habits done
+                  Habits
+                </button>
+                <button
+                  type="button"
+                  className="folio-seg-btn !min-h-[30px] !px-2.5 text-xs"
+                  aria-pressed={scatterAxis === 'tasks'}
+                  onClick={() => setScatterAxis('tasks')}
+                >
+                  Tasks %
                 </button>
               </div>
             </div>
@@ -609,7 +696,12 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
                       y2={scH - scPadB}
                       stroke="var(--ink-3)"
                     />
-                    {(scatterAxis === 'sleep' ? [4, 6, 8, 10] : [0, 2, 4, Math.max(habits.length, 6)]).map(
+                    {(scatterAxis === 'sleep'
+                      ? [4, 6, 8, 10]
+                      : scatterAxis === 'tasks'
+                        ? [0, 25, 50, 75, 100]
+                        : [0, 2, 4, Math.max(habits.length, 6)]
+                    ).map(
                       (tick, idx) => (
                         <text
                           key={`${tick}-${idx}`}
@@ -620,7 +712,11 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
                           fill="var(--ink-3)"
                           fontFamily="var(--font-mono)"
                         >
-                          {scatterAxis === 'sleep' ? `${tick}h` : tick}
+                          {scatterAxis === 'sleep'
+                            ? `${tick}h`
+                            : scatterAxis === 'tasks'
+                              ? `${tick}%`
+                              : tick}
                         </text>
                       )
                     )}
@@ -728,7 +824,9 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
                   </span>
                   <span className="font-display text-xl tabular-nums" style={{ color: 'var(--ink)' }}>
                     {ols.slope >= 0 ? '+' : ''}
-                    {ols.slope.toFixed(2)} mood pts / {scatterAxis === 'sleep' ? 'hr' : 'habit'}
+                    {scatterAxis === 'tasks'
+                      ? `${(ols.slope * 10).toFixed(2)} mood pts / 10% tasks`
+                      : `${ols.slope.toFixed(2)} mood pts / ${scatterAxis === 'sleep' ? 'hr' : 'habit'}`}
                   </span>
                 </div>
                 <div>
@@ -750,6 +848,8 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
           todayIso={todayIso}
           onSelectDateAndFocus={onSelectDateAndFocus}
         />
+
+        {isHogwarts && <HogwartsSpreadFootnote variant="trends" />}
       </div>
     </section>
   );

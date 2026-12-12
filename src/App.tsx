@@ -3,13 +3,15 @@ import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebas
 import { auth, googleProvider } from './firebase';
 import {
   DEFAULT_HABITS,
+  type HogwartsHouse,
   type InkNibWeight,
   type JournalEntry,
+  type JournalTabId,
   type LeatherFinish,
   type ThemeId,
+  type WizardingLightMode,
 } from './types/journal';
 import {
-  computeKpis,
   countPersonalEntries,
   getTodayIso,
   sanitizeEntry,
@@ -22,19 +24,27 @@ import {
 } from './utils/entrySync';
 import { buildSampleEntries } from './utils/seedData';
 import {
+  applyHogwartsHouseToDocument,
   applyInkNibToDocument,
   applyLeatherFinishToDocument,
   applyPaperAgingToDocument,
   applyThemeToDocument,
+  applyWizardingLightModeToDocument,
   DEFAULT_THEME,
-  INK_NIBS,
-  LEATHER_FINISHES,
+  loadStoredHogwartsHouse,
   loadStoredInkNib,
   loadStoredLeatherFinish,
   loadStoredPaperAging,
   loadStoredTheme,
-  THEMES,
+  loadStoredWizardingLightMode,
 } from './utils/themes';
+import { computeHouseCupStandings, getHogwartsHouseDef } from './utils/hogwarts';
+import {
+  getHogwartsMarginNote,
+  getHouseWandProfile,
+  resolveSpellEffect,
+  type HogwartsSpellId,
+} from './utils/hogwartsSpells';
 import {
   clearAllLocalJournalData,
   deleteAllCloudEntries,
@@ -65,6 +75,9 @@ import { JournalLockScreen } from './components/JournalLockScreen';
 import { MyEntriesDrawer } from './components/MyEntriesDrawer';
 import { EntryReaderModal } from './components/EntryReaderModal';
 import { MemoryJarModal } from './components/MemoryJarModal';
+import { HouseCupModal } from './components/HouseCupModal';
+import { WandLightOverlay, type SpellCastEvent } from './components/WandLightOverlay';
+import { WandSpellCaster } from './components/WandSpellCaster';
 import {
   loadEpigraphCollapsed,
   loadIntroDismissed,
@@ -88,6 +101,12 @@ export default function App() {
   const [inkNib, setInkNib] = useState<InkNibWeight>(() => loadStoredInkNib());
   const [paperAging, setPaperAging] = useState<number>(() => loadStoredPaperAging());
   const [leatherFinish, setLeatherFinish] = useState<LeatherFinish>(() => loadStoredLeatherFinish());
+  const [hogwartsHouse, setHogwartsHouse] = useState<HogwartsHouse>(() =>
+    loadStoredHogwartsHouse()
+  );
+  const [wizardingLight, setWizardingLight] = useState<WizardingLightMode>(() =>
+    loadStoredWizardingLightMode()
+  );
   const [habits, setHabits] = useState<string[]>(() => loadLocalHabits());
   const [entries, setEntries] = useState<JournalEntry[]>(() => loadLocalEntries(todayIso));
 
@@ -102,6 +121,22 @@ export default function App() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [myEntriesOpen, setMyEntriesOpen] = useState(false);
   const [memoryJarOpen, setMemoryJarOpen] = useState(false);
+  const [houseCupOpen, setHouseCupOpen] = useState(false);
+  const [wandLightOn, setWandLightOn] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('folio_wand_light');
+      return saved === null ? true : saved === '1';
+    } catch {
+      return true;
+    }
+  });
+  const [levitating, setLevitating] = useState(false);
+  const [lastSpellCast, setLastSpellCast] = useState<SpellCastEvent | null>(null);
+  const [lastSpellAnnouncement, setLastSpellAnnouncement] = useState<string | null>(null);
+  const [spellsCastCount, setSpellsCastCount] = useState(0);
+  const [hogwartsNoteOffset, setHogwartsNoteOffset] = useState(0);
+  const levitateTimerRef = useRef<number | null>(null);
+  const spellSeqRef = useRef(0);
   const [quickReadingState, setQuickReadingState] = useState<{
     date: string;
     personalOnly: boolean;
@@ -116,6 +151,7 @@ export default function App() {
   );
   const [isLocked, setIsLocked] = useState<boolean>(() => loadLockCredential() !== null);
   const [activeSection, setActiveSection] = useState<'journal' | 'diary'>('journal');
+  const [activeJournalTab, setActiveJournalTab] = useState<JournalTabId>('today');
   const [pendingNewDiaryDate, setPendingNewDiaryDate] = useState<string | null>(null);
   const [pendingDiaryInvite, setPendingDiaryInvite] = useState<string | null>(() => {
     try {
@@ -169,6 +205,40 @@ export default function App() {
   useEffect(() => {
     applyLeatherFinishToDocument(leatherFinish, true);
   }, [leatherFinish]);
+
+  useEffect(() => {
+    applyHogwartsHouseToDocument(hogwartsHouse, true);
+  }, [hogwartsHouse]);
+
+  useEffect(() => {
+    applyWizardingLightModeToDocument(wizardingLight, true);
+  }, [wizardingLight]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('folio_wand_light', wandLightOn ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+  }, [wandLightOn]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'hogwarts-archive' && levitating) {
+      root.setAttribute('data-spell-leviosa', 'true');
+    } else {
+      root.removeAttribute('data-spell-leviosa');
+    }
+  }, [theme, levitating]);
+
+  useEffect(() => {
+    return () => {
+      if (levitateTimerRef.current !== null) {
+        window.clearTimeout(levitateTimerRef.current);
+      }
+      document.documentElement.removeAttribute('data-spell-leviosa');
+    };
+  }, []);
 
   // Keyboard shortcuts: Ctrl/Cmd+Shift+P toggles Discreet mode, Ctrl/Cmd+Shift+L locks immediately
   useEffect(() => {
@@ -417,6 +487,100 @@ export default function App() {
     setLeatherFinish(safe);
   }, []);
 
+  const handleSelectHogwartsHouse = useCallback((nextHouse: HogwartsHouse) => {
+    const safe = applyHogwartsHouseToDocument(nextHouse, true);
+    setHogwartsHouse(safe);
+  }, []);
+
+  const handleSelectWizardingLight = useCallback((nextMode: WizardingLightMode) => {
+    const safe = applyWizardingLightModeToDocument(nextMode, true);
+    setWizardingLight(safe);
+  }, []);
+
+  const handleToggleWizardingLight = useCallback(() => {
+    const nextMode: WizardingLightMode = wizardingLight === 'lumos' ? 'nox' : 'lumos';
+    const spellId: HogwartsSpellId = nextMode;
+    const outcome = resolveSpellEffect(
+      spellId,
+      {
+        wizardingLight,
+        wandLightOn,
+        discreetMode: privacy.discreetMode,
+      },
+      hogwartsHouse
+    );
+    setWizardingLight(applyWizardingLightModeToDocument(nextMode, true));
+    setWandLightOn(true);
+    spellSeqRef.current += 1;
+    setLastSpellCast({
+      seq: spellSeqRef.current,
+      spellId,
+      announcement: outcome.announcement,
+    });
+    setLastSpellAnnouncement(outcome.announcement);
+    setSpellsCastCount((prev) => prev + 1);
+  }, [wizardingLight, wandLightOn, privacy.discreetMode, hogwartsHouse]);
+
+  const handleToggleWandLight = useCallback(() => {
+    setWandLightOn((prev) => !prev);
+  }, []);
+
+  const handleCastSpell = useCallback(
+    (spellId: HogwartsSpellId, origin?: { x: number; y: number }) => {
+      const outcome = resolveSpellEffect(
+        spellId,
+        {
+          wizardingLight,
+          wandLightOn,
+          discreetMode: privacy.discreetMode,
+        },
+        hogwartsHouse
+      );
+
+      if (outcome.wizardingLight !== wizardingLight) {
+        setWizardingLight(applyWizardingLightModeToDocument(outcome.wizardingLight, true));
+      }
+      if (outcome.wandLightOn !== wandLightOn) {
+        setWandLightOn(outcome.wandLightOn);
+      }
+      if (outcome.discreetMode !== privacy.discreetMode) {
+        setPrivacy((prev) => savePrivacySettings({ ...prev, discreetMode: outcome.discreetMode }));
+      }
+      let unlockedNote = null;
+      if (outcome.cycleMarginNote) {
+        const nextOffset = hogwartsNoteOffset + 1;
+        setHogwartsNoteOffset(nextOffset);
+        unlockedNote = getHogwartsMarginNote(selectedDate, nextOffset);
+      }
+      if (outcome.levitateMs > 0) {
+        setLevitating(false);
+        if (levitateTimerRef.current !== null) {
+          window.clearTimeout(levitateTimerRef.current);
+        }
+        window.requestAnimationFrame(() => {
+          setLevitating(true);
+          levitateTimerRef.current = window.setTimeout(() => {
+            setLevitating(false);
+            levitateTimerRef.current = null;
+          }, outcome.levitateMs);
+        });
+      }
+
+      spellSeqRef.current += 1;
+      setLastSpellCast({
+        seq: spellSeqRef.current,
+        spellId,
+        originX: origin?.x,
+        originY: origin?.y,
+        announcement: outcome.announcement,
+        unlockedNote,
+      });
+      setLastSpellAnnouncement(outcome.announcement);
+      setSpellsCastCount((prev) => prev + 1);
+    },
+    [wizardingLight, wandLightOn, privacy.discreetMode, hogwartsHouse, hogwartsNoteOffset, selectedDate]
+  );
+
   const handleSaveEntry = useCallback(
     async (draft: JournalEntry): Promise<{ ok: boolean; error?: string }> => {
       setSaving(true);
@@ -580,10 +744,9 @@ export default function App() {
 
   const handleSelectDateAndFocus = useCallback((iso: string) => {
     setSelectedDate(iso);
-    const todayEl = document.getElementById('today');
-    if (todayEl) {
-      todayEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    setActiveSection('journal');
+    setActiveJournalTab('today');
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
 
   const handleSetIntroDismissed = useCallback((dismissed: boolean) => {
@@ -601,23 +764,15 @@ export default function App() {
       return;
     }
     setActiveSection('journal');
-    window.requestAnimationFrame(() => {
-      const targetEl = document.getElementById(sectionId);
-      if (targetEl) {
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    });
+    setActiveJournalTab(sectionId);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
 
   const handleSelectJournalSection = useCallback(
-    (sectionId: 'today' | 'calendar' | 'trends' | 'archive') => {
+    (sectionId: JournalTabId) => {
       setActiveSection('journal');
-      window.requestAnimationFrame(() => {
-        const targetEl = document.getElementById(sectionId);
-        if (targetEl) {
-          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      });
+      setActiveJournalTab(sectionId);
+      window.scrollTo({ top: 0, behavior: 'instant' });
     },
     []
   );
@@ -725,11 +880,6 @@ export default function App() {
     [entries, selectedDate]
   );
 
-  const kpis = useMemo(
-    () => computeKpis(entries, habits, todayIso),
-    [entries, habits, todayIso]
-  );
-
   const hasSampleEntries = useMemo(
     () => entries.some((e) => e.isSample),
     [entries]
@@ -766,19 +916,12 @@ export default function App() {
     return localCustom.filter((e) => !cloudDates.has(e.date)).length;
   }, [user, entries]);
 
-  const activeThemeDef = THEMES.find((t) => t.id === theme) ?? THEMES[0];
-  const activeNibDef = INK_NIBS.find((n) => n.id === inkNib) ?? INK_NIBS[1];
-  const activeFinishDef =
-    LEATHER_FINISHES.find((f) => f.id === leatherFinish) ?? LEATHER_FINISHES[0];
-  const activeThemeDisplayName =
-    theme === 'leather-journal'
-      ? `${activeThemeDef.name} · ${activeFinishDef.label} (${activeNibDef.label} nib)`
-      : activeThemeDef.name;
-  const syncModeLabel = !authReady || syncing
-    ? 'Syncing…'
-    : user
-      ? 'Private cloud sync'
-      : 'Saved on this device';
+  const houseCupSummary = useMemo(
+    () => computeHouseCupStandings(entries, habits, todayIso, hogwartsHouse),
+    [entries, habits, todayIso, hogwartsHouse]
+  );
+
+  const activeHouseDef = getHogwartsHouseDef(hogwartsHouse);
 
   // When passcode lock is engaged, do not mount journal entries in the DOM at all
   if (isLocked && lockCredential) {
@@ -792,8 +935,19 @@ export default function App() {
     );
   }
 
+  const activeWandProfile = getHouseWandProfile(hogwartsHouse);
+  const isHogwartsActive = theme === 'hogwarts-archive';
+
   return (
     <div className="min-h-screen flex flex-col">
+      <WandLightOverlay
+        isHogwarts={isHogwartsActive}
+        house={hogwartsHouse}
+        wandLightOn={wandLightOn}
+        wizardingLight={wizardingLight}
+        tipColor={activeWandProfile.tipGlowHex}
+        lastSpellCast={lastSpellCast}
+      />
       <a
         href="#today"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-3 focus:py-2"
@@ -806,6 +960,7 @@ export default function App() {
         user={user}
         authLoading={authLoading}
         activeSection={activeSection}
+        activeJournalTab={activeJournalTab}
         unreadDiarySharedCount={unreadDiarySharedCount}
         onSelectJournalSection={handleSelectJournalSection}
         onSelectDiary={() => {
@@ -852,65 +1007,130 @@ export default function App() {
             onUnreadSharedCountChange={setUnreadDiarySharedCount}
           />
         ) : (
-          <>
-            <TodaySpread
-              selectedDate={selectedDate}
-              todayIso={todayIso}
-              existingEntry={existingEntry}
-              habits={habits}
-              kpis={kpis}
-              themeName={activeThemeDisplayName}
-              syncModeLabel={syncModeLabel}
-              saving={saving}
-              introDismissed={introDismissed}
-              epigraphCollapsed={epigraphCollapsed}
-              discreetMode={privacy.discreetMode}
-              hasPasscodeLock={Boolean(lockCredential)}
-              personalEntryCount={personalEntryCount}
-              onSelectDate={setSelectedDate}
-              onSaveEntry={handleSaveEntry}
-              onDeleteEntry={handleDeleteEntry}
-              onAddHabit={handleAddHabit}
-              onOpenControlPanel={() => setControlPanelOpen(true)}
-              onOpenGuide={() => setGuideOpen(true)}
-              onOpenPrivacy={() => setPrivacyOpen(true)}
-              onOpenMyEntries={() => setMyEntriesOpen(true)}
-              onOpenMemoryJar={() => setMemoryJarOpen(true)}
-              onToggleDiscreet={() => handleUpdatePrivacy({ discreetMode: !privacy.discreetMode })}
-              onLockNow={handleLockNow}
-              onDismissIntro={() => handleSetIntroDismissed(true)}
-              onToggleEpigraph={() => handleSetEpigraphCollapsed(!epigraphCollapsed)}
-              onWriteInDiary={handleOpenDiaryForDate}
-            />
+          <div className="max-md:[&_.folio-spread--first]:!pt-5">
+            {/* Mobile-only non-sticky Journal tab strip */}
+            <nav
+              aria-label="Journal views"
+              className="md:hidden mt-11 border-b"
+              style={{ background: 'var(--paper-raised)', borderColor: 'var(--rule)' }}
+            >
+              <div className="folio-container flex items-center justify-between gap-2 py-2.5">
+                {(
+                  [
+                    { id: 'today', label: 'Today' },
+                    { id: 'calendar', label: 'Calendar' },
+                    { id: 'trends', label: 'Trends' },
+                    { id: 'archive', label: 'Archive' },
+                  ] as const
+                ).map((tab) => {
+                  const isActive = activeJournalTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => handleSelectJournalSection(tab.id)}
+                      className="flex-1 py-1.5 text-xs text-center bg-transparent border-0 cursor-pointer whitespace-nowrap"
+                      style={{
+                        color: isActive ? 'var(--violet-ink)' : 'var(--ink-2)',
+                        fontWeight: isActive ? 600 : 400,
+                        borderBottom: isActive ? '2px solid var(--violet)' : '2px solid transparent',
+                      }}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
 
-            <CalendarSpread
-              entries={entries}
-              habits={habits}
-              todayIso={todayIso}
-              selectedDate={selectedDate}
-              onSelectDateAndFocus={handleSelectDateAndFocus}
-            />
+            {activeJournalTab === 'today' && (
+              <TodaySpread
+                selectedDate={selectedDate}
+                todayIso={todayIso}
+                existingEntry={existingEntry}
+                entries={entries}
+                habits={habits}
+                isSignedIn={Boolean(user)}
+                saving={saving}
+                discreetMode={privacy.discreetMode}
+                hasPasscodeLock={Boolean(lockCredential)}
+                personalEntryCount={personalEntryCount}
+                isHogwarts={isHogwartsActive}
+                hogwartsHouseName={activeHouseDef.name}
+                houseCupPoints={houseCupSummary.breakdown.totalPoints}
+                wizardingLight={wizardingLight}
+                hogwartsNoteOffset={hogwartsNoteOffset}
+                onCycleHogwartsNote={() => setHogwartsNoteOffset((prev) => prev + 1)}
+                onSelectDate={setSelectedDate}
+                onSaveEntry={handleSaveEntry}
+                onDeleteEntry={handleDeleteEntry}
+                onAddHabit={handleAddHabit}
+                onOpenControlPanel={() => setControlPanelOpen(true)}
+                onOpenGuide={() => setGuideOpen(true)}
+                onOpenPrivacy={() => setPrivacyOpen(true)}
+                onOpenMyEntries={() => setMyEntriesOpen(true)}
+                onOpenMemoryJar={() => setMemoryJarOpen(true)}
+                onOpenHouseCup={() => setHouseCupOpen(true)}
+                onToggleWizardingLight={handleToggleWizardingLight}
+                onToggleDiscreet={() => handleUpdatePrivacy({ discreetMode: !privacy.discreetMode })}
+                onLockNow={handleLockNow}
+                onWriteInDiary={handleOpenDiaryForDate}
+              />
+            )}
 
-            <TrendsSpread
-              entries={entries}
-              habits={habits}
-              todayIso={todayIso}
-              onSelectDateAndFocus={handleSelectDateAndFocus}
-            />
+            {activeJournalTab === 'calendar' && (
+              <CalendarSpread
+                entries={entries}
+                habits={habits}
+                todayIso={todayIso}
+                selectedDate={selectedDate}
+                isHogwarts={isHogwartsActive}
+                onSelectDateAndFocus={handleSelectDateAndFocus}
+              />
+            )}
 
-            <ArchiveSpread
-              entries={entries}
-              habits={habits}
-              hasSampleEntries={hasSampleEntries}
-              discreetMode={privacy.discreetMode}
-              onSelectDateAndFocus={handleSelectDateAndFocus}
-              onDeleteEntry={handleDeleteEntry}
-              onClearSampleEntries={handleClearSampleEntries}
-              onLoadSampleEntries={handleLoadSampleEntries}
-            />
-          </>
+            {activeJournalTab === 'trends' && (
+              <TrendsSpread
+                entries={entries}
+                habits={habits}
+                todayIso={todayIso}
+                selectedDate={selectedDate}
+                isHogwarts={isHogwartsActive}
+                onSelectDateAndFocus={handleSelectDateAndFocus}
+              />
+            )}
+
+            {activeJournalTab === 'archive' && (
+              <ArchiveSpread
+                entries={entries}
+                habits={habits}
+                hasSampleEntries={hasSampleEntries}
+                discreetMode={privacy.discreetMode}
+                isHogwarts={isHogwartsActive}
+                onSelectDateAndFocus={handleSelectDateAndFocus}
+                onDeleteEntry={handleDeleteEntry}
+                onClearSampleEntries={handleClearSampleEntries}
+                onLoadSampleEntries={handleLoadSampleEntries}
+              />
+            )}
+          </div>
         )}
       </main>
+
+      {isHogwartsActive && (
+        <WandSpellCaster
+          house={hogwartsHouse}
+          wizardingLight={wizardingLight}
+          wandLightOn={wandLightOn}
+          discreetMode={privacy.discreetMode}
+          levitating={levitating}
+          lastAnnouncement={lastSpellAnnouncement}
+          spellsCastCount={spellsCastCount}
+          onCastSpell={handleCastSpell}
+          onToggleWandLight={handleToggleWandLight}
+        />
+      )}
 
       <footer
         className="py-10 border-t text-xs"
@@ -922,7 +1142,11 @@ export default function App() {
               Folio Journal
             </span>
             <span aria-hidden="true">·</span>
-            <span>Daily journal, live charts &amp; encrypted diary</span>
+            <span>
+              {isHogwartsActive
+                ? `Hogwarts Archive · ${activeHouseDef.name} Edition · Platform 9¾`
+                : 'Daily journal, live charts & encrypted diary'}
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-5">
@@ -967,6 +1191,8 @@ export default function App() {
         inkNib={inkNib}
         paperAging={paperAging}
         leatherFinish={leatherFinish}
+        hogwartsHouse={hogwartsHouse}
+        wizardingLight={wizardingLight}
         habits={habits}
         user={user}
         authLoading={authLoading}
@@ -976,6 +1202,8 @@ export default function App() {
         onSelectInkNib={handleSelectInkNib}
         onChangePaperAging={handleChangePaperAging}
         onSelectLeatherFinish={handleSelectLeatherFinish}
+        onSelectHogwartsHouse={handleSelectHogwartsHouse}
+        onSelectWizardingLight={handleSelectWizardingLight}
         onAddHabit={handleAddHabit}
         onRemoveHabit={handleRemoveHabit}
         onResetHabits={handleResetHabits}
@@ -983,6 +1211,17 @@ export default function App() {
         onSignOut={() => void handleSignOut()}
         onImportLocalToCloud={handleImportLocalToCloud}
         onOpenPrivacy={() => setPrivacyOpen(true)}
+      />
+
+      <HouseCupModal
+        open={houseCupOpen}
+        entries={entries}
+        habits={habits}
+        todayIso={todayIso}
+        selectedHouse={hogwartsHouse}
+        onSelectHouse={handleSelectHogwartsHouse}
+        onOpenSorting={() => setControlPanelOpen(true)}
+        onClose={() => setHouseCupOpen(false)}
       />
 
       <SiteGuideModal
