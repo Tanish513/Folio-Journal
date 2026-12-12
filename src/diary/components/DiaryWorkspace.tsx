@@ -132,6 +132,7 @@ export const DiaryWorkspace: React.FC<DiaryWorkspaceProps> = ({
     getDiaryAutoLockMinutes()
   );
   const [exportStatus, setExportStatus] = useState<string | null>(null);
+  const [diaryError, setDiaryError] = useState<string | null>(null);
   const [inviteDraftCode, setInviteDraftCode] = useState<string>('');
   const [dismissedNotifyBanner, setDismissedNotifyBanner] = useState(false);
 
@@ -392,33 +393,39 @@ export const DiaryWorkspace: React.FC<DiaryWorkspaceProps> = ({
         updatedAtMs: nowMs,
       };
 
-      await saveEncryptedDiaryEntry(activeUid, record, isCloud, false);
-      setEncryptedRecords((prev) => [record, ...prev]);
+      setDiaryError(null);
+      try {
+        await saveEncryptedDiaryEntry(activeUid, record, isCloud, false);
+        setEncryptedRecords((prev) => [record, ...prev]);
 
-      const decrypted: DecryptedDiaryEntry = {
-        id,
-        ownerUid: activeUid,
-        ownerName: activeName,
-        isOwn: true,
-        date: dateStr,
-        title: '',
-        createdTimeIso: payload.createdTimeIso,
-        blocks: payload.blocks,
-        visibility: 'private',
-        shareScope: 'none',
-        sharedBlockIds: [],
-        recipientUids: [],
-        recipientNames: [],
-        hasPhotos: false,
-        hasVoice: false,
-        hasSketches: false,
-        createdAtMs: nowMs,
-        updatedAtMs: nowMs,
-        reactions: [],
-        replies: [],
-      };
-      setEntries((prev) => [decrypted, ...prev]);
-      setActiveEntryId(id);
+        const decrypted: DecryptedDiaryEntry = {
+          id,
+          ownerUid: activeUid,
+          ownerName: activeName,
+          isOwn: true,
+          date: dateStr,
+          title: '',
+          createdTimeIso: payload.createdTimeIso,
+          blocks: payload.blocks,
+          visibility: 'private',
+          shareScope: 'none',
+          sharedBlockIds: [],
+          recipientUids: [],
+          recipientNames: [],
+          hasPhotos: false,
+          hasVoice: false,
+          hasSketches: false,
+          createdAtMs: nowMs,
+          updatedAtMs: nowMs,
+          reactions: [],
+          replies: [],
+        };
+        setEntries((prev) => [decrypted, ...prev]);
+        setActiveEntryId(id);
+      } catch (err) {
+        console.error(err);
+        setDiaryError('Could not create a new diary entry right now. Please try again.');
+      }
     },
     [session, activeUid, activeName, isCloud]
   );
@@ -907,6 +914,28 @@ export const DiaryWorkspace: React.FC<DiaryWorkspaceProps> = ({
           </button>
         </div>
       </div>
+
+      {diaryError && (
+        <div
+          role="alert"
+          className="mt-4 border px-4 py-2.5 text-[13px] flex items-center justify-between gap-3"
+          style={{
+            borderColor: 'var(--vermilion)',
+            background: 'var(--paper-raised)',
+            color: 'var(--vermilion-ink)',
+          }}
+        >
+          <span>{diaryError}</span>
+          <button
+            type="button"
+            onClick={() => setDiaryError(null)}
+            className="bg-transparent border-0 p-0 text-xs underline cursor-pointer"
+            style={{ color: 'var(--ink)' }}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {exportStatus && (
         <div

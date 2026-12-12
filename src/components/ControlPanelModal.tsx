@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { Feather, Layers, LogIn, LogOut, Plus, RotateCcw, Shield, Trash2, X } from 'lucide-react';
+import { BookMarked, Feather, Layers, LogIn, LogOut, Plus, RotateCcw, Shield, Trash2, X } from 'lucide-react';
 import {
   BLUEPRINT_LIMITS,
   DEFAULT_HABITS,
   type InkNibWeight,
+  type LeatherFinish,
   type ThemeId,
 } from '../types/journal';
 import {
@@ -12,6 +13,7 @@ import {
   DEFAULT_THEME,
   getPaperAgingLabel,
   INK_NIBS,
+  LEATHER_FINISHES,
   THEMES,
 } from '../utils/themes';
 
@@ -20,6 +22,7 @@ interface ControlPanelModalProps {
   theme: ThemeId;
   inkNib: InkNibWeight;
   paperAging: number;
+  leatherFinish: LeatherFinish;
   habits: string[];
   user: User | null;
   authLoading: boolean;
@@ -28,6 +31,7 @@ interface ControlPanelModalProps {
   onSelectTheme: (theme: ThemeId) => void;
   onSelectInkNib: (nib: InkNibWeight) => void;
   onChangePaperAging: (intensity: number) => void;
+  onSelectLeatherFinish: (finish: LeatherFinish) => void;
   onAddHabit: (habit: string) => Promise<void>;
   onRemoveHabit: (habit: string) => Promise<void>;
   onResetHabits: () => Promise<void>;
@@ -42,6 +46,7 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
   theme,
   inkNib,
   paperAging,
+  leatherFinish,
   habits,
   user,
   authLoading,
@@ -50,6 +55,7 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
   onSelectTheme,
   onSelectInkNib,
   onChangePaperAging,
+  onSelectLeatherFinish,
   onAddHabit,
   onRemoveHabit,
   onResetHabits,
@@ -149,7 +155,7 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
               )}
             </div>
             <p className="text-xs mb-3" style={{ color: 'var(--ink-3)' }}>
-              Recolours every spread, chart, and control across 8 WCAG AA palettes—including the tactile Leather-Bound Journal.
+              Recolours every spread, chart, and control across 9 WCAG AA palettes—including Kyoto Mist and the Leather-Bound Journal.
             </p>
 
             <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="Journal colour theme">
@@ -163,7 +169,7 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
                       role="radio"
                       aria-checked={selected}
                       onClick={() => onSelectTheme(t.id)}
-                      className="flex items-center justify-between gap-3 px-3.5 py-2.5 border text-left cursor-pointer transition-colors"
+                      className="folio-hover-lift flex items-center justify-between gap-3 px-3.5 py-2.5 border text-left cursor-pointer"
                       style={{
                         borderColor: selected ? 'var(--ink)' : 'var(--rule)',
                         background: selected ? 'var(--paper-raised)' : 'transparent',
@@ -192,15 +198,68 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
                       </div>
                     </button>
 
-                    {/* Fountain Ink Nib Selector (embedded inside Leather-Bound Journal settings) */}
+                    {/* Leather-Bound Craft Controls (Leather Finish, Fountain Nib, Paper Aging) */}
                     {t.id === 'leather-journal' && selected && (
                       <div
-                        className="border border-t-0 px-3.5 py-3 flex flex-col gap-2.5"
+                        className="border border-t-0 px-3.5 py-3 flex flex-col gap-3"
                         style={{
                           borderColor: 'var(--ink)',
                           background: 'var(--paper-subtle)',
                         }}
                       >
+                        {/* Leather Binding Finish Swatches */}
+                        <div className="flex flex-col gap-2 pb-2.5 border-b" style={{ borderColor: 'var(--rule)' }}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className="inline-flex items-center gap-1.5 text-xs font-medium"
+                              style={{ color: 'var(--ink)' }}
+                            >
+                              <BookMarked className="w-3.5 h-3.5" style={{ color: 'var(--violet-ink)' }} aria-hidden="true" />
+                              <span>Leather binding</span>
+                            </span>
+                            <span className="text-[11px]" style={{ color: 'var(--ink-2)' }}>
+                              {(LEATHER_FINISHES.find((f) => f.id === leatherFinish) ?? LEATHER_FINISHES[0]).label}
+                            </span>
+                          </div>
+
+                          <div
+                            className="grid grid-cols-3 gap-1.5"
+                            role="group"
+                            aria-label="Leather binding finish"
+                          >
+                            {LEATHER_FINISHES.map((fin) => {
+                              const active = fin.id === leatherFinish;
+                              return (
+                                <button
+                                  key={fin.id}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => onSelectLeatherFinish(fin.id)}
+                                  className="folio-hover-lift px-2 py-2 border text-left cursor-pointer flex flex-col gap-1.5"
+                                  style={{
+                                    borderColor: active ? 'var(--ink)' : 'var(--rule)',
+                                    background: active ? 'var(--paper-raised)' : 'transparent',
+                                    color: 'var(--ink)',
+                                  }}
+                                >
+                                  <span
+                                    aria-hidden="true"
+                                    className="block w-full h-3.5 border"
+                                    style={{
+                                      background: fin.coverHex,
+                                      borderColor: fin.stitchHex,
+                                      boxShadow: `inset 0 0 0 1px ${fin.stitchHex}`,
+                                    }}
+                                  />
+                                  <span className="text-[11px] font-medium leading-tight block truncate">
+                                    {fin.label}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
                         <div className="flex items-center justify-between gap-2">
                           <span
                             className="inline-flex items-center gap-1.5 text-xs font-medium"

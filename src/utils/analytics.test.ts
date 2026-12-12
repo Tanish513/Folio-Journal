@@ -19,13 +19,17 @@ import {
   clampPaperAging,
   computePaperAgingTokens,
   DEFAULT_INK_NIB,
+  DEFAULT_LEATHER_FINISH,
   DEFAULT_PAPER_AGING,
   getPaperAgingLabel,
   INK_NIBS,
   isInkNibWeight,
+  isLeatherFinish,
   isThemeId,
+  LEATHER_FINISHES,
   THEMES,
 } from './themes';
+import { computePersonalInsights, pickRandomMemory } from './insights';
 import type { JournalEntry } from '../types/journal';
 
 function makeEntry(overrides: Partial<JournalEntry> = {}): JournalEntry {
@@ -330,6 +334,78 @@ test('Paper aging intensity clamps safely, maps labels, and scales grain and vig
   assert.ok(fresh.warmthTintAlpha < archival.warmthTintAlpha && archival.warmthTintAlpha < heirloom.warmthTintAlpha);
   assert.ok(fresh.edgeWarmthAlpha < archival.edgeWarmthAlpha && archival.edgeWarmthAlpha < heirloom.edgeWarmthAlpha);
 });
+
+test('Leather binding finishes expose cognac, racing-green, and espresso with valid guards', () => {
+  assert.equal(DEFAULT_LEATHER_FINISH, 'cognac');
+  assert.deepEqual(
+    LEATHER_FINISHES.map((f) => f.id),
+    ['cognac', 'racing-green', 'espresso']
+  );
+  assert.equal(isLeatherFinish('cognac'), true);
+  assert.equal(isLeatherFinish('racing-green'), true);
+  assert.equal(isLeatherFinish('espresso'), true);
+  assert.equal(isLeatherFinish('neon-pink'), false);
+});
+
+test('Kyoto Mist theme is registered cleanly in THEMES and accepted by isThemeId', () => {
+  const kyoto = THEMES.find((t) => t.id === 'kyoto-mist');
+  assert.ok(kyoto, 'Kyoto Mist should exist in THEMES');
+  assert.equal(kyoto?.name, 'Kyoto Mist');
+  assert.equal(kyoto?.isDark, false);
+  assert.equal(isThemeId('kyoto-mist'), true);
+});
+
+test('pickRandomMemory prioritizes personal entries and avoids repeating excludeDate', () => {
+  const sampleEntry = makeEntry({
+    date: '2026-12-01',
+    title: 'Sample',
+    body: 'Sample body',
+    isSample: true,
+  });
+  const personalA = makeEntry({
+    date: '2026-12-05',
+    title: 'Morning hike',
+    body: 'Fresh cedar air',
+    isSample: false,
+  });
+  const personalB = makeEntry({
+    date: '2026-12-06',
+    title: 'Evening tea',
+    body: 'Calm dusk reading',
+    isSample: false,
+  });
+
+  const firstPick = pickRandomMemory([sampleEntry, personalA, personalB], undefined, () => 0);
+  assert.equal(firstPick?.date, '2026-12-05');
+
+  const secondPick = pickRandomMemory([sampleEntry, personalA, personalB], '2026-12-05', () => 0);
+  assert.equal(secondPick?.date, '2026-12-06');
+});
+
+test('computePersonalInsights calculates best weekday, habit mood lift, and sleep sweet spot', () => {
+  const dataset: JournalEntry[] = [
+    // Sunday (2026-12-06) mood 5, Reading done, 8.0h sleep
+    makeEntry({ date: '2026-12-06', mood: 5, sleepHours: 8.0, completedHabits: ['Reading'], isMilestone: true }),
+    // Sunday (2026-11-29) mood 5, Reading done, 8.5h sleep
+    makeEntry({ date: '2026-11-29', mood: 5, sleepHours: 8.5, completedHabits: ['Reading'] }),
+    // Monday (2026-12-07) mood 2, no Reading, 6.0h sleep
+    makeEntry({ date: '2026-12-07', mood: 2, sleepHours: 6.0, completedHabits: [] }),
+    // Tuesday (2026-12-08) mood 3, no Reading, 6.5h sleep
+    makeEntry({ date: '2026-12-08', mood: 3, sleepHours: 6.5, completedHabits: [] }),
+  ];
+
+  const insights = computePersonalInsights(dataset, ['Reading', 'Movement']);
+  assert.equal(insights.usingSamples, false);
+  assert.equal(insights.bestWeekday?.label, 'Sunday');
+  assert.equal(insights.bestWeekday?.avgMood, 5);
+  assert.equal(insights.topMoodHabit?.habit, 'Reading');
+  assert.equal(insights.topMoodHabit?.lift, 2.5);
+  assert.equal(insights.sleepComparison?.restedAvgMood, 5);
+  assert.equal(insights.sleepComparison?.shortAvgMood, 2.5);
+  assert.equal(insights.sleepComparison?.lift, 2.5);
+  assert.equal(insights.milestoneCount, 1);
+});
+
 
 
 

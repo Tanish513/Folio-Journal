@@ -12,7 +12,9 @@ import {
   RefreshCw,
   Shield,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
+  Wind,
   X,
 } from 'lucide-react';
 import {
@@ -30,6 +32,7 @@ import {
   validateEntry,
 } from '../utils/analytics';
 import { DailyQuoteBanner } from './DailyQuoteBanner';
+import { ZenFocusModal } from './ZenFocusModal';
 
 interface TodaySpreadProps {
   selectedDate: string;
@@ -46,13 +49,14 @@ interface TodaySpreadProps {
   hasPasscodeLock: boolean;
   personalEntryCount: number;
   onSelectDate: (iso: string) => void;
-  onSaveEntry: (entry: JournalEntry) => Promise<void>;
+  onSaveEntry: (entry: JournalEntry) => Promise<{ ok: boolean; error?: string }>;
   onDeleteEntry: (date: string) => Promise<void>;
   onAddHabit: (habitName: string) => Promise<void>;
   onOpenControlPanel: () => void;
   onOpenGuide: () => void;
   onOpenPrivacy: () => void;
   onOpenMyEntries: () => void;
+  onOpenMemoryJar: () => void;
   onToggleDiscreet: () => void;
   onLockNow: () => void;
   onDismissIntro: () => void;
@@ -105,6 +109,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
   onOpenGuide,
   onOpenPrivacy,
   onOpenMyEntries,
+  onOpenMemoryJar,
   onToggleDiscreet,
   onLockNow,
   onDismissIntro,
@@ -121,6 +126,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [zenOpen, setZenOpen] = useState(false);
 
   useEffect(() => {
     setDraft(createDraft(selectedDate, existingEntry));
@@ -201,23 +207,57 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
     setShowQuickHabit(false);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveFromZen = async (): Promise<boolean> => {
     const check = validateEntry(draft);
     if (!check.valid) {
       setErrors(check.errors);
-      return;
+      return false;
     }
     setErrors([]);
-    await onSaveEntry(draft);
+    const result = await onSaveEntry(draft);
+    if (!result.ok) {
+      setStatusMessage(null);
+      setErrors([result.error || 'Could not save entry. Please try again.']);
+      return false;
+    }
     setDirty(false);
     setStatusMessage(existingEntry ? 'Entry updated' : 'Entry saved');
+    return true;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await handleSaveFromZen();
   };
 
   const handleConfirmDelete = async () => {
     await onDeleteEntry(selectedDate);
     setConfirmDelete(false);
     setStatusMessage('Entry deleted');
+  };
+
+  const handleTogglePin = async () => {
+    const nextPinned = !draft.isMilestone;
+    const nextDraft: JournalEntry = { ...draft, isMilestone: nextPinned };
+    setDraft(nextDraft);
+    setErrors([]);
+
+    if (existingEntry && !dirty) {
+      const check = validateEntry(nextDraft);
+      if (check.valid) {
+        const result = await onSaveEntry(nextDraft);
+        if (result.ok) {
+          setDirty(false);
+          setStatusMessage(nextPinned ? 'Reflection pinned' : 'Pin removed');
+          return;
+        }
+        setErrors([result.error || 'Could not update pinned state. Please try again.']);
+        return;
+      }
+    }
+
+    setDirty(true);
+    setStatusMessage(nextPinned ? 'Pinned — save page to keep' : null);
   };
 
   const isToday = selectedDate === todayIso;
@@ -276,6 +316,23 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                 <span>Lock</span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setZenOpen(true)}
+              className="folio-btn-outline !min-h-[32px] text-xs whitespace-nowrap"
+              style={{ borderColor: 'var(--violet-ink)', color: 'var(--violet-ink)' }}
+            >
+              <Wind className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Zen studio</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenMemoryJar}
+              className="folio-btn-outline !min-h-[32px] text-xs whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Memory jar</span>
+            </button>
             <button
               type="button"
               onClick={onOpenMyEntries}
@@ -524,9 +581,9 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                 />
               </div>
 
-              {/* Freeform Reflection */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
+              {/* Freeform Reflection with interactive Ribbon Bookmark pin toggle */}
+              <div className="relative">
+                <div className="flex items-center justify-between gap-2 mb-1.5">
                   <label
                     htmlFor="entry-body"
                     className="text-xs font-medium"
@@ -534,9 +591,37 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                   >
                     Daily reflection
                   </label>
-                  <span className="font-mono-tabular text-xs" style={{ color: 'var(--ink-3)' }}>
-                    {wordCount} {wordCount === 1 ? 'word' : 'words'}
-                  </span>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono-tabular text-xs" style={{ color: 'var(--ink-3)' }}>
+                      {wordCount} {wordCount === 1 ? 'word' : 'words'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleTogglePin()}
+                      disabled={saving}
+                      aria-pressed={draft.isMilestone}
+                      aria-label={
+                        draft.isMilestone
+                          ? 'Unpin this daily reflection'
+                          : 'Pin this daily reflection as an important milestone'
+                      }
+                      title={
+                        draft.isMilestone
+                          ? 'Pinned reflection — click to unpin'
+                          : 'Pin this important reflection'
+                      }
+                      className="folio-ribbon-toggle"
+                    >
+                      <Bookmark
+                        className="w-3 h-3 shrink-0"
+                        fill={draft.isMilestone ? 'currentColor' : 'none'}
+                        strokeWidth={2.2}
+                        aria-hidden="true"
+                      />
+                      <span>{draft.isMilestone ? 'Pinned' : 'Pin'}</span>
+                      <span className="folio-ribbon-toggle__tail" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
                 <textarea
                   id="entry-body"
@@ -546,7 +631,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                   onChange={(e) => updateDraft('body', e.target.value)}
                   placeholder="Write freely about how the day unfolded—thoughts, moments, lessons, or loose notes…"
                   data-discreet={discreetMode ? 'true' : 'false'}
-                  className={`folio-textarea px-3.5 py-3 resize-y min-h-[176px] ${discreetMode ? 'folio-discreet-veil' : ''}`}
+                  className={`folio-textarea px-3.5 py-3 pr-11 resize-y min-h-[176px] ${discreetMode ? 'folio-discreet-veil' : ''}`}
                 />
               </div>
 
@@ -812,7 +897,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                         role="checkbox"
                         aria-checked={checked}
                         onClick={() => toggleHabit(habit)}
-                        className="flex items-center justify-between gap-2 px-3.5 py-3 text-left text-sm border-r border-b cursor-pointer transition-colors"
+                        className="folio-hover-lift flex items-center justify-between gap-2 px-3.5 py-3 text-left text-sm border-r border-b cursor-pointer"
                         style={{
                           borderColor: 'var(--rule)',
                           background: checked ? 'var(--paper-raised)' : 'transparent',
@@ -878,10 +963,20 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                     <span
                       role="status"
                       aria-live="polite"
-                      className="text-xs font-medium"
+                      className="inline-flex items-center gap-2 text-xs font-medium"
                       style={{ color: 'var(--violet-ink)' }}
                     >
-                      {statusMessage}
+                      <span>{statusMessage}</span>
+                      {statusMessage !== 'Entry deleted' && (
+                        <button
+                          type="button"
+                          onClick={onOpenMyEntries}
+                          className="underline underline-offset-4 bg-transparent border-0 p-0 text-xs font-medium cursor-pointer"
+                          style={{ color: 'var(--ink)' }}
+                        >
+                          View in My entries
+                        </button>
+                      )}
                     </span>
                   )}
 
@@ -1014,6 +1109,15 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
           </div>
         </div>
       </div>
+
+      <ZenFocusModal
+        open={zenOpen}
+        draft={draft}
+        saving={saving}
+        onChangeField={updateDraft}
+        onSave={handleSaveFromZen}
+        onClose={() => setZenOpen(false)}
+      />
     </section>
   );
 };

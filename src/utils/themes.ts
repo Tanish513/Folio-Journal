@@ -1,6 +1,8 @@
 import type {
   InkNibDefinition,
   InkNibWeight,
+  LeatherFinish,
+  LeatherFinishDefinition,
   ThemeDefinition,
   ThemeId,
 } from '../types/journal';
@@ -10,6 +12,36 @@ export const DEFAULT_THEME: ThemeId = 'night-edition';
 
 export const INK_NIB_STORAGE_KEY = 'folio.journal.inkNib.v1';
 export const DEFAULT_INK_NIB: InkNibWeight = 'medium';
+
+export const LEATHER_FINISH_STORAGE_KEY = 'folio.journal.leatherFinish.v1';
+export const DEFAULT_LEATHER_FINISH: LeatherFinish = 'cognac';
+
+export const LEATHER_FINISHES: LeatherFinishDefinition[] = [
+  {
+    id: 'cognac',
+    label: 'Saddle Cognac',
+    coverHex: '#4D2414',
+    stitchHex: '#D8A858',
+    inkHex: '#5E2A16',
+    tagline: 'Hand-burnished chestnut leather, warm sepia ink & oxblood silk',
+  },
+  {
+    id: 'racing-green',
+    label: 'Racing Green',
+    coverHex: '#183628',
+    stitchHex: '#D6AA5B',
+    inkHex: '#1B4935',
+    tagline: 'Heritage botanical bridle leather, pine ink & oxblood ribbon',
+  },
+  {
+    id: 'espresso',
+    label: 'Dark Espresso',
+    coverHex: '#2C1C14',
+    stitchHex: '#CFA362',
+    inkHex: '#3D2418',
+    tagline: 'Roast calfskin binding, umber ink & burnished bronze accents',
+  },
+];
 
 export const INK_NIBS: InkNibDefinition[] = [
   {
@@ -50,9 +82,17 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: 'leather-journal',
     name: 'Leather-Bound Journal',
-    tagline: 'Espresso leather binding, warm ivory cotton paper, ruled lines, fountain ink & silk ribbon',
-    bandHex: '#2B1D14',
-    paperHex: '#F6EFE2',
+    tagline: 'Stitched leather desk folio, cotton ivory paper, warm sepia ink & oxblood silk ribbon',
+    bandHex: '#4D2414',
+    paperHex: '#FAF6EE',
+    isDark: false,
+  },
+  {
+    id: 'kyoto-mist',
+    name: 'Kyoto Mist',
+    tagline: 'Airy celadon porcelain, morning mist canvas, deep jade ink & warm persimmon spark',
+    bandHex: '#184A47',
+    paperHex: '#F3F7F5',
     isDark: false,
   },
   {
@@ -232,4 +272,36 @@ export function applyPaperAgingToDocument(intensity: number, persist = true): nu
     }
   }
   return tokens.intensity;
+}
+
+export function isLeatherFinish(value: unknown): value is LeatherFinish {
+  return value === 'cognac' || value === 'racing-green' || value === 'espresso';
+}
+
+export function loadStoredLeatherFinish(): LeatherFinish {
+  try {
+    const saved = localStorage.getItem(LEATHER_FINISH_STORAGE_KEY);
+    if (isLeatherFinish(saved)) return saved;
+  } catch {
+    // Ignore storage access errors in restricted environments
+  }
+  return DEFAULT_LEATHER_FINISH;
+}
+
+export function applyLeatherFinishToDocument(
+  finish: LeatherFinish,
+  persist = true
+): LeatherFinish {
+  const safeFinish: LeatherFinish = isLeatherFinish(finish)
+    ? finish
+    : DEFAULT_LEATHER_FINISH;
+  document.documentElement.setAttribute('data-leather-finish', safeFinish);
+  if (persist) {
+    try {
+      localStorage.setItem(LEATHER_FINISH_STORAGE_KEY, safeFinish);
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+  return safeFinish;
 }

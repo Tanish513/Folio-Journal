@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { THEMES } from './src/utils/themes';
 
 const rules = readFileSync('firestore.rules', 'utf8');
 const blueprint = JSON.parse(readFileSync('firebase-blueprint.json', 'utf8'));
@@ -14,6 +15,7 @@ test('Dirty Dozen #1-#4: blocks unauthenticated reads, cross-user access, and un
   assert.match(rules, /function isVerified\(\)\s*\{\s*return isSignedIn\(\) && request\.auth\.token\.email_verified == true;/);
   assert.match(rules, /function isOwner\(userId\)\s*\{\s*return isSignedIn\(\) && request\.auth\.uid == userId;/);
   assert.match(rules, /allow list: if false;/);
+  assert.match(rules, /match \/entries\/\{entryId\}[\s\S]*allow get: if isOwner\(userId\)[\s\S]*resource == null \|\| existing\(\)\.uid == request\.auth\.uid/);
   assert.match(rules, /allow list: if isOwner\(userId\)[\s\S]*resource\.data\.uid == request\.auth\.uid;/);
 });
 
@@ -39,7 +41,7 @@ test('Diary E2EE rules enforce 600k PBKDF2 floor, private isolation, zero-scrapi
   assert.match(rules, /match \/interactions\/\{interactionId\}[\s\S]*canInteractWithSharedDiary\(entryId\)/);
 });
 
-test('firebase-blueprint.json required keys match firestore.rules validation blueprints', () => {
+test('firebase-blueprint.json required keys and app themes match firestore.rules validation blueprints', () => {
   const entityNames = [
     'UserProfile',
     'JournalEntry',
@@ -54,11 +56,27 @@ test('firebase-blueprint.json required keys match firestore.rules validation blu
       assert.ok(rules.includes(`'${reqKey}'`), `Missing ${entity} key ${reqKey} in firestore.rules`);
     }
   }
-  for (const themeId of blueprint.entities.UserProfile.properties.theme.enum) {
-    assert.ok(rules.includes(`'${themeId}'`), `Missing theme ${themeId} in firestore.rules`);
+
+  const blueprintThemes: string[] = blueprint.entities.UserProfile.properties.theme.enum;
+  for (const theme of THEMES) {
+    assert.ok(
+      blueprintThemes.includes(theme.id),
+      `Missing app theme ${theme.id} in firebase-blueprint.json`
+    );
+    assert.ok(
+      rules.includes(`'${theme.id}'`),
+      `Missing app theme ${theme.id} in firestore.rules`
+    );
+  }
+  for (const themeId of blueprintThemes) {
+    assert.ok(rules.includes(`'${themeId}'`), `Missing blueprint theme ${themeId} in firestore.rules`);
   }
   assert.ok(
-    blueprint.entities.UserProfile.properties.theme.enum.includes('leather-journal'),
+    blueprintThemes.includes('kyoto-mist'),
+    'Expected kyoto-mist in firebase-blueprint.json theme enum'
+  );
+  assert.ok(
+    blueprintThemes.includes('leather-journal'),
     'Expected leather-journal in firebase-blueprint.json theme enum'
   );
 });

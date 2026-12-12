@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
 import {
   DEFAULT_HABITS,
   type InkNibWeight,
   type JournalEntry,
+  type LeatherFinish,
   type ThemeId,
 } from './types/journal';
 import {
@@ -14,14 +15,22 @@ import {
   sanitizeEntry,
   sanitizeStringList,
 } from './utils/analytics';
+import {
+  buildCloudOfflineFallback,
+  reconcileCloudHydration,
+  upsertEntryInList,
+} from './utils/entrySync';
 import { buildSampleEntries } from './utils/seedData';
 import {
   applyInkNibToDocument,
+  applyLeatherFinishToDocument,
   applyPaperAgingToDocument,
   applyThemeToDocument,
   DEFAULT_THEME,
   INK_NIBS,
+  LEATHER_FINISHES,
   loadStoredInkNib,
+  loadStoredLeatherFinish,
   loadStoredPaperAging,
   loadStoredTheme,
   THEMES,
@@ -32,8 +41,12 @@ import {
   deleteCloudEntry,
   ensureUserProfile,
   fetchCloudEntries,
+  loadCloudCacheEntries,
   loadLocalEntries,
   loadLocalHabits,
+  pruneLocalSyncedEntries,
+  readStoredLocalEntries,
+  saveCloudCacheEntries,
   saveLocalEntries,
   saveLocalHabits,
   seedCloudSampleEntries,
@@ -51,6 +64,7 @@ import { SecurityPrivacyModal } from './components/SecurityPrivacyModal';
 import { JournalLockScreen } from './components/JournalLockScreen';
 import { MyEntriesDrawer } from './components/MyEntriesDrawer';
 import { EntryReaderModal } from './components/EntryReaderModal';
+import { MemoryJarModal } from './components/MemoryJarModal';
 import {
   loadEpigraphCollapsed,
   loadIntroDismissed,
@@ -73,6 +87,7 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeId>(() => loadStoredTheme());
   const [inkNib, setInkNib] = useState<InkNibWeight>(() => loadStoredInkNib());
   const [paperAging, setPaperAging] = useState<number>(() => loadStoredPaperAging());
+  const [leatherFinish, setLeatherFinish] = useState<LeatherFinish>(() => loadStoredLeatherFinish());
   const [habits, setHabits] = useState<string[]>(() => loadLocalHabits());
   const [entries, setEntries] = useState<JournalEntry[]>(() => loadLocalEntries(todayIso));
 
@@ -86,6 +101,7 @@ export default function App() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [myEntriesOpen, setMyEntriesOpen] = useState(false);
+  const [memoryJarOpen, setMemoryJarOpen] = useState(false);
   const [quickReadingState, setQuickReadingState] = useState<{
     date: string;
     personalOnly: boolean;
@@ -112,6 +128,18 @@ export default function App() {
   });
   const [unreadDiarySharedCount, setUnreadDiarySharedCount] = useState(0);
 
+  // Refs to prevent stale async auth/cloud sync callbacks from clobbering newly saved entries
+  const entriesRef = useRef<JournalEntry[]>(entries);
+  entriesRef.current = entries;
+  const syncSeqRef = useRef(0);
+  const prevUidRef = useRef<string | null>(null);
+  const sessionSavedDatesRef = useRef<Set<string>>(new Set());
+
+  const commitEntries = useCallback((next: JournalEntry[]) => {
+    entriesRef.current = next;
+    setEntries(next);
+  }, []);
+
   // If opened with a ?diaryInvite=FOLIO-... link, route straight to Diary and strip query param
   useEffect(() => {
     if (!pendingDiaryInvite) return;
@@ -137,6 +165,10 @@ export default function App() {
   useEffect(() => {
     applyPaperAgingToDocument(paperAging, true);
   }, [paperAging]);
+
+  useEffect(() => {
+    applyLeatherFinishToDocument(leatherFinish, true);
+  }, [leatherFinish]);
 
   // Keyboard shortcuts: Ctrl/Cmd+Shift+P toggles Discreet mode, Ctrl/Cmd+Shift+L locks immediately
   useEffect(() => {
@@ -194,14 +226,46 @@ export default function App() {
 
   // Listen to Firebase Auth state & hydrate private Firestore journal when signed in
   useEffect(() => {
+    let cancelled = false;
+
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+      const seq = ++syncSeqRef.current;
+      const isStale = () => cancelled || seq !== syncSeqRef.current;
+
       setUser(nextUser);
       setAuthReady(true);
 
       if (!nextUser) {
-        setHabits(loadLocalHabits());
-        setEntries(loadLocalEntries(todayIso));
+        const wasSignedIn = prevUidRef.current !== null;
+        prevUidRef.current = null;
+        sessionSavedDatesRef.current.clear();
+        setSyncing(false);
+        // Only reload anonymous localStorage when transitioning out of a signed-in session;
+        // on initial signed-out boot, entries are already hydrated and may include early saves.
+        if (wasSignedIn) {
+          setHabits(loadLocalHabits());
+          commitEntries(loadLocalEntries(todayIso));
+        }
         return;
+      }
+
+      const previousUid = prevUidRef.current;
+      prevUidRef.current = nextUser.uid;
+      if (previousUid && previousUid !== nextUser.uid) {
+        sessionSavedDatesRef.current.clear();
+      }
+
+      // Immediately surface any cached cloud entries + personal local entries while Firestore loads
+      const cachedForUser = loadCloudCacheEntries(nextUser.uid);
+      const storedLocal = readStoredLocalEntries();
+      const optimisticEntries = buildCloudOfflineFallback({
+        cachedCloudEntries: cachedForUser,
+        localEntries: storedLocal,
+        currentStateEntries: entriesRef.current,
+        sessionSavedDates: sessionSavedDatesRef.current,
+      });
+      if (optimisticEntries.length > 0) {
+        commitEntries(optimisticEntries);
       }
 
       setSyncing(true);
@@ -212,21 +276,89 @@ export default function App() {
           nextUser.displayName || 'Journal Owner',
           loadStoredTheme()
         );
+        if (isStale()) return;
+
         setTheme(profile.theme || DEFAULT_THEME);
         setHabits(profile.habits.length > 0 ? profile.habits : [...DEFAULT_HABITS]);
 
         const cloudEntries = await fetchCloudEntries(nextUser.uid);
-        setEntries(cloudEntries);
+        if (isStale()) return;
+
+        const cloudDates = new Set(cloudEntries.map((e) => e.date));
+        const unsyncedLocal = readStoredLocalEntries().filter(
+          (e) => !e.isSample && !cloudDates.has(e.date)
+        );
+
+        const uploaded: JournalEntry[] = [];
+        const failedUploads: JournalEntry[] = [];
+        for (const item of unsyncedLocal.slice(0, 25)) {
+          try {
+            const saved = await upsertCloudEntry(nextUser.uid, item);
+            if (isStale()) return;
+            uploaded.push(saved);
+          } catch (uploadErr) {
+            console.error('Failed to sync local entry on sign-in:', uploadErr);
+            failedUploads.push(item);
+          }
+        }
+        if (isStale()) return;
+
+        if (uploaded.length > 0) {
+          pruneLocalSyncedEntries(uploaded.map((u) => u.date));
+        }
+
+        const confirmedCloudMap = new Map(cloudEntries.map((e) => [e.date, e]));
+        for (const u of uploaded) {
+          confirmedCloudMap.set(u.date, u);
+        }
+        const confirmedCloud = Array.from(confirmedCloudMap.values());
+
+        const reconciled = reconcileCloudHydration({
+          cloudEntries: confirmedCloud,
+          currentStateEntries: entriesRef.current,
+          sessionSavedDates: sessionSavedDatesRef.current,
+          failedUploadEntries: failedUploads,
+        });
+
+        commitEntries(reconciled);
+        saveCloudCacheEntries(nextUser.uid, reconciled);
+
+        for (const date of confirmedCloudMap.keys()) {
+          sessionSavedDatesRef.current.delete(date);
+        }
+
+        if (uploaded.length > 0 && failedUploads.length === 0) {
+          setNotice(
+            `Synced ${uploaded.length} ${uploaded.length === 1 ? 'entry' : 'entries'} from this device to your private cloud journal.`
+          );
+        } else if (failedUploads.length > 0) {
+          setNotice(
+            `${failedUploads.length} local ${failedUploads.length === 1 ? 'entry' : 'entries'} could not sync to the cloud yet and remain visible on this device.`
+          );
+        }
       } catch (err) {
+        if (isStale()) return;
         console.error(err);
-        setNotice('Could not reach cloud storage right now. Showing local preview.');
+        const fallback = buildCloudOfflineFallback({
+          cachedCloudEntries: loadCloudCacheEntries(nextUser.uid),
+          localEntries: readStoredLocalEntries(),
+          currentStateEntries: entriesRef.current,
+          sessionSavedDates: sessionSavedDatesRef.current,
+        });
+        commitEntries(fallback);
+        setNotice('Could not reach cloud storage right now. Showing entries saved on this device.');
       } finally {
-        setSyncing(false);
+        if (!isStale()) {
+          setSyncing(false);
+        }
       }
     });
 
-    return () => unsubscribe();
-  }, [todayIso]);
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [todayIso, commitEntries]);
 
   const handleSignIn = useCallback(async () => {
     setAuthLoading(true);
@@ -249,7 +381,7 @@ export default function App() {
       await signOut(auth);
       if (privacy.clearLocalOnSignOut) {
         clearAllLocalJournalData({ keepSeedSentinel: true });
-        setEntries([]);
+        commitEntries([]);
         setHabits([...DEFAULT_HABITS]);
         setNotice('Signed out and cleared local browser cache.');
       }
@@ -257,7 +389,7 @@ export default function App() {
     } finally {
       setAuthLoading(false);
     }
-  }, [privacy.clearLocalOnSignOut]);
+  }, [privacy.clearLocalOnSignOut, commitEntries]);
 
   const handleSelectTheme = useCallback(
     (nextTheme: ThemeId) => {
@@ -280,18 +412,30 @@ export default function App() {
     setPaperAging(safe);
   }, []);
 
+  const handleSelectLeatherFinish = useCallback((nextFinish: LeatherFinish) => {
+    const safe = applyLeatherFinishToDocument(nextFinish, true);
+    setLeatherFinish(safe);
+  }, []);
+
   const handleSaveEntry = useCallback(
-    async (draft: JournalEntry) => {
+    async (draft: JournalEntry): Promise<{ ok: boolean; error?: string }> => {
       setSaving(true);
       setNotice(null);
       const clean = sanitizeEntry(draft);
       try {
         if (user) {
+          await ensureUserProfile(
+            user.uid,
+            user.displayName || 'Journal Owner',
+            loadStoredTheme()
+          );
           const saved = await upsertCloudEntry(user.uid, clean);
-          setEntries((prev) => {
-            const others = prev.filter((e) => e.date !== saved.date);
-            return [saved, ...others].sort((a, b) => b.date.localeCompare(a.date));
-          });
+          sessionSavedDatesRef.current.add(saved.date);
+          const next = upsertEntryInList(entriesRef.current, saved);
+          commitEntries(next);
+          saveCloudCacheEntries(user.uid, next);
+          pruneLocalSyncedEntries([saved.date]);
+          return { ok: true };
         } else {
           const saved: JournalEntry = {
             ...clean,
@@ -299,21 +443,27 @@ export default function App() {
             updatedAtMs: Date.now(),
             createdAtMs: clean.createdAtMs ?? Date.now(),
           };
-          setEntries((prev) => {
-            const others = prev.filter((e) => e.date !== saved.date);
-            const next = [saved, ...others].sort((a, b) => b.date.localeCompare(a.date));
-            saveLocalEntries(next);
-            return next;
-          });
+          sessionSavedDatesRef.current.add(saved.date);
+          const next = upsertEntryInList(entriesRef.current, saved);
+          commitEntries(next);
+          const persisted = saveLocalEntries(next);
+          if (!persisted) {
+            setNotice(
+              'Entry saved for this session, but browser storage is full or restricted. Export a backup or sign in to keep it.'
+            );
+          }
+          return { ok: true };
         }
       } catch (err) {
         console.error(err);
-        setNotice('Failed to save entry to cloud. Please try again.');
+        const message = 'Could not save entry to cloud. Your text is still here—please try again.';
+        setNotice(message);
+        return { ok: false, error: message };
       } finally {
         setSaving(false);
       }
     },
-    [user]
+    [user, commitEntries]
   );
 
   const handleDeleteEntry = useCallback(
@@ -324,11 +474,15 @@ export default function App() {
         if (user) {
           await deleteCloudEntry(user.uid, date);
         }
-        setEntries((prev) => {
-          const next = prev.filter((e) => e.date !== date);
-          if (!user) saveLocalEntries(next);
-          return next;
-        });
+        sessionSavedDatesRef.current.delete(date);
+        const next = entriesRef.current.filter((e) => e.date !== date);
+        commitEntries(next);
+        if (user) {
+          saveCloudCacheEntries(user.uid, next);
+          pruneLocalSyncedEntries([date]);
+        } else {
+          saveLocalEntries(next);
+        }
       } catch (err) {
         console.error(err);
         setNotice('Failed to delete entry.');
@@ -336,7 +490,7 @@ export default function App() {
         setSaving(false);
       }
     },
-    [user]
+    [user, commitEntries]
   );
 
   const handleUpdateHabits = useCallback(
@@ -372,51 +526,57 @@ export default function App() {
   }, [handleUpdateHabits]);
 
   const handleClearSampleEntries = useCallback(async () => {
-    setEntries((prev) => {
-      const kept = prev.filter((e) => !e.isSample);
-      if (!user) saveLocalEntries(kept);
-      return kept;
-    });
-  }, [user]);
+    const kept = entriesRef.current.filter((e) => !e.isSample);
+    commitEntries(kept);
+    if (!user) saveLocalEntries(kept);
+  }, [user, commitEntries]);
 
   const handleLoadSampleEntries = useCallback(async () => {
     if (user) {
       setSyncing(true);
       try {
         const seeded = await seedCloudSampleEntries(user.uid, todayIso);
-        setEntries((prev) => {
-          const byDate = new Map(prev.map((e) => [e.date, e]));
-          for (const s of seeded) {
-            if (!byDate.has(s.date)) byDate.set(s.date, s);
-          }
-          return Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date));
-        });
+        const byDate = new Map(entriesRef.current.map((e) => [e.date, e]));
+        for (const s of seeded) {
+          if (!byDate.has(s.date)) byDate.set(s.date, s);
+        }
+        const merged = Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date));
+        commitEntries(merged);
+        saveCloudCacheEntries(user.uid, merged);
       } finally {
         setSyncing(false);
       }
     } else {
       const seeded = buildSampleEntries(todayIso);
-      setEntries(seeded);
-      saveLocalEntries(seeded);
+      const personal = entriesRef.current.filter((e) => !e.isSample);
+      const byDate = new Map(seeded.map((e) => [e.date, e]));
+      for (const p of personal) byDate.set(p.date, p);
+      const merged = Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date));
+      commitEntries(merged);
+      saveLocalEntries(merged);
     }
-  }, [user, todayIso]);
+  }, [user, todayIso, commitEntries]);
 
   const handleImportLocalToCloud = useCallback(async () => {
     if (!user) return;
-    const localEntries = loadLocalEntries(todayIso).filter((e) => !e.isSample);
+    const localEntries = readStoredLocalEntries().filter((e) => !e.isSample);
     if (localEntries.length === 0) return;
     setSyncing(true);
     try {
+      const uploadedDates: string[] = [];
       for (const item of localEntries.slice(0, 20)) {
         await upsertCloudEntry(user.uid, item);
+        uploadedDates.push(item.date);
       }
+      pruneLocalSyncedEntries(uploadedDates);
       const refreshed = await fetchCloudEntries(user.uid);
-      setEntries(refreshed);
-      setNotice(`Imported ${Math.min(localEntries.length, 20)} local entries into your cloud journal.`);
+      commitEntries(refreshed);
+      saveCloudCacheEntries(user.uid, refreshed);
+      setNotice(`Imported ${uploadedDates.length} local entries into your cloud journal.`);
     } finally {
       setSyncing(false);
     }
-  }, [user, todayIso]);
+  }, [user, commitEntries]);
 
   const handleSelectDateAndFocus = useCallback((iso: string) => {
     setSelectedDate(iso);
@@ -494,18 +654,20 @@ export default function App() {
   const handleEraseLocalData = useCallback(() => {
     clearAllLocalJournalData({ keepSeedSentinel: true });
     if (!user) {
-      setEntries([]);
+      commitEntries([]);
       setHabits([...DEFAULT_HABITS]);
     }
     setNotice('Local browser journal cache erased on this device.');
-  }, [user]);
+  }, [user, commitEntries]);
 
   const handleEraseCloudData = useCallback(async () => {
     if (!user) return;
     setSyncing(true);
     try {
       const removed = await deleteAllCloudEntries(user.uid);
-      setEntries([]);
+      sessionSavedDatesRef.current.clear();
+      commitEntries([]);
+      saveCloudCacheEntries(user.uid, []);
       setNotice(`Permanently deleted ${removed} cloud ${removed === 1 ? 'entry' : 'entries'}.`);
     } catch (err) {
       console.error(err);
@@ -513,7 +675,7 @@ export default function App() {
     } finally {
       setSyncing(false);
     }
-  }, [user]);
+  }, [user, commitEntries]);
 
   const handleRestoreBackup = useCallback(
     async (restoredEntries: JournalEntry[], restoredHabits: string[]) => {
@@ -527,24 +689,23 @@ export default function App() {
             await upsertCloudEntry(user.uid, item);
           }
           const refreshed = await fetchCloudEntries(user.uid);
-          setEntries(refreshed);
+          commitEntries(refreshed);
+          saveCloudCacheEntries(user.uid, refreshed);
         } finally {
           setSyncing(false);
         }
       } else {
-        setEntries((prev) => {
-          const byDate = new Map(prev.map((e) => [e.date, e]));
-          for (const item of restoredEntries) {
-            byDate.set(item.date, { ...item, isSample: false });
-          }
-          const merged = Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date));
-          saveLocalEntries(merged);
-          return merged;
-        });
+        const byDate = new Map(entriesRef.current.map((e) => [e.date, e]));
+        for (const item of restoredEntries) {
+          byDate.set(item.date, { ...item, isSample: false });
+        }
+        const merged = Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date));
+        commitEntries(merged);
+        saveLocalEntries(merged);
       }
       setNotice(`Restored ${restoredEntries.length} ${restoredEntries.length === 1 ? 'entry' : 'entries'} from encrypted backup.`);
     },
-    [user, handleUpdateHabits]
+    [user, handleUpdateHabits, commitEntries]
   );
 
   const handleEmergencyResetLock = useCallback(() => {
@@ -553,11 +714,11 @@ export default function App() {
     setIsLocked(false);
     clearAllLocalJournalData({ keepSeedSentinel: true });
     if (!user) {
-      setEntries([]);
+      commitEntries([]);
       setHabits([...DEFAULT_HABITS]);
     }
     setNotice('Local journal lock reset and local browser cache cleared.');
-  }, [user]);
+  }, [user, commitEntries]);
 
   const existingEntry = useMemo(
     () => entries.find((e) => e.date === selectedDate) ?? null,
@@ -600,16 +761,18 @@ export default function App() {
 
   const localUnsyncedCount = useMemo(() => {
     if (!user) return 0;
-    const localCustom = loadLocalEntries(todayIso).filter((e) => !e.isSample);
+    const localCustom = readStoredLocalEntries().filter((e) => !e.isSample);
     const cloudDates = new Set(entries.map((e) => e.date));
     return localCustom.filter((e) => !cloudDates.has(e.date)).length;
-  }, [user, entries, todayIso]);
+  }, [user, entries]);
 
   const activeThemeDef = THEMES.find((t) => t.id === theme) ?? THEMES[0];
   const activeNibDef = INK_NIBS.find((n) => n.id === inkNib) ?? INK_NIBS[1];
+  const activeFinishDef =
+    LEATHER_FINISHES.find((f) => f.id === leatherFinish) ?? LEATHER_FINISHES[0];
   const activeThemeDisplayName =
     theme === 'leather-journal'
-      ? `${activeThemeDef.name} (${activeNibDef.label} nib)`
+      ? `${activeThemeDef.name} · ${activeFinishDef.label} (${activeNibDef.label} nib)`
       : activeThemeDef.name;
   const syncModeLabel = !authReady || syncing
     ? 'Syncing…'
@@ -712,6 +875,7 @@ export default function App() {
               onOpenGuide={() => setGuideOpen(true)}
               onOpenPrivacy={() => setPrivacyOpen(true)}
               onOpenMyEntries={() => setMyEntriesOpen(true)}
+              onOpenMemoryJar={() => setMemoryJarOpen(true)}
               onToggleDiscreet={() => handleUpdatePrivacy({ discreetMode: !privacy.discreetMode })}
               onLockNow={handleLockNow}
               onDismissIntro={() => handleSetIntroDismissed(true)}
@@ -802,6 +966,7 @@ export default function App() {
         theme={theme}
         inkNib={inkNib}
         paperAging={paperAging}
+        leatherFinish={leatherFinish}
         habits={habits}
         user={user}
         authLoading={authLoading}
@@ -810,6 +975,7 @@ export default function App() {
         onSelectTheme={handleSelectTheme}
         onSelectInkNib={handleSelectInkNib}
         onChangePaperAging={handleChangePaperAging}
+        onSelectLeatherFinish={handleSelectLeatherFinish}
         onAddHabit={handleAddHabit}
         onRemoveHabit={handleRemoveHabit}
         onResetHabits={handleResetHabits}
@@ -843,6 +1009,16 @@ export default function App() {
         onRestoreBackup={handleRestoreBackup}
         onEraseLocalData={handleEraseLocalData}
         onEraseCloudData={handleEraseCloudData}
+      />
+
+      <MemoryJarModal
+        open={memoryJarOpen}
+        entries={entries}
+        habits={habits}
+        onClose={() => setMemoryJarOpen(false)}
+        onOpenEntry={(dateIso) => {
+          setQuickReadingState({ date: dateIso, personalOnly: false });
+        }}
       />
 
       <MyEntriesDrawer

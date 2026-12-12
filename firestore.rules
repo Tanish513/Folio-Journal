@@ -45,6 +45,7 @@ service cloud.firestore {
       return theme is string && theme in [
         'night-edition',
         'leather-journal',
+        'kyoto-mist',
         'lavender-press',
         'newsprint',
         'gazette-mono',
@@ -262,7 +263,7 @@ service cloud.firestore {
         allow get: if isOwner(userId)
           && isValidId(userId)
           && isValidDateId(entryId)
-          && existing().uid == request.auth.uid;
+          && (resource == null || existing().uid == request.auth.uid);
 
         allow list: if isOwner(userId)
           && isValidId(userId)

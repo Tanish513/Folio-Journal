@@ -1,6 +1,7 @@
 export type ThemeId =
   | 'night-edition'
   | 'leather-journal'
+  | 'kyoto-mist'
   | 'newsprint'
   | 'lavender-press'
   | 'forest-ochre'
@@ -26,6 +27,17 @@ export interface InkNibDefinition {
   tipWidth: string;
   strokePx: number;
   description: string;
+}
+
+export type LeatherFinish = 'cognac' | 'racing-green' | 'espresso';
+
+export interface LeatherFinishDefinition {
+  id: LeatherFinish;
+  label: string;
+  coverHex: string;
+  stitchHex: string;
+  inkHex: string;
+  tagline: string;
 }
 
 export interface JournalEntry {

@@ -121,9 +121,10 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Autosave & shared-edit decision state
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'needs-share-choice'>('idle');
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error' | 'needs-share-choice'>('idle');
   const dirtyRef = useRef(false);
   const initialMountRef = useRef(true);
+  const autosaveTimerRef = useRef<number | null>(null);
 
   // Sharing panel & confirmation state
   const [showSharePanel, setShowSharePanel] = useState(false);
@@ -208,17 +209,43 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({
 
     setSaveState('saving');
     const timer = window.setTimeout(async () => {
+      autosaveTimerRef.current = null;
       try {
         await onSaveDraft(entry.id, currentPayload, 'auto');
         dirtyRef.current = false;
         setSaveState('saved');
       } catch {
-        setSaveState('idle');
+        setSaveState('error');
       }
     }, 900);
+    autosaveTimerRef.current = timer;
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      if (autosaveTimerRef.current === timer) {
+        autosaveTimerRef.current = null;
+      }
+    };
   }, [title, date, blocks]);
+
+  const handleBackClick = async () => {
+    if (!isReadOnly && dirtyRef.current && entry.visibility === 'private') {
+      if (autosaveTimerRef.current !== null) {
+        window.clearTimeout(autosaveTimerRef.current);
+        autosaveTimerRef.current = null;
+      }
+      setSaveState('saving');
+      try {
+        await onSaveDraft(entry.id, currentPayload, 'auto');
+        dirtyRef.current = false;
+        setSaveState('saved');
+      } catch {
+        setSaveState('error');
+        return;
+      }
+    }
+    onBack();
+  };
 
   const isEmptyPage = useMemo(() => {
     return (
@@ -420,21 +447,26 @@ export const DiaryEditor: React.FC<DiaryEditorProps> = ({
     <div className="folio-container py-8 sm:py-12">
       {/* Top quiet utility bar */}
       <div className="max-w-[760px] mx-auto flex flex-wrap items-center justify-between gap-3 pb-5 mb-7 border-b border-[var(--rule)]">
-        <button type="button" className="folio-btn-outline" onClick={onBack}>
+        <button type="button" className="folio-btn-outline" onClick={() => void handleBackClick()}>
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           Back to Diary
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
           {!isReadOnly && (
-            <span className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[var(--ink-3)] mr-1">
+            <span
+              className="font-mono-tabular text-[11px] uppercase tracking-[0.06em] mr-1"
+              style={{ color: saveState === 'error' ? 'var(--vermilion-ink)' : 'var(--ink-3)' }}
+            >
               {saveState === 'saving'
                 ? 'Encrypting & saving...'
                 : saveState === 'saved'
                   ? 'Encrypted & saved'
-                  : saveState === 'needs-share-choice'
-                    ? 'Unsaved edits'
-                    : 'Private E2EE'}
+                  : saveState === 'error'
+                    ? 'Save failed — retry'
+                    : saveState === 'needs-share-choice'
+                      ? 'Unsaved edits'
+                      : 'Private E2EE'}
             </span>
           )}
 

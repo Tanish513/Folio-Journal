@@ -358,7 +358,7 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => toggleTag(item.tag)}
-                    className="px-2 py-1 font-mono-tabular text-xs border cursor-pointer transition-colors whitespace-nowrap"
+                    className="folio-hover-lift px-2 py-1 font-mono-tabular text-xs border cursor-pointer whitespace-nowrap"
                     style={
                       isActive
                         ? {

@@ -70,35 +70,125 @@
 :root[data-theme="leather-journal"],
 [data-swatch="leather-journal"] {
   color-scheme: light;
-  --paper: #F6EFE2;
-  --paper-raised: #FBF7EE;
-  --paper-subtle: #EDE3D0;
-  --ink: #231B14;
-  --ink-2: #514235;
-  --ink-3: #6C5A4B;
-  --rule: #D6C7B2;
-  --band: #2B1D14;
-  --white: #F7F0E4;
-  --violet: #1F426B;
-  --violet-ink: #1A385C;
-  --vermilion: #9B2C2C;
-  --vermilion-ink: #862222;
-  --magenta: #8A6523;
-  --on-violet: #FBF7EE;
-  --on-vermilion: #FBF7EE;
-  --on-magenta: #FBF7EE;
-  --violet-100: #ECE5D8;
-  --violet-200: #CFD6DC;
-  --violet-300: #99AFC4;
-  --violet-400: #5D7FA3;
-  --violet-500: #1F426B;
-  --violet-600: #132A45;
-  --neutral-data: #DFD4C2;
-  --scrim: color-mix(in srgb, #231B14 48%, transparent);
-  --emblem-a: #1F426B;
-  --emblem-b: #9B2C2C;
-  --emblem-c: #8A6523;
-  --emblem-crest: #8A6523;
+  --paper: #FAF6EE;
+  --paper-raised: #FFFDF9;
+  --paper-subtle: #F2EADF;
+  --ink: #1D1510;
+  --ink-2: #4A3A2E;
+  --ink-3: #6B5848;
+  --rule: #DDD0BD;
+  --band: #4A2213;
+  --white: #FDF8EE;
+  --violet: #5E2A16;
+  --violet-ink: #532412;
+  --vermilion: #8F2426;
+  --vermilion-ink: #7D1E20;
+  --magenta: #915F12;
+  --on-violet: #FDF8EE;
+  --on-vermilion: #FDF8EE;
+  --on-magenta: #FDF8EE;
+  --violet-100: #F1E7D9;
+  --violet-200: #DFC4A3;
+  --violet-300: #C39262;
+  --violet-400: #995B2E;
+  --violet-500: #5E2A16;
+  --violet-600: #3A170A;
+  --neutral-data: #DFD3C2;
+  --scrim: color-mix(in srgb, #140D09 58%, transparent);
+  --emblem-a: #5E2A16;
+  --emblem-b: #8F2426;
+  --emblem-c: #915F12;
+  --emblem-crest: #915F12;
+  --desk-bg: #1C1613;
+  --desk-glow: rgba(216, 168, 88, 0.13);
+  --leather-cover: #4A2213;
+  --leather-cover-deep: #2E130A;
+  --leather-stitch: #D8A858;
+  --leather-foil: #ECC882;
+  --page-edge-1: #EFE6D6;
+  --page-edge-2: #DFD1BC;
+  --page-edge-3: #C5B297;
+}
+
+:root[data-theme="leather-journal"][data-leather-finish="racing-green"] {
+  --band: #163326;
+  --violet: #1B4935;
+  --violet-ink: #143B2A;
+  --vermilion: #912628;
+  --vermilion-ink: #7A1E20;
+  --magenta: #8E6418;
+  --violet-100: #E7F0EB;
+  --violet-200: #BED8CB;
+  --violet-300: #81B19A;
+  --violet-400: #417D63;
+  --violet-500: #1B4935;
+  --violet-600: #0F2D20;
+  --emblem-a: #1B4935;
+  --emblem-b: #912628;
+  --desk-bg: #141A17;
+  --desk-glow: rgba(214, 170, 91, 0.11);
+  --leather-cover: #18382A;
+  --leather-cover-deep: #0E2219;
+  --leather-stitch: #D6AA5B;
+  --leather-foil: #EAC67E;
+}
+
+:root[data-theme="leather-journal"][data-leather-finish="espresso"] {
+  --band: #2B1B13;
+  --violet: #3D2418;
+  --violet-ink: #321D12;
+  --vermilion: #8E4A16;
+  --vermilion-ink: #753B10;
+  --magenta: #8A6128;
+  --violet-100: #EFE8DF;
+  --violet-200: #D7C4AE;
+  --violet-300: #B19172;
+  --violet-400: #7C583C;
+  --violet-500: #3D2418;
+  --violet-600: #24140C;
+  --emblem-a: #3D2418;
+  --emblem-b: #8E4A16;
+  --desk-bg: #171311;
+  --desk-glow: rgba(207, 163, 98, 0.11);
+  --leather-cover: #2E1D14;
+  --leather-cover-deep: #1A0F0A;
+  --leather-stitch: #CFA362;
+  --leather-foil: #E5C287;
+}
+
+/* Clean, Calm & Eye-Catching: Kyoto Mist (Porcelain & Celadon Jade) */
+:root[data-theme="kyoto-mist"],
+[data-swatch="kyoto-mist"] {
+  color-scheme: light;
+  --paper: #F3F7F5;
+  --paper-raised: #FFFFFF;
+  --paper-subtle: #E8F0EC;
+  --ink: #142422;
+  --ink-2: #3D5550;
+  --ink-3: #56706A;
+  --rule: #D3E0DA;
+  --band: #184A47;
+  --white: #F7FBFA;
+  --violet: #1A635B;
+  --violet-ink: #14524B;
+  --vermilion: #C14D2F;
+  --vermilion-ink: #A33D22;
+  --magenta: #36688A;
+  --on-violet: #FFFFFF;
+  --on-vermilion: #FFFFFF;
+  --on-magenta: #FFFFFF;
+  --violet-100: #E5F2EE;
+  --violet-200: #BCE0D6;
+  --violet-300: #7CC0B1;
+  --violet-400: #3E9484;
+  --violet-500: #1A635B;
+  --violet-600: #103F3A;
+  --neutral-data: #D9E5DF;
+  --scrim: color-mix(in srgb, #102422 44%, transparent);
+  --emblem-a: #1A635B;
+  --emblem-b: #C14D2F;
+  --emblem-c: #36688A;
+  --emblem-crest: #184A47;
 }
 
 :root[data-theme="newsprint"],
@@ -393,8 +483,24 @@ body {
   padding-left: 1px;
 }
 
+@keyframes folio-border-glow {
+  0%, 100% {
+    box-shadow:
+      0 7px 18px -6px color-mix(in srgb, var(--ink) 22%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--hover-glow, var(--violet)) 44%, transparent),
+      0 0 13px color-mix(in srgb, var(--hover-glow, var(--violet)) 24%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 10px 22px -6px color-mix(in srgb, var(--ink) 26%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--hover-glow, var(--violet)) 64%, transparent),
+      0 0 18px color-mix(in srgb, var(--hover-glow, var(--violet)) 36%, transparent);
+  }
+}
+
 .folio-seg-btn {
   appearance: none;
+  position: relative;
   background: transparent;
   color: var(--ink);
   border: 1px solid var(--rule);
@@ -412,21 +518,49 @@ body {
   gap: 6px;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color 140ms var(--ease-std), color 140ms var(--ease-std), border-color 140ms var(--ease-std);
+  --hover-glow: var(--violet);
+  transition:
+    transform 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    background-color 160ms var(--ease-std),
+    color 160ms var(--ease-std),
+    border-color 180ms var(--ease-std);
 }
 
 .folio-seg-btn:hover {
   background: var(--paper-raised);
-  border-color: var(--ink-3);
+  border-color: color-mix(in srgb, var(--hover-glow) 68%, var(--ink-3));
+  transform: translateY(-2px);
+  z-index: 2;
+  box-shadow:
+    0 7px 16px -6px color-mix(in srgb, var(--ink) 20%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--hover-glow) 36%, transparent),
+    0 0 12px color-mix(in srgb, var(--hover-glow) 22%, transparent);
 }
 
-.folio-seg-btn[aria-pressed="true"],
-.folio-seg-btn[aria-pressed="true"]:hover {
+.folio-seg-btn:active {
+  transform: translateY(0);
+}
+
+.folio-seg-btn[aria-pressed="true"] {
   background: var(--ink);
   color: var(--paper);
   border-color: var(--ink);
   position: relative;
   z-index: 1;
+}
+
+.folio-seg-btn[aria-pressed="true"]:hover {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: color-mix(in srgb, var(--hover-glow) 78%, var(--ink));
+  transform: translateY(-2px);
+  z-index: 3;
+  animation: folio-border-glow 2.4s ease-in-out infinite;
+}
+
+.folio-seg-group[aria-label="Daily energy rating"] .folio-seg-btn {
+  --hover-glow: var(--vermilion);
 }
 
 .folio-btn-primary {
@@ -446,15 +580,24 @@ body {
   gap: 8px;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: opacity 150ms var(--ease-std), transform 120ms var(--ease-out);
+  --hover-glow: var(--violet);
+  transition:
+    transform 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    border-color 180ms var(--ease-std),
+    opacity 150ms var(--ease-std),
+    filter 180ms var(--ease-std);
 }
 
-.folio-btn-primary:hover {
-  opacity: 0.9;
+.folio-btn-primary:hover:not(:disabled) {
+  opacity: 0.96;
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--hover-glow) 72%, var(--band));
+  animation: folio-border-glow 2.4s ease-in-out infinite;
 }
 
-.folio-btn-primary:active {
-  transform: translateY(1px);
+.folio-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .folio-btn-primary:disabled {
@@ -479,12 +622,148 @@ body {
   gap: 6px;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color 140ms var(--ease-std), border-color 140ms var(--ease-std);
+  --hover-glow: var(--violet);
+  transition:
+    transform 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    background-color 160ms var(--ease-std),
+    border-color 180ms var(--ease-std),
+    color 160ms var(--ease-std);
 }
 
-.folio-btn-outline:hover {
+.folio-btn-outline:hover:not(:disabled) {
   background: var(--paper-raised);
-  border-color: var(--ink-2);
+  border-color: color-mix(in srgb, var(--hover-glow) 68%, var(--ink-2));
+  transform: translateY(-2px);
+  animation: folio-border-glow 2.4s ease-in-out infinite;
+}
+
+.folio-btn-outline:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Smooth lift & subtle border glow for selectable tiles, habits, themes, and chips */
+.folio-hover-lift {
+  position: relative;
+  --hover-glow: var(--violet);
+  transition:
+    transform 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    border-color 180ms var(--ease-std),
+    background-color 160ms var(--ease-std);
+}
+
+.folio-hover-lift:hover:not(:disabled) {
+  transform: translateY(-2px);
+  z-index: 2;
+  border-color: color-mix(in srgb, var(--hover-glow) 70%, var(--rule)) !important;
+  animation: folio-border-glow 2.4s ease-in-out infinite;
+}
+
+.folio-hover-lift:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Interactive Silk Ribbon Bookmark Toggle for pinning daily reflections */
+.folio-ribbon-toggle {
+  appearance: none;
+  position: relative;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--rule);
+  background: var(--paper-raised);
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  --hover-glow: var(--vermilion);
+  transition:
+    transform 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    background-color 180ms var(--ease-std),
+    border-color 180ms var(--ease-std),
+    color 180ms var(--ease-std);
+}
+
+.folio-ribbon-toggle:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--vermilion) 72%, var(--ink-2));
+  color: var(--vermilion-ink);
+  animation: folio-border-glow 2.4s ease-in-out infinite;
+}
+
+.folio-ribbon-toggle:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.folio-ribbon-toggle:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.folio-ribbon-toggle[aria-pressed="true"] {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--vermilion) 94%, #FFFFFF 6%) 0%,
+    var(--vermilion) 100%
+  );
+  border-color: var(--vermilion);
+  color: var(--on-vermilion);
+  box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--vermilion) 45%, transparent);
+}
+
+.folio-ribbon-toggle[aria-pressed="true"]:hover:not(:disabled) {
+  color: var(--on-vermilion);
+  border-color: color-mix(in srgb, var(--vermilion) 65%, var(--white));
+}
+
+.folio-ribbon-toggle__tail {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 8px;
+  width: 16px;
+  height: 16px;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0%, transparent 32%, rgba(0, 0, 0, 0.16) 100%),
+    color-mix(in srgb, var(--ink-3) 34%, var(--paper-subtle));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+  opacity: 0.72;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.16));
+  transition:
+    height 260ms var(--ease-out),
+    opacity 200ms var(--ease-std),
+    background 220ms var(--ease-std),
+    filter 220ms var(--ease-std);
+}
+
+.folio-ribbon-toggle:hover:not(:disabled) .folio-ribbon-toggle__tail {
+  height: 24px;
+  opacity: 0.94;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0%, transparent 32%, rgba(0, 0, 0, 0.18) 100%),
+    color-mix(in srgb, var(--vermilion) 78%, var(--paper-raised));
+  filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--vermilion) 38%, rgba(0, 0, 0, 0.22)));
+}
+
+.folio-ribbon-toggle[aria-pressed="true"] .folio-ribbon-toggle__tail {
+  height: 36px;
+  opacity: 1;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.2) 0%, transparent 28%, rgba(255, 255, 255, 0.12) 52%, rgba(0, 0, 0, 0.22) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--vermilion) 86%, #000000 14%) 0%, var(--vermilion) 64%, color-mix(in srgb, var(--vermilion) 78%, #000000 22%) 100%);
+  filter: drop-shadow(0 4px 6px color-mix(in srgb, var(--vermilion) 34%, rgba(0, 0, 0, 0.28)));
+}
+
+.folio-ribbon-toggle[aria-pressed="true"]:hover:not(:disabled) .folio-ribbon-toggle__tail {
+  height: 41px;
 }
 
 .folio-input,
@@ -524,10 +803,54 @@ body {
   transform: rotate(-90deg);
 }
 
-/* Range slider styling */
+/* Tactile cross-browser range slider styling matched to each theme's accent ink */
 input[type="range"].folio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 24px;
   accent-color: var(--violet);
   cursor: pointer;
+}
+
+input[type="range"].folio-range::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--violet) 22%, var(--rule));
+  border: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+}
+
+input[type="range"].folio-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  margin-top: -7px;
+  border-radius: 999px;
+  background: var(--violet);
+  border: 2px solid var(--paper-raised);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28), 0 0 0 1px color-mix(in srgb, var(--violet) 65%, transparent);
+  transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-std);
+}
+
+input[type="range"].folio-range:hover::-webkit-slider-thumb {
+  transform: scale(1.08);
+}
+
+input[type="range"].folio-range::-moz-range-track {
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--violet) 22%, var(--rule));
+  border: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+}
+
+input[type="range"].folio-range::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--violet);
+  border: 2px solid var(--paper-raised);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28), 0 0 0 1px color-mix(in srgb, var(--violet) 65%, transparent);
 }
 
 /* Dialog backdrop */
@@ -582,35 +905,130 @@ dialog.folio-drawer[open] {
   animation: folio-drawer-in 180ms var(--ease-out);
 }
 
-/* Tactile Leather-Bound Journal craft (strictly scoped to leather-journal) */
+/* ============================================================================
+   Atelier Open-Book Leather-Bound Journal (strictly scoped to leather-journal)
+   ============================================================================ */
 :root[data-theme="leather-journal"] {
   --paper-aging: 0.45;
   --paper-grain-opacity: 0.072;
   --paper-vignette-alpha: 0.108;
   --paper-warmth-alpha: 0.063;
   --paper-edge-alpha: 0.144;
+  background-color: var(--desk-bg);
 }
 
+/* Smoked-walnut sunlit studio desk backdrop so the luminous open book leaps off the screen */
 :root[data-theme="leather-journal"] body {
+  background-color: var(--desk-bg);
+  background-image:
+    radial-gradient(ellipse 84% 460px at 50% 44px, var(--desk-glow) 0%, transparent 72%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.42) 100%);
+  background-attachment: fixed;
+}
+
+:root[data-theme="leather-journal"] main {
+  position: relative;
+  isolation: isolate;
+  padding-bottom: 40px;
+}
+
+/* Spread spacing on the studio desk */
+:root[data-theme="leather-journal"] .folio-spread {
+  border-bottom: 0;
+  padding-top: 22px;
+  padding-bottom: 22px;
+}
+
+:root[data-theme="leather-journal"] .folio-spread--first {
+  padding-top: 74px;
+}
+
+@media (min-width: 768px) {
+  :root[data-theme="leather-journal"] .folio-spread--first {
+    padding-top: 82px;
+  }
+}
+
+/* Open Leather-Bound Book Volume: stitched leather cover + stacked pages + luminous cotton paper */
+:root[data-theme="leather-journal"] main .folio-container {
+  position: relative;
+  max-width: min(1240px, calc(100% - 28px));
+  margin-left: auto;
+  margin-right: auto;
+  padding: 26px 22px;
+  border-radius: 3px;
   background-color: var(--paper);
   background-image:
-    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, #FFFFFF 34%, transparent) 0%, transparent 62%),
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, #FFFFFF 55%, transparent) 0%, transparent 58%),
     linear-gradient(
       180deg,
-      rgba(196, 148, 76, calc(var(--paper-warmth-alpha, 0.063) * 0.55)) 0%,
-      rgba(168, 118, 52, var(--paper-warmth-alpha, 0.063)) 100%
+      rgba(196, 148, 76, calc(var(--paper-warmth-alpha, 0.063) * 0.48)) 0%,
+      rgba(168, 118, 52, calc(var(--paper-warmth-alpha, 0.063) * 0.92)) 100%
     );
-  background-repeat: no-repeat, no-repeat;
-  background-size: 100% 420px, 100% 100%;
+  border: 1px solid color-mix(in srgb, var(--page-edge-3) 78%, transparent);
+  box-shadow:
+    /* Crisp stacked page-edge thickness along left & right book margins */
+    -3px 0 0 -1px var(--page-edge-1),
+    -4px 0 0 -1px var(--page-edge-3),
+    -7px 0 0 -2px var(--page-edge-2),
+    -8px 0 0 -2px var(--page-edge-3),
+    3px 0 0 -1px var(--page-edge-1),
+    4px 0 0 -1px var(--page-edge-3),
+    7px 0 0 -2px var(--page-edge-2),
+    8px 0 0 -2px var(--page-edge-3),
+    /* Adjustable warm archival vignette around the cotton paper perimeter */
+    inset 0 0 84px rgba(108, 66, 24, var(--paper-vignette-alpha, 0.108)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
-/* Adjustable cotton-fiber paper texture grain overlay (pointer-events: none) */
-:root[data-theme="leather-journal"] body::before {
+@media (min-width: 768px) {
+  :root[data-theme="leather-journal"] main .folio-container {
+    max-width: min(1240px, calc(100% - 56px));
+    padding: 36px 40px;
+  }
+}
+
+@media (min-width: 1200px) {
+  :root[data-theme="leather-journal"] main .folio-container {
+    padding: 40px 48px;
+  }
+}
+
+/* Hand-stitched outer leather cover board protruding behind the stacked pages */
+:root[data-theme="leather-journal"] main .folio-container::before {
   content: "";
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  inset: -10px -12px;
+  z-index: -1;
+  border-radius: 7px;
   pointer-events: none;
-  z-index: 1;
+  background-color: var(--leather-cover);
+  background-image:
+    linear-gradient(155deg, color-mix(in srgb, #FFFFFF 8%, transparent) 0%, transparent 40%, rgba(0, 0, 0, 0.24) 100%),
+    linear-gradient(180deg, var(--leather-cover) 0%, var(--leather-cover-deep) 100%);
+  border: 1px solid color-mix(in srgb, var(--leather-stitch) 38%, transparent);
+  box-shadow:
+    inset 0 0 0 3px var(--leather-cover),
+    inset 0 0 0 4px color-mix(in srgb, var(--leather-stitch) 45%, transparent),
+    0 24px 58px rgba(0, 0, 0, 0.56),
+    0 6px 16px rgba(0, 0, 0, 0.34);
+}
+
+@media (min-width: 768px) {
+  :root[data-theme="leather-journal"] main .folio-container::before {
+    inset: -12px -18px;
+    border-radius: 8px;
+  }
+}
+
+/* Adjustable cotton-fiber paper texture grain overlay strictly on the open paper pages */
+:root[data-theme="leather-journal"] main .folio-container::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0.35'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
   background-repeat: repeat;
   background-size: 180px 180px;
@@ -619,21 +1037,11 @@ dialog.folio-drawer[open] {
   transition: opacity 140ms var(--ease-std);
 }
 
-/* Adjustable vintage sepia vignette warmth around page margins (pointer-events: none) */
-:root[data-theme="leather-journal"] body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-  background-image: radial-gradient(
-    ellipse at 50% 44%,
-    transparent 44%,
-    rgba(154, 104, 44, calc(var(--paper-vignette-alpha, 0.108) * 0.6)) 76%,
-    rgba(104, 64, 24, var(--paper-edge-alpha, 0.144)) 100%
-  );
-  box-shadow: inset 0 0 96px rgba(98, 60, 22, var(--paper-vignette-alpha, 0.108));
-  transition: box-shadow 140ms var(--ease-std);
+/* Give Encrypted Diary standalone section clean vertical spacing on the desk */
+:root[data-theme="leather-journal"] main > section.folio-container,
+:root[data-theme="leather-journal"] main > div > section.folio-container {
+  margin-top: 24px;
+  margin-bottom: 24px;
 }
 
 /* Live paper aging + fountain ink preview swatch inside Leather-Bound Journal settings */
@@ -668,28 +1076,163 @@ dialog.folio-drawer[open] {
   opacity: calc(var(--paper-grain-opacity, 0.072) * 1.35);
 }
 
-/* Subtle brass-thread stitched seam along espresso leather top binding */
+/* Stitched leather top binding bar with subtle antique-gold foil wordmark */
 :root[data-theme="leather-journal"] header.fixed {
+  background: linear-gradient(180deg, var(--leather-cover) 0%, var(--leather-cover-deep) 100%) !important;
   box-shadow:
-    inset 0 -3px 0 color-mix(in srgb, #000000 22%, transparent),
-    0 2px 10px color-mix(in srgb, #231B14 14%, transparent);
-  border-bottom: 1px dashed color-mix(in srgb, #C8A978 42%, transparent);
+    inset 0 -3px 0 rgba(0, 0, 0, 0.28),
+    0 4px 18px rgba(0, 0, 0, 0.42);
+  border-bottom: 1px dashed color-mix(in srgb, var(--leather-stitch) 58%, transparent);
 }
 
-/* Soft open-book center gutter fold on desktop two-page spread */
+:root[data-theme="leather-journal"] header.fixed a.font-display {
+  color: var(--leather-foil) !important;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* Warm parchment & antique-gold Sign in button on the stitched leather masthead */
+:root[data-theme="leather-journal"] header.fixed > div > div:last-child > button:last-child {
+  background: linear-gradient(180deg, #FAF2E1 0%, #EFE2C8 100%) !important;
+  color: var(--leather-cover-deep) !important;
+  border-color: color-mix(in srgb, var(--leather-foil) 75%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+/* Tucked-in linen bookplate aesthetic for the introductory note inside the open journal */
+:root[data-theme="leather-journal"] aside[aria-label="About Folio Journal"] {
+  background: color-mix(in srgb, var(--paper-inset) 48%, var(--paper-raised)) !important;
+  border-left: 3px solid var(--leather-stitch) !important;
+}
+
+/* Matching embossed leather colophon footer (high-contrast cream & antique brass) */
+:root[data-theme="leather-journal"] footer {
+  background: linear-gradient(180deg, var(--leather-cover-deep) 0%, var(--leather-cover) 100%);
+  border-top: 1px dashed color-mix(in srgb, var(--leather-stitch) 50%, transparent) !important;
+  color: #DFD2BE !important;
+}
+
+:root[data-theme="leather-journal"] footer .font-display {
+  color: var(--leather-foil) !important;
+}
+
+:root[data-theme="leather-journal"] footer button,
+:root[data-theme="leather-journal"] footer a {
+  color: #F5ECDC !important;
+}
+
+:root[data-theme="leather-journal"] footer button:hover,
+:root[data-theme="leather-journal"] footer a:hover {
+  color: var(--leather-foil) !important;
+}
+
+/* Soft curved open-book center spine gutter fold on desktop two-page spread */
 @media (min-width: 1024px) {
   :root[data-theme="leather-journal"] .folio-spine-grid--spined::before {
-    width: 14px;
-    margin-left: -7px;
+    width: 38px;
+    margin-left: -19px;
     background: linear-gradient(
       to right,
       transparent 0%,
-      color-mix(in srgb, #2B1D14 7%, transparent) 44%,
-      var(--rule) 50%,
-      color-mix(in srgb, #2B1D14 5%, transparent) 56%,
+      color-mix(in srgb, #2B180E 6%, transparent) 26%,
+      color-mix(in srgb, #2B180E 15%, transparent) 47%,
+      color-mix(in srgb, #2B180E 24%, transparent) 50%,
+      color-mix(in srgb, #2B180E 11%, transparent) 54%,
+      color-mix(in srgb, #2B180E 4%, transparent) 74%,
       transparent 100%
     );
   }
+}
+
+/* Crisp hardware button & segmented control states (harmonized leather & oxblood accents) */
+:root[data-theme="leather-journal"] .folio-seg-btn {
+  background: color-mix(in srgb, var(--paper-raised) 76%, transparent);
+  border-color: color-mix(in srgb, var(--rule) 92%, transparent);
+}
+
+:root[data-theme="leather-journal"] .folio-seg-btn:hover {
+  background: var(--paper-raised);
+  border-color: color-mix(in srgb, var(--leather-stitch) 78%, var(--violet-ink));
+  color: var(--violet-ink);
+}
+
+:root[data-theme="leather-journal"] .folio-seg-btn[aria-pressed="true"] {
+  background: var(--violet);
+  color: var(--on-violet);
+  border-color: var(--violet);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+:root[data-theme="leather-journal"] .folio-seg-btn[aria-pressed="true"]:hover {
+  background: var(--violet);
+  color: var(--on-violet);
+  border-color: var(--leather-foil);
+}
+
+/* Match Daily Energy active segment with its warm Venetian oxblood / bronze readout */
+:root[data-theme="leather-journal"] .folio-seg-group[aria-label="Daily energy rating"] .folio-seg-btn[aria-pressed="true"] {
+  background: var(--vermilion);
+  color: var(--on-vermilion);
+  border-color: var(--vermilion);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+:root[data-theme="leather-journal"] .folio-seg-group[aria-label="Daily energy rating"] .folio-seg-btn[aria-pressed="true"]:hover {
+  background: var(--vermilion);
+  color: var(--on-vermilion);
+  border-color: var(--leather-foil);
+}
+
+/* Burnished antique-brass thumb accent on Leather-Bound Journal range sliders */
+:root[data-theme="leather-journal"] input[type="range"].folio-range::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--violet) 32%, var(--rule)) 0%,
+    color-mix(in srgb, var(--leather-stitch) 38%, var(--rule)) 100%
+  );
+  border-color: color-mix(in srgb, var(--violet) 26%, var(--rule));
+}
+
+:root[data-theme="leather-journal"] input[type="range"].folio-range::-webkit-slider-thumb {
+  background: linear-gradient(180deg, var(--leather-cover) 0%, var(--leather-cover-deep) 100%);
+  border: 2px solid var(--leather-foil);
+  box-shadow: 0 2px 5px rgba(29, 21, 16, 0.34);
+}
+
+:root[data-theme="leather-journal"] input[type="range"].folio-range::-moz-range-thumb {
+  background: linear-gradient(180deg, var(--leather-cover) 0%, var(--leather-cover-deep) 100%);
+  border: 2px solid var(--leather-foil);
+  box-shadow: 0 2px 5px rgba(29, 21, 16, 0.34);
+}
+
+:root[data-theme="leather-journal"] .folio-seg-btn,
+:root[data-theme="leather-journal"] .folio-btn-primary,
+:root[data-theme="leather-journal"] .folio-btn-outline,
+:root[data-theme="leather-journal"] .folio-hover-lift {
+  --hover-glow: var(--leather-stitch);
+}
+
+:root[data-theme="leather-journal"] .folio-btn-primary {
+  background: linear-gradient(180deg, var(--leather-cover) 0%, var(--leather-cover-deep) 100%);
+  color: #FDF8EE;
+  border-color: color-mix(in srgb, var(--leather-stitch) 65%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 2px 6px rgba(29, 21, 16, 0.22);
+}
+
+:root[data-theme="leather-journal"] .folio-btn-primary:hover:not(:disabled) {
+  opacity: 1;
+  filter: brightness(1.09);
+  border-color: var(--leather-foil);
+}
+
+:root[data-theme="leather-journal"] .folio-btn-outline {
+  background: color-mix(in srgb, var(--paper-raised) 70%, transparent);
+}
+
+:root[data-theme="leather-journal"] .folio-btn-outline:hover:not(:disabled) {
+  background: var(--paper-raised);
+  border-color: color-mix(in srgb, var(--leather-stitch) 75%, var(--violet-ink));
 }
 
 /* Fountain-pen nib stroke weights (Fine / Medium / Broad) for Leather-Bound Journal */
@@ -706,7 +1249,7 @@ dialog.folio-drawer[open] {
   --ink-nib-weight: 400;
   --ink-nib-tracking: -0.008em;
   --ink-nib-opsz: 14;
-  --ink-nib-color: #2E241B;
+  --ink-nib-color: #2A2018;
   --ink-nib-size: 15.5px;
   --ink-nib-diary-size: 16.5px;
 }
@@ -715,7 +1258,7 @@ dialog.folio-drawer[open] {
   --ink-nib-weight: 475;
   --ink-nib-tracking: 0em;
   --ink-nib-opsz: 20;
-  --ink-nib-color: #231B14;
+  --ink-nib-color: #1D1510;
   --ink-nib-size: 16px;
   --ink-nib-diary-size: 17px;
 }
@@ -724,12 +1267,41 @@ dialog.folio-drawer[open] {
   --ink-nib-weight: 585;
   --ink-nib-tracking: 0.006em;
   --ink-nib-opsz: 32;
-  --ink-nib-color: #16100A;
+  --ink-nib-color: #120C08;
   --ink-nib-size: 16.75px;
   --ink-nib-diary-size: 17.75px;
 }
 
-/* Faint horizontal ruled notebook lines aligned with serif writing baselines */
+/* Open-leaf stationery inputs on Today's page (replaces boxy web-form feel with real paper craft) */
+:root[data-theme="leather-journal"] #entry-title {
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid var(--rule);
+  padding: 6px 2px 9px;
+  font-size: 21px;
+  line-height: 1.3;
+  box-shadow: none;
+}
+
+:root[data-theme="leather-journal"] #entry-title:focus {
+  border-bottom-color: var(--violet);
+}
+
+:root[data-theme="leather-journal"] #entry-highlight {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 94%, transparent);
+  padding: 7px 2px 8px;
+  font-style: italic;
+  box-shadow: none;
+}
+
+:root[data-theme="leather-journal"] #entry-highlight:focus {
+  background: color-mix(in srgb, var(--paper-raised) 50%, transparent);
+  border-bottom-color: var(--violet);
+}
+
+/* Classic stationery ruled notebook sheet with warm Venetian-crimson vertical margin rule */
 :root[data-theme="leather-journal"] .folio-textarea {
   font-family: var(--font-display);
   font-size: var(--ink-nib-size);
@@ -740,18 +1312,38 @@ dialog.folio-drawer[open] {
   line-height: 28px;
   padding-top: 10px;
   padding-bottom: 14px;
-  background-color: var(--paper-raised);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0px,
-    transparent 27px,
-    color-mix(in srgb, var(--violet) 16%, transparent) 27px,
-    color-mix(in srgb, var(--violet) 16%, transparent) 28px
-  );
-  background-attachment: local;
-  background-position: 0 9px;
-  border-color: var(--rule);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #FFFFFF 70%, transparent);
+  padding-left: 42px;
+  padding-right: 40px;
+  background-color: color-mix(in srgb, var(--paper-raised) 54%, transparent);
+  background-image:
+    linear-gradient(
+      to right,
+      transparent 0px,
+      transparent 29px,
+      color-mix(in srgb, var(--vermilion) 34%, transparent) 29px,
+      color-mix(in srgb, var(--vermilion) 34%, transparent) 30px,
+      transparent 30px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 27px,
+      color-mix(in srgb, var(--violet) 16%, transparent) 27px,
+      color-mix(in srgb, var(--violet) 16%, transparent) 28px
+    );
+  background-attachment: local, local;
+  background-position: 0 0, 0 9px;
+  border-left: 0;
+  border-right: 0;
+  border-top: 1px solid color-mix(in srgb, var(--rule) 72%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 88%, transparent);
+  box-shadow: none;
+}
+
+:root[data-theme="leather-journal"] .folio-textarea:focus {
+  background-color: color-mix(in srgb, var(--paper-raised) 82%, transparent);
+  border-top-color: var(--violet);
+  border-bottom-color: var(--violet);
 }
 
 :root[data-theme="leather-journal"] #entry-title,
@@ -792,7 +1384,7 @@ dialog.folio-drawer[open] {
   background-position: 0 2px;
 }
 
-/* Restrained oxblood silk ribbon bookmark notch on editorial writing & reading sheets */
+/* Venetian oxblood woven silk ribbon bookmark with subtle sheen & realistic page drop shadow */
 :root[data-theme="leather-journal"] .folio-ribbon-sheet {
   position: relative;
 }
@@ -801,16 +1393,19 @@ dialog.folio-drawer[open] {
   content: "";
   position: absolute;
   top: 0;
-  right: 20px;
-  width: 14px;
-  height: 32px;
-  background: linear-gradient(180deg, #862222 0%, var(--vermilion) 65%, #7A1E1E 100%);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  right: 22px;
+  width: 16px;
+  height: 40px;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0%, transparent 25%, rgba(255, 255, 255, 0.1) 50%, rgba(0, 0, 0, 0.18) 100%),
+    linear-gradient(180deg, #7C181B 0%, var(--vermilion) 62%, #6D1417 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  filter: drop-shadow(0 3px 4px rgba(29, 21, 16, 0.24));
   pointer-events: none;
-  opacity: 0.92;
+  z-index: 3;
 }
 
-/* Open-book silk ribbon bookmark tucked at the top of Today's two-page spread */
+/* Open-book silk ribbon bookmark draped neatly from the top of the spine gutter */
 :root[data-theme="leather-journal"] .folio-ribbon-spread {
   position: relative;
 }
@@ -820,21 +1415,174 @@ dialog.folio-drawer[open] {
   position: absolute;
   top: -12px;
   right: 8px;
-  width: 14px;
-  height: 34px;
-  background: linear-gradient(180deg, #862222 0%, var(--vermilion) 65%, #7A1E1E 100%);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  width: 17px;
+  height: 46px;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0%, transparent 25%, rgba(255, 255, 255, 0.12) 50%, rgba(0, 0, 0, 0.2) 100%),
+    linear-gradient(180deg, #7C181B 0%, var(--vermilion) 64%, #6D1417 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  filter: drop-shadow(0 4px 5px rgba(29, 21, 16, 0.26));
   pointer-events: none;
-  opacity: 0.92;
+  z-index: 3;
 }
 
 @media (min-width: 1024px) {
   :root[data-theme="leather-journal"] .folio-ribbon-spread::after {
-    top: -16px;
+    top: -18px;
     left: 50%;
     right: auto;
     transform: translateX(-50%);
   }
+}
+
+/* ============================================================================
+   Kyoto Mist — Clean, Calm & Eye-Catching Porcelain Sanctuary (strictly scoped)
+   ============================================================================ */
+:root[data-theme="kyoto-mist"] body {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse 84% 420px at 50% 0%, rgba(140, 206, 193, 0.24) 0%, transparent 70%),
+    radial-gradient(ellipse 65% 360px at 90% 90%, rgba(212, 165, 146, 0.11) 0%, transparent 72%);
+  background-attachment: fixed;
+}
+
+:root[data-theme="kyoto-mist"] header.fixed {
+  background: linear-gradient(180deg, rgba(24, 74, 71, 0.96) 0%, rgba(19, 61, 58, 0.96) 100%) !important;
+  backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 -1px 0 rgba(194, 232, 223, 0.22),
+    0 6px 24px rgba(14, 46, 44, 0.14);
+}
+
+:root[data-theme="kyoto-mist"] header.fixed > div > div:last-child > button:last-child {
+  border-radius: 7px;
+  background: #F4FAF8 !important;
+  color: #13403D !important;
+  border-color: rgba(255, 255, 255, 0.6) !important;
+}
+
+:root[data-theme="kyoto-mist"] .folio-spread {
+  border-bottom: 0;
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+
+:root[data-theme="kyoto-mist"] .folio-spread--first {
+  padding-top: 68px;
+}
+
+:root[data-theme="kyoto-mist"] main .folio-container {
+  max-width: min(1280px, calc(100% - 28px));
+  background: var(--paper-raised);
+  border: 1px solid #D8E5DF;
+  border-radius: 14px;
+  padding: 26px 22px;
+  box-shadow:
+    0 12px 34px rgba(18, 56, 52, 0.055),
+    0 1px 3px rgba(18, 56, 52, 0.04);
+}
+
+@media (min-width: 768px) {
+  :root[data-theme="kyoto-mist"] main .folio-container {
+    max-width: min(1280px, calc(100% - 56px));
+    padding: 36px 40px;
+  }
+}
+
+:root[data-theme="kyoto-mist"] main > section.folio-container,
+:root[data-theme="kyoto-mist"] main > div > section.folio-container {
+  margin-top: 22px;
+  margin-bottom: 22px;
+}
+
+:root[data-theme="kyoto-mist"] .folio-btn-primary,
+:root[data-theme="kyoto-mist"] .folio-btn-outline,
+:root[data-theme="kyoto-mist"] .folio-input,
+:root[data-theme="kyoto-mist"] .folio-textarea {
+  border-radius: 8px;
+}
+
+:root[data-theme="kyoto-mist"] .folio-btn-primary {
+  background: linear-gradient(180deg, #1E6B62 0%, #16534C 100%);
+  border-color: #16534C;
+  box-shadow: 0 4px 12px rgba(22, 83, 76, 0.22);
+}
+
+:root[data-theme="kyoto-mist"] .folio-btn-outline {
+  background: #FAFDFC;
+  border-color: #D2E0DA;
+}
+
+:root[data-theme="kyoto-mist"] .folio-btn-outline:hover {
+  background: #EDF5F2;
+  border-color: var(--violet);
+  color: var(--violet-ink);
+}
+
+:root[data-theme="kyoto-mist"] .folio-seg-group {
+  border-radius: 9px;
+  overflow: visible;
+  border: 0;
+}
+
+:root[data-theme="kyoto-mist"] .folio-seg-btn {
+  border: 1px solid #D2E0DA;
+  background: #FAFDFC;
+}
+
+:root[data-theme="kyoto-mist"] .folio-seg-btn:first-child {
+  border-top-left-radius: 9px;
+  border-bottom-left-radius: 9px;
+}
+
+:root[data-theme="kyoto-mist"] .folio-seg-btn:last-child {
+  border-top-right-radius: 9px;
+  border-bottom-right-radius: 9px;
+}
+
+:root[data-theme="kyoto-mist"] .folio-seg-btn[aria-pressed="true"] {
+  background: var(--violet);
+  color: var(--on-violet);
+  border-color: var(--violet);
+}
+
+:root[data-theme="kyoto-mist"] .folio-seg-btn[aria-pressed="true"]:hover {
+  background: var(--violet);
+  color: var(--on-violet);
+  border-color: var(--violet-300);
+}
+
+:root[data-theme="kyoto-mist"] .folio-seg-group[aria-label="Daily energy rating"] .folio-seg-btn[aria-pressed="true"] {
+  background: var(--vermilion);
+  color: var(--on-vermilion);
+  border-color: var(--vermilion);
+}
+
+:root[data-theme="kyoto-mist"] .folio-seg-group[aria-label="Daily energy rating"] .folio-seg-btn[aria-pressed="true"]:hover {
+  background: var(--vermilion);
+  color: var(--on-vermilion);
+  border-color: color-mix(in srgb, var(--vermilion) 65%, #FFFFFF);
+}
+
+:root[data-theme="kyoto-mist"] .folio-ribbon-toggle {
+  border-radius: 6px;
+}
+
+:root[data-theme="kyoto-mist"] aside[aria-label="About Folio Journal"] {
+  border-radius: 10px;
+  background: #F4FAF8 !important;
+  border-color: #D4E4DE !important;
+}
+
+:root[data-theme="kyoto-mist"] dialog.folio-dialog {
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(14, 42, 40, 0.24);
+}
+
+:root[data-theme="kyoto-mist"] footer {
+  background: #E9F2EE;
+  border-top: 1px solid #D1E0D9 !important;
+  color: var(--ink-2) !important;
 }
 
 /* Over-the-shoulder discreet privacy veil */
@@ -851,5 +1599,13 @@ dialog.folio-drawer[open] {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+  .folio-seg-btn:hover,
+  .folio-btn-primary:hover,
+  .folio-btn-outline:hover,
+  .folio-hover-lift:hover,
+  .folio-ribbon-toggle:hover {
+    transform: none !important;
+    animation: none !important;
   }
 }

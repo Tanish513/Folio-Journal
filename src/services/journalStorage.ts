@@ -22,12 +22,14 @@ import {
   type UserProfile,
 } from '../types/journal';
 import { sanitizeEntry, sanitizeStringList } from '../utils/analytics';
+import { parseStoredEntries, removeSyncedDatesFromLocal } from '../utils/entrySync';
 import { buildSampleEntries } from '../utils/seedData';
 import { DEFAULT_THEME, isThemeId } from '../utils/themes';
 
 const LOCAL_ENTRIES_KEY = 'folio.journal.entries.v1';
 const LOCAL_HABITS_KEY = 'folio.journal.habits.v1';
 const LOCAL_SEEDED_KEY = 'folio.journal.seeded.v1';
+const CLOUD_CACHE_PREFIX = 'folio.journal.cloudCache.v1.';
 
 // ---- Local Preview Persistence (for instant use before Google sign-in) ----
 
@@ -57,20 +59,35 @@ export function saveLocalHabits(habits: string[]): string[] {
   return cleaned;
 }
 
+/**
+ * Pure read-only lookup of entries currently stored in anonymous localStorage.
+ * Never mutates localStorage or seeds sample entries (safe for render/useMemo and sign-in sync checks).
+ */
+export function readStoredLocalEntries(): JournalEntry[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_ENTRIES_KEY);
+    return parseStoredEntries(raw) ?? [];
+  } catch {
+    return [];
+  }
+}
+
 export function loadLocalEntries(todayIso: string): JournalEntry[] {
   try {
     const raw = localStorage.getItem(LOCAL_ENTRIES_KEY);
     const wasSeeded = localStorage.getItem(LOCAL_SEEDED_KEY) === '1';
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed.map((item) => sanitizeEntry(item as JournalEntry));
-      }
+    const parsed = parseStoredEntries(raw);
+    if (parsed !== null) {
+      return parsed;
     }
     if (!wasSeeded) {
       const seeded = buildSampleEntries(todayIso);
-      localStorage.setItem(LOCAL_ENTRIES_KEY, JSON.stringify(seeded));
-      localStorage.setItem(LOCAL_SEEDED_KEY, '1');
+      try {
+        localStorage.setItem(LOCAL_ENTRIES_KEY, JSON.stringify(seeded));
+        localStorage.setItem(LOCAL_SEEDED_KEY, '1');
+      } catch {
+        // Ignore storage write errors in restricted browsing modes
+      }
       return seeded;
     }
   } catch {
@@ -79,12 +96,78 @@ export function loadLocalEntries(todayIso: string): JournalEntry[] {
   return [];
 }
 
-export function saveLocalEntries(entries: JournalEntry[]): void {
+export function saveLocalEntries(entries: JournalEntry[]): boolean {
   try {
     localStorage.setItem(LOCAL_ENTRIES_KEY, JSON.stringify(entries));
     localStorage.setItem(LOCAL_SEEDED_KEY, '1');
+    return true;
   } catch {
-    // Ignore storage write errors
+    return false;
+  }
+}
+
+/**
+ * Removes personal entries whose dates are already persisted (or deleted) in cloud
+ * from anonymous localStorage so they are not re-uploaded on subsequent sign-ins.
+ */
+export function pruneLocalSyncedEntries(dates: string[]): void {
+  if (dates.length === 0) return;
+  try {
+    const raw = localStorage.getItem(LOCAL_ENTRIES_KEY);
+    const current = parseStoredEntries(raw);
+    if (!current || current.length === 0) return;
+    const next = removeSyncedDatesFromLocal(current, new Set(dates));
+    if (next.length !== current.length) {
+      localStorage.setItem(LOCAL_ENTRIES_KEY, JSON.stringify(next));
+      localStorage.setItem(LOCAL_SEEDED_KEY, '1');
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+// ---- Per-user local cache of signed-in cloud entries (for instant hydration & offline fallback) ----
+
+export function loadCloudCacheEntries(uid: string): JournalEntry[] {
+  if (!uid) return [];
+  try {
+    const raw = localStorage.getItem(`${CLOUD_CACHE_PREFIX}${uid}`);
+    const parsed = parseStoredEntries(raw);
+    return parsed ? parsed.map((e) => ({ ...e, isSample: false })) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCloudCacheEntries(uid: string, entries: JournalEntry[]): boolean {
+  if (!uid) return false;
+  try {
+    const clean = entries.filter((e) => !e.isSample);
+    localStorage.setItem(`${CLOUD_CACHE_PREFIX}${uid}`, JSON.stringify(clean));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearCloudCacheEntries(uid?: string): void {
+  try {
+    if (uid) {
+      localStorage.removeItem(`${CLOUD_CACHE_PREFIX}${uid}`);
+      return;
+    }
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(CLOUD_CACHE_PREFIX)) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage errors
   }
 }
 
@@ -92,6 +175,7 @@ export function clearAllLocalJournalData(options: { keepSeedSentinel?: boolean }
   try {
     localStorage.removeItem(LOCAL_ENTRIES_KEY);
     localStorage.removeItem(LOCAL_HABITS_KEY);
+    clearCloudCacheEntries();
     if (options.keepSeedSentinel) {
       localStorage.setItem(LOCAL_SEEDED_KEY, '1');
     } else {
