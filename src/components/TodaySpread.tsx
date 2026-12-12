@@ -42,6 +42,8 @@ interface TodaySpreadProps {
   saving: boolean;
   discreetMode: boolean;
   hasPasscodeLock: boolean;
+  hasEncryptedVault?: boolean;
+  isVaultUnlocked?: boolean;
   personalEntryCount: number;
   isHogwarts?: boolean;
   hogwartsHouseName?: string;
@@ -62,6 +64,7 @@ interface TodaySpreadProps {
   onToggleWizardingLight?: () => void;
   onToggleDiscreet: () => void;
   onLockNow: () => void;
+  onLockVault?: () => void;
   onWriteInDiary: (dateIso: string) => void;
 }
 
@@ -109,6 +112,8 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
   saving,
   discreetMode,
   hasPasscodeLock,
+  hasEncryptedVault = false,
+  isVaultUnlocked = false,
   personalEntryCount,
   isHogwarts = false,
   hogwartsHouseName = 'Gryffindor',
@@ -129,6 +134,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
   onToggleWizardingLight,
   onToggleDiscreet,
   onLockNow,
+  onLockVault,
   onWriteInDiary,
 }) => {
   const [draft, setDraft] = useState<JournalEntry>(() => createDraft(selectedDate, existingEntry));
@@ -376,6 +382,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
     [entries, habits, rollupPeriod, selectedDate, todayIso, draft]
   );
 
+  const isE2eeActive = hasEncryptedVault && isVaultUnlocked;
   const saveStatusText =
     autosaveState === 'saving' || saving
       ? 'Saving…'
@@ -383,8 +390,12 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
         ? 'Saving…'
         : autosaveState === 'saved'
           ? isSignedIn
-            ? 'Saved to cloud'
-            : 'Saved'
+            ? isE2eeActive
+              ? 'Saved to cloud (E2EE)'
+              : 'Saved to cloud'
+            : isE2eeActive
+              ? 'Saved (E2EE)'
+              : 'Saved'
           : autosaveState === 'error'
             ? 'Save failed'
             : null;
@@ -524,6 +535,8 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                 personalEntryCount={personalEntryCount}
                 discreetMode={discreetMode}
                 hasPasscodeLock={hasPasscodeLock}
+                hasEncryptedVault={hasEncryptedVault}
+                isVaultUnlocked={isVaultUnlocked}
                 isHogwarts={isHogwarts}
                 houseCupPoints={houseCupPoints}
                 wizardingLight={wizardingLight}
@@ -534,6 +547,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                 onOpenGuide={onOpenGuide}
                 onToggleDiscreet={onToggleDiscreet}
                 onLockNow={onLockNow}
+                onLockVault={onLockVault}
                 onOpenHouseCup={onOpenHouseCup}
                 onToggleWizardingLight={onToggleWizardingLight}
               />

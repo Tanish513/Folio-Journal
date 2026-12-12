@@ -114,6 +114,7 @@ export function sanitizeEntry(entry: JournalEntry): JournalEntry {
     tasks,
     isMilestone: Boolean(entry.isMilestone),
     isSample: entry.isSample,
+    isEncrypted: entry.isEncrypted,
     createdAtMs: entry.createdAtMs,
     updatedAtMs: entry.updatedAtMs,
   };

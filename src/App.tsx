@@ -47,22 +47,37 @@ import {
 } from './utils/hogwartsSpells';
 import {
   clearAllLocalJournalData,
+  clearCloudCacheEntries,
+  clearLocalPlaintextEntries,
   deleteAllCloudEntries,
   deleteCloudEntry,
   ensureUserProfile,
   fetchCloudEntries,
   loadCloudCacheEntries,
+  loadLocalEncryptedRecords,
   loadLocalEntries,
   loadLocalHabits,
+  migratePlaintextCloudEntriesToEncrypted,
   pruneLocalSyncedEntries,
   readStoredLocalEntries,
   saveCloudCacheEntries,
+  saveLocalEncryptedRecords,
   saveLocalEntries,
   saveLocalHabits,
   seedCloudSampleEntries,
   updateUserProfileFields,
   upsertCloudEntry,
 } from './services/journalStorage';
+import {
+  decryptJournalEntriesFromLocalVault,
+  encryptJournalEntriesForLocalVault,
+} from './utils/journalCrypto';
+import {
+  loadDiaryVault,
+  LOCAL_DIARY_UID,
+  saveDiaryVault,
+} from './diary/storage';
+import type { DiaryVaultRecord, UnlockedDiarySession } from './diary/types';
 import { TopBand } from './components/TopBand';
 import { TodaySpread } from './components/TodaySpread';
 import { CalendarSpread } from './components/CalendarSpread';
@@ -72,6 +87,7 @@ import { ControlPanelModal } from './components/ControlPanelModal';
 import { SiteGuideModal, type GuideSectionTarget } from './components/SiteGuideModal';
 import { SecurityPrivacyModal } from './components/SecurityPrivacyModal';
 import { JournalLockScreen } from './components/JournalLockScreen';
+import { JournalVaultGate } from './components/JournalVaultGate';
 import { MyEntriesDrawer } from './components/MyEntriesDrawer';
 import { EntryReaderModal } from './components/EntryReaderModal';
 import { MemoryJarModal } from './components/MemoryJarModal';
@@ -164,9 +180,22 @@ export default function App() {
   });
   const [unreadDiarySharedCount, setUnreadDiarySharedCount] = useState(0);
 
+  // Unified zero-knowledge Folio Vault state shared across Journal & Private Diary
+  const [vault, setVault] = useState<DiaryVaultRecord | null>(null);
+  const [vaultLoading, setVaultLoading] = useState<boolean>(true);
+  const [vaultSession, setVaultSession] = useState<UnlockedDiarySession | null>(null);
+  const [lockedEncryptedCount, setLockedEncryptedCount] = useState<number>(
+    () => loadLocalEncryptedRecords().length
+  );
+  const [migratingE2ee, setMigratingE2ee] = useState<boolean>(false);
+
   // Refs to prevent stale async auth/cloud sync callbacks from clobbering newly saved entries
   const entriesRef = useRef<JournalEntry[]>(entries);
   entriesRef.current = entries;
+  const vaultRef = useRef<DiaryVaultRecord | null>(vault);
+  vaultRef.current = vault;
+  const vaultSessionRef = useRef<UnlockedDiarySession | null>(vaultSession);
+  vaultSessionRef.current = vaultSession;
   const syncSeqRef = useRef(0);
   const prevUidRef = useRef<string | null>(null);
   const sessionSavedDatesRef = useRef<Set<string>>(new Set());
@@ -294,7 +323,7 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, [lockCredential, privacy.lockOnTabHide]);
 
-  // Listen to Firebase Auth state & hydrate private Firestore journal when signed in
+  // Listen to Firebase Auth state & hydrate private Firestore journal + unified Folio Vault
   useEffect(() => {
     let cancelled = false;
 
@@ -307,63 +336,106 @@ export default function App() {
 
       if (!nextUser) {
         const wasSignedIn = prevUidRef.current !== null;
+        if (prevUidRef.current) {
+          clearCloudCacheEntries(prevUidRef.current);
+        }
         prevUidRef.current = null;
         sessionSavedDatesRef.current.clear();
         setSyncing(false);
-        // Only reload anonymous localStorage when transitioning out of a signed-in session;
-        // on initial signed-out boot, entries are already hydrated and may include early saves.
+
         if (wasSignedIn) {
+          vaultSessionRef.current = null;
+          setVaultSession(null);
+        }
+
+        setVaultLoading(true);
+        const localVault = await loadDiaryVault(LOCAL_DIARY_UID, false).catch(() => null);
+        if (isStale()) return;
+        vaultRef.current = localVault;
+        setVault(localVault);
+        setVaultLoading(false);
+
+        const localEncrypted = loadLocalEncryptedRecords();
+        if (localVault && !vaultSessionRef.current && localEncrypted.length > 0) {
+          setLockedEncryptedCount(localEncrypted.length);
+          commitEntries([]);
+        } else if (wasSignedIn) {
+          setLockedEncryptedCount(localVault ? localEncrypted.length : 0);
           setHabits(loadLocalHabits());
-          commitEntries(loadLocalEntries(todayIso));
+          commitEntries(localEncrypted.length > 0 ? [] : loadLocalEntries(todayIso));
+        } else {
+          setLockedEncryptedCount(localVault && !vaultSessionRef.current ? localEncrypted.length : 0);
         }
         return;
       }
 
       const previousUid = prevUidRef.current;
       prevUidRef.current = nextUser.uid;
-      if (previousUid && previousUid !== nextUser.uid) {
+      if (previousUid !== nextUser.uid) {
         sessionSavedDatesRef.current.clear();
-      }
-
-      // Immediately surface any cached cloud entries + personal local entries while Firestore loads
-      const cachedForUser = loadCloudCacheEntries(nextUser.uid);
-      const storedLocal = readStoredLocalEntries();
-      const optimisticEntries = buildCloudOfflineFallback({
-        cachedCloudEntries: cachedForUser,
-        localEntries: storedLocal,
-        currentStateEntries: entriesRef.current,
-        sessionSavedDates: sessionSavedDatesRef.current,
-      });
-      if (optimisticEntries.length > 0) {
-        commitEntries(optimisticEntries);
+        vaultSessionRef.current = null;
+        setVaultSession(null);
       }
 
       setSyncing(true);
+      setVaultLoading(true);
       setNotice(null);
+
       try {
-        const profile = await ensureUserProfile(
-          nextUser.uid,
-          nextUser.displayName || 'Journal Owner',
-          loadStoredTheme()
-        );
+        const [profile, cloudVault] = await Promise.all([
+          ensureUserProfile(
+            nextUser.uid,
+            nextUser.displayName || 'Journal Owner',
+            loadStoredTheme()
+          ),
+          loadDiaryVault(nextUser.uid, true).catch(() => null),
+        ]);
         if (isStale()) return;
+
+        vaultRef.current = cloudVault;
+        setVault(cloudVault);
+        setVaultLoading(false);
+
+        if (cloudVault) {
+          // Never keep plaintext cloud cache in localStorage when a zero-knowledge Vault is configured
+          clearCloudCacheEntries(nextUser.uid);
+        } else {
+          // Optimistically surface cached cloud entries only for non-E2EE accounts
+          const cachedForUser = loadCloudCacheEntries(nextUser.uid);
+          const storedLocal = readStoredLocalEntries();
+          const optimisticEntries = buildCloudOfflineFallback({
+            cachedCloudEntries: cachedForUser,
+            localEntries: storedLocal,
+            currentStateEntries: entriesRef.current,
+            sessionSavedDates: sessionSavedDatesRef.current,
+          });
+          if (optimisticEntries.length > 0) {
+            commitEntries(optimisticEntries);
+          }
+        }
 
         setTheme(profile.theme || DEFAULT_THEME);
         setHabits(profile.habits.length > 0 ? profile.habits : [...DEFAULT_HABITS]);
 
-        const cloudEntries = await fetchCloudEntries(nextUser.uid);
+        const activeDmk = vaultSessionRef.current?.dmk ?? null;
+        const cloudResult = await fetchCloudEntries(nextUser.uid, activeDmk);
         if (isStale()) return;
 
-        const cloudDates = new Set(cloudEntries.map((e) => e.date));
-        const unsyncedLocal = readStoredLocalEntries().filter(
-          (e) => !e.isSample && !cloudDates.has(e.date)
-        );
+        setLockedEncryptedCount(cloudResult.lockedEncryptedCount);
+
+        // Only auto-upload unsynced plaintext local entries when no vault is locked
+        // (avoids silently uploading plaintext into an E2EE account while its vault is locked)
+        const canUploadUnsynced = !cloudVault || Boolean(activeDmk);
+        const cloudDates = new Set(cloudResult.entries.map((e) => e.date));
+        const unsyncedLocal = canUploadUnsynced
+          ? readStoredLocalEntries().filter((e) => !e.isSample && !cloudDates.has(e.date))
+          : [];
 
         const uploaded: JournalEntry[] = [];
         const failedUploads: JournalEntry[] = [];
         for (const item of unsyncedLocal.slice(0, 25)) {
           try {
-            const saved = await upsertCloudEntry(nextUser.uid, item);
+            const saved = await upsertCloudEntry(nextUser.uid, item, activeDmk);
             if (isStale()) return;
             uploaded.push(saved);
           } catch (uploadErr) {
@@ -377,7 +449,7 @@ export default function App() {
           pruneLocalSyncedEntries(uploaded.map((u) => u.date));
         }
 
-        const confirmedCloudMap = new Map(cloudEntries.map((e) => [e.date, e]));
+        const confirmedCloudMap = new Map(cloudResult.entries.map((e) => [e.date, e]));
         for (const u of uploaded) {
           confirmedCloudMap.set(u.date, u);
         }
@@ -391,7 +463,11 @@ export default function App() {
         });
 
         commitEntries(reconciled);
-        saveCloudCacheEntries(nextUser.uid, reconciled);
+        if (!cloudVault) {
+          saveCloudCacheEntries(nextUser.uid, reconciled);
+        } else {
+          clearCloudCacheEntries(nextUser.uid);
+        }
 
         for (const date of confirmedCloudMap.keys()) {
           sessionSavedDatesRef.current.delete(date);
@@ -399,7 +475,9 @@ export default function App() {
 
         if (uploaded.length > 0 && failedUploads.length === 0) {
           setNotice(
-            `Synced ${uploaded.length} ${uploaded.length === 1 ? 'entry' : 'entries'} from this device to your private cloud journal.`
+            activeDmk
+              ? `Encrypted and synced ${uploaded.length} local ${uploaded.length === 1 ? 'entry' : 'entries'} to your private cloud.`
+              : `Synced ${uploaded.length} ${uploaded.length === 1 ? 'entry' : 'entries'} from this device to your private cloud journal.`
           );
         } else if (failedUploads.length > 0) {
           setNotice(
@@ -409,6 +487,7 @@ export default function App() {
       } catch (err) {
         if (isStale()) return;
         console.error(err);
+        setVaultLoading(false);
         const fallback = buildCloudOfflineFallback({
           cachedCloudEntries: loadCloudCacheEntries(nextUser.uid),
           localEntries: readStoredLocalEntries(),
@@ -586,6 +665,7 @@ export default function App() {
       setSaving(true);
       setNotice(null);
       const clean = sanitizeEntry(draft);
+      const activeDmk = vaultSessionRef.current?.dmk ?? null;
       try {
         if (user) {
           await ensureUserProfile(
@@ -593,28 +673,50 @@ export default function App() {
             user.displayName || 'Journal Owner',
             loadStoredTheme()
           );
-          const saved = await upsertCloudEntry(user.uid, clean);
+          const saved = await upsertCloudEntry(user.uid, clean, activeDmk);
           sessionSavedDatesRef.current.add(saved.date);
           const next = upsertEntryInList(entriesRef.current, saved);
           commitEntries(next);
-          saveCloudCacheEntries(user.uid, next);
+          if (vaultRef.current) {
+            clearCloudCacheEntries(user.uid);
+          } else {
+            saveCloudCacheEntries(user.uid, next);
+          }
           pruneLocalSyncedEntries([saved.date]);
           return { ok: true };
         } else {
+          const isLocalE2ee = Boolean(activeDmk && vaultRef.current);
           const saved: JournalEntry = {
             ...clean,
             isSample: false,
+            isEncrypted: isLocalE2ee,
             updatedAtMs: Date.now(),
             createdAtMs: clean.createdAtMs ?? Date.now(),
           };
           sessionSavedDatesRef.current.add(saved.date);
           const next = upsertEntryInList(entriesRef.current, saved);
           commitEntries(next);
-          const persisted = saveLocalEntries(next);
-          if (!persisted) {
-            setNotice(
-              'Entry saved for this session, but browser storage is full or restricted. Export a backup or sign in to keep it.'
+
+          if (isLocalE2ee && activeDmk) {
+            const encryptedRecords = await encryptJournalEntriesForLocalVault(
+              next,
+              LOCAL_DIARY_UID,
+              activeDmk
             );
+            const persisted = saveLocalEncryptedRecords(encryptedRecords);
+            clearLocalPlaintextEntries();
+            if (!persisted) {
+              setNotice(
+                'Entry encrypted for this session, but browser storage is full or restricted. Export a backup or sign in to keep it.'
+              );
+            }
+          } else {
+            const persisted = saveLocalEntries(next);
+            if (!persisted) {
+              setNotice(
+                'Entry saved for this session, but browser storage is full or restricted. Export a backup or sign in to keep it.'
+              );
+            }
           }
           return { ok: true };
         }
@@ -642,8 +744,20 @@ export default function App() {
         const next = entriesRef.current.filter((e) => e.date !== date);
         commitEntries(next);
         if (user) {
-          saveCloudCacheEntries(user.uid, next);
+          if (vaultRef.current) {
+            clearCloudCacheEntries(user.uid);
+          } else {
+            saveCloudCacheEntries(user.uid, next);
+          }
           pruneLocalSyncedEntries([date]);
+        } else if (vaultSessionRef.current && vaultRef.current) {
+          const encryptedRecords = await encryptJournalEntriesForLocalVault(
+            next,
+            LOCAL_DIARY_UID,
+            vaultSessionRef.current.dmk
+          );
+          saveLocalEncryptedRecords(encryptedRecords);
+          clearLocalPlaintextEntries();
         } else {
           saveLocalEntries(next);
         }
@@ -656,6 +770,198 @@ export default function App() {
     },
     [user, commitEntries]
   );
+
+  // ---- Unified Folio Vault Lifecycle (Shared with Journal & Private Diary) ----
+
+  const handleEncryptExistingEntries = useCallback(async () => {
+    const unlocked = vaultSessionRef.current;
+    if (!unlocked) return;
+    setMigratingE2ee(true);
+    setNotice(null);
+    try {
+      if (user) {
+        await ensureUserProfile(
+          user.uid,
+          user.displayName || 'Journal Owner',
+          loadStoredTheme()
+        );
+        const { migratedCount, failedCount } = await migratePlaintextCloudEntriesToEncrypted(
+          user.uid,
+          unlocked.dmk
+        );
+        clearCloudCacheEntries(user.uid);
+        const refreshed = await fetchCloudEntries(user.uid, unlocked.dmk);
+        commitEntries(refreshed.entries);
+        setLockedEncryptedCount(0);
+        if (migratedCount > 0) {
+          setNotice(
+            failedCount > 0
+              ? `Encrypted ${migratedCount} cloud entries (${failedCount} could not be encrypted yet).`
+              : `Encrypted ${migratedCount} existing cloud ${migratedCount === 1 ? 'entry' : 'entries'} with AES-256-GCM.`
+          );
+        }
+      } else {
+        const personal = entriesRef.current
+          .filter((e) => !e.isSample)
+          .map((e) => ({ ...e, isEncrypted: true }));
+        const records = await encryptJournalEntriesForLocalVault(
+          personal,
+          LOCAL_DIARY_UID,
+          unlocked.dmk
+        );
+        saveLocalEncryptedRecords(records);
+        clearLocalPlaintextEntries();
+        commitEntries(personal);
+        setLockedEncryptedCount(0);
+        setNotice(
+          records.length > 0
+            ? `Encrypted ${records.length} journal ${records.length === 1 ? 'entry' : 'entries'} on-device with AES-256-GCM.`
+            : 'End-to-end encryption is active for all new Journal entries.'
+        );
+      }
+    } catch (err) {
+      console.error(err);
+      setNotice('Could not encrypt existing entries right now. Please try again.');
+    } finally {
+      setMigratingE2ee(false);
+    }
+  }, [user, commitEntries]);
+
+  const handleVaultCreated = useCallback(
+    async (newVault: DiaryVaultRecord, unlocked: UnlockedDiarySession) => {
+      const isCloud = Boolean(user);
+      await saveDiaryVault(newVault, isCloud, false);
+      vaultRef.current = newVault;
+      vaultSessionRef.current = unlocked;
+      setVault(newVault);
+      setVaultSession(unlocked);
+      setVaultLoading(false);
+
+      // Automatically encrypt existing Journal entries so zero plaintext remains in storage
+      if (user) {
+        clearCloudCacheEntries(user.uid);
+        await ensureUserProfile(
+          user.uid,
+          user.displayName || 'Journal Owner',
+          loadStoredTheme()
+        );
+        const { migratedCount } = await migratePlaintextCloudEntriesToEncrypted(
+          user.uid,
+          unlocked.dmk
+        );
+        const refreshed = await fetchCloudEntries(user.uid, unlocked.dmk);
+        commitEntries(refreshed.entries);
+        setLockedEncryptedCount(0);
+        setNotice(
+          migratedCount > 0
+            ? `End-to-end encryption enabled and ${migratedCount} existing ${migratedCount === 1 ? 'entry' : 'entries'} encrypted.`
+            : 'End-to-end encryption enabled for Journal & Private Diary.'
+        );
+      } else {
+        const personal = entriesRef.current
+          .filter((e) => !e.isSample)
+          .map((e) => ({ ...e, isEncrypted: true }));
+        const records = await encryptJournalEntriesForLocalVault(
+          personal,
+          LOCAL_DIARY_UID,
+          unlocked.dmk
+        );
+        saveLocalEncryptedRecords(records);
+        clearLocalPlaintextEntries();
+        commitEntries(personal);
+        setLockedEncryptedCount(0);
+        setNotice(
+          records.length > 0
+            ? `End-to-end encryption enabled and ${records.length} ${records.length === 1 ? 'entry' : 'entries'} encrypted on-device.`
+            : 'End-to-end encryption enabled for Journal & Private Diary.'
+        );
+      }
+    },
+    [user, commitEntries]
+  );
+
+  const handleVaultUnlocked = useCallback(
+    async (unlocked: UnlockedDiarySession, updatedVault?: DiaryVaultRecord) => {
+      const isCloud = Boolean(user);
+      if (updatedVault) {
+        await saveDiaryVault(updatedVault, isCloud, true);
+        vaultRef.current = updatedVault;
+        setVault(updatedVault);
+      }
+      vaultSessionRef.current = unlocked;
+      setVaultSession(unlocked);
+
+      if (user) {
+        setSyncing(true);
+        try {
+          clearCloudCacheEntries(user.uid);
+          const cloudResult = await fetchCloudEntries(user.uid, unlocked.dmk);
+          const cloudDates = new Set(cloudResult.entries.map((e) => e.date));
+          const unsyncedLocal = readStoredLocalEntries().filter(
+            (e) => !e.isSample && !cloudDates.has(e.date)
+          );
+          const uploaded: JournalEntry[] = [];
+          for (const item of unsyncedLocal.slice(0, 25)) {
+            try {
+              const saved = await upsertCloudEntry(user.uid, item, unlocked.dmk);
+              uploaded.push(saved);
+            } catch {
+              // Keep locally if upload fails
+            }
+          }
+          if (uploaded.length > 0) {
+            pruneLocalSyncedEntries(uploaded.map((u) => u.date));
+          }
+          const byDate = new Map(cloudResult.entries.map((e) => [e.date, e]));
+          for (const u of uploaded) byDate.set(u.date, u);
+          const merged = Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date));
+          commitEntries(merged);
+          setLockedEncryptedCount(0);
+        } finally {
+          setSyncing(false);
+        }
+      } else {
+        const localRecs = loadLocalEncryptedRecords();
+        const { entries: decrypted } = await decryptJournalEntriesFromLocalVault(
+          localRecs,
+          LOCAL_DIARY_UID,
+          unlocked.dmk
+        );
+        const byDate = new Map(decrypted.map((e) => [e.date, e]));
+        // Merge any unencrypted personal entries that were still in localStorage
+        for (const plain of readStoredLocalEntries()) {
+          if (!plain.isSample && !byDate.has(plain.date)) {
+            byDate.set(plain.date, { ...plain, isEncrypted: false });
+          }
+        }
+        const merged = Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date));
+        commitEntries(merged);
+        setLockedEncryptedCount(0);
+      }
+    },
+    [user, commitEntries]
+  );
+
+  const handleLockVault = useCallback(() => {
+    vaultSessionRef.current = null;
+    setVaultSession(null);
+    setMyEntriesOpen(false);
+    setQuickReadingState(null);
+    setMemoryJarOpen(false);
+
+    if (user) {
+      clearCloudCacheEntries(user.uid);
+      const encryptedInMemory = entriesRef.current.filter((e) => e.isEncrypted).length;
+      setLockedEncryptedCount((prev) => Math.max(prev, encryptedInMemory));
+      commitEntries(entriesRef.current.filter((e) => !e.isEncrypted));
+    } else {
+      const localRecs = loadLocalEncryptedRecords();
+      setLockedEncryptedCount(localRecs.length);
+      if (localRecs.length > 0) {
+        commitEntries([]);
+      }
+    }
+  }, [user, commitEntries]);
 
   const handleUpdateHabits = useCallback(
     async (nextHabits: string[]) => {
@@ -696,17 +1002,20 @@ export default function App() {
   }, [user, commitEntries]);
 
   const handleLoadSampleEntries = useCallback(async () => {
+    const activeDmk = vaultSessionRef.current?.dmk ?? null;
     if (user) {
       setSyncing(true);
       try {
-        const seeded = await seedCloudSampleEntries(user.uid, todayIso);
+        const seeded = await seedCloudSampleEntries(user.uid, todayIso, activeDmk);
         const byDate = new Map(entriesRef.current.map((e) => [e.date, e]));
         for (const s of seeded) {
           if (!byDate.has(s.date)) byDate.set(s.date, s);
         }
         const merged = Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date));
         commitEntries(merged);
-        saveCloudCacheEntries(user.uid, merged);
+        if (!vaultRef.current) {
+          saveCloudCacheEntries(user.uid, merged);
+        }
       } finally {
         setSyncing(false);
       }
@@ -717,7 +1026,9 @@ export default function App() {
       for (const p of personal) byDate.set(p.date, p);
       const merged = Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date));
       commitEntries(merged);
-      saveLocalEntries(merged);
+      if (!vaultRef.current) {
+        saveLocalEntries(merged);
+      }
     }
   }, [user, todayIso, commitEntries]);
 
@@ -725,17 +1036,20 @@ export default function App() {
     if (!user) return;
     const localEntries = readStoredLocalEntries().filter((e) => !e.isSample);
     if (localEntries.length === 0) return;
+    const activeDmk = vaultSessionRef.current?.dmk ?? null;
     setSyncing(true);
     try {
       const uploadedDates: string[] = [];
       for (const item of localEntries.slice(0, 20)) {
-        await upsertCloudEntry(user.uid, item);
+        await upsertCloudEntry(user.uid, item, activeDmk);
         uploadedDates.push(item.date);
       }
       pruneLocalSyncedEntries(uploadedDates);
-      const refreshed = await fetchCloudEntries(user.uid);
-      commitEntries(refreshed);
-      saveCloudCacheEntries(user.uid, refreshed);
+      const refreshed = await fetchCloudEntries(user.uid, activeDmk);
+      commitEntries(refreshed.entries);
+      if (!vaultRef.current) {
+        saveCloudCacheEntries(user.uid, refreshed.entries);
+      }
       setNotice(`Imported ${uploadedDates.length} local entries into your cloud journal.`);
     } finally {
       setSyncing(false);
@@ -811,6 +1125,7 @@ export default function App() {
     if (!user) {
       commitEntries([]);
       setHabits([...DEFAULT_HABITS]);
+      setLockedEncryptedCount(0);
     }
     setNotice('Local browser journal cache erased on this device.');
   }, [user, commitEntries]);
@@ -822,7 +1137,8 @@ export default function App() {
       const removed = await deleteAllCloudEntries(user.uid);
       sessionSavedDatesRef.current.clear();
       commitEntries([]);
-      saveCloudCacheEntries(user.uid, []);
+      clearCloudCacheEntries(user.uid);
+      setLockedEncryptedCount(0);
       setNotice(`Permanently deleted ${removed} cloud ${removed === 1 ? 'entry' : 'entries'}.`);
     } catch (err) {
       console.error(err);
@@ -837,26 +1153,40 @@ export default function App() {
       if (restoredHabits.length > 0) {
         await handleUpdateHabits(restoredHabits);
       }
+      const activeDmk = vaultSessionRef.current?.dmk ?? null;
       if (user) {
         setSyncing(true);
         try {
           for (const item of restoredEntries.slice(0, 60)) {
-            await upsertCloudEntry(user.uid, item);
+            await upsertCloudEntry(user.uid, item, activeDmk);
           }
-          const refreshed = await fetchCloudEntries(user.uid);
-          commitEntries(refreshed);
-          saveCloudCacheEntries(user.uid, refreshed);
+          const refreshed = await fetchCloudEntries(user.uid, activeDmk);
+          commitEntries(refreshed.entries);
+          if (!vaultRef.current) {
+            saveCloudCacheEntries(user.uid, refreshed.entries);
+          }
         } finally {
           setSyncing(false);
         }
       } else {
+        const isLocalE2ee = Boolean(activeDmk && vaultRef.current);
         const byDate = new Map(entriesRef.current.map((e) => [e.date, e]));
         for (const item of restoredEntries) {
-          byDate.set(item.date, { ...item, isSample: false });
+          byDate.set(item.date, { ...item, isSample: false, isEncrypted: isLocalE2ee });
         }
         const merged = Array.from(byDate.values()).sort((a, b) => b.date.localeCompare(a.date));
         commitEntries(merged);
-        saveLocalEntries(merged);
+        if (isLocalE2ee && activeDmk) {
+          const encryptedRecords = await encryptJournalEntriesForLocalVault(
+            merged,
+            LOCAL_DIARY_UID,
+            activeDmk
+          );
+          saveLocalEncryptedRecords(encryptedRecords);
+          clearLocalPlaintextEntries();
+        } else {
+          saveLocalEntries(merged);
+        }
       }
       setNotice(`Restored ${restoredEntries.length} ${restoredEntries.length === 1 ? 'entry' : 'entries'} from encrypted backup.`);
     },
@@ -1005,9 +1335,47 @@ export default function App() {
             pendingInviteCode={pendingDiaryInvite}
             onConsumedPendingInvite={() => setPendingDiaryInvite(null)}
             onUnreadSharedCountChange={setUnreadDiarySharedCount}
+            sharedVault={vault}
+            sharedSession={vaultSession}
+            sharedVaultLoading={vaultLoading}
+            onSharedVaultCreated={handleVaultCreated}
+            onSharedVaultUnlocked={handleVaultUnlocked}
+            onSharedVaultLocked={handleLockVault}
+          />
+        ) : vault && !vaultSession && lockedEncryptedCount > 0 ? (
+          <JournalVaultGate
+            vault={vault}
+            encryptedCount={lockedEncryptedCount}
+            isSignedIn={Boolean(user)}
+            onUnlocked={handleVaultUnlocked}
           />
         ) : (
           <div className="max-md:[&_.folio-spread--first]:!pt-5">
+            {vault && !vaultSession && (
+              <div
+                role="status"
+                className="mt-11 py-2 border-b text-xs"
+                style={{
+                  background: 'var(--paper-raised)',
+                  borderColor: 'var(--rule)',
+                  color: 'var(--ink-2)',
+                }}
+              >
+                <div className="folio-container flex flex-wrap items-center justify-between gap-3">
+                  <span>
+                    Your Folio Vault is locked — unlock it so new Journal entries save end-to-end encrypted.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPrivacyOpen(true)}
+                    className="bg-transparent border-0 p-0 text-xs font-medium underline underline-offset-4 cursor-pointer"
+                    style={{ color: 'var(--violet-ink)' }}
+                  >
+                    Unlock Vault
+                  </button>
+                </div>
+              </div>
+            )}
             {/* Mobile-only non-sticky Journal tab strip */}
             <nav
               aria-label="Journal views"
@@ -1055,6 +1423,8 @@ export default function App() {
                 saving={saving}
                 discreetMode={privacy.discreetMode}
                 hasPasscodeLock={Boolean(lockCredential)}
+                hasEncryptedVault={Boolean(vault)}
+                isVaultUnlocked={Boolean(vaultSession)}
                 personalEntryCount={personalEntryCount}
                 isHogwarts={isHogwartsActive}
                 hogwartsHouseName={activeHouseDef.name}
@@ -1075,6 +1445,7 @@ export default function App() {
                 onToggleWizardingLight={handleToggleWizardingLight}
                 onToggleDiscreet={() => handleUpdatePrivacy({ discreetMode: !privacy.discreetMode })}
                 onLockNow={handleLockNow}
+                onLockVault={handleLockVault}
                 onWriteInDiary={handleOpenDiaryForDate}
               />
             )}
@@ -1237,14 +1608,30 @@ export default function App() {
       <SecurityPrivacyModal
         open={privacyOpen}
         user={user}
+        vaultUid={user?.uid || LOCAL_DIARY_UID}
         entries={entries}
         habits={habits}
         privacy={privacy}
         lockCredential={lockCredential}
+        vault={vault}
+        isVaultUnlocked={Boolean(vaultSession)}
+        encryptedEntryCount={
+          vaultSession
+            ? entries.filter((e) => !e.isSample && e.isEncrypted).length
+            : lockedEncryptedCount
+        }
+        unencryptedEntryCount={
+          entries.filter((e) => !e.isSample && !e.isEncrypted).length
+        }
+        migratingE2ee={migratingE2ee}
         onClose={() => setPrivacyOpen(false)}
         onUpdatePrivacy={handleUpdatePrivacy}
         onSetLockCredential={handleSetLockCredential}
         onLockNow={handleLockNow}
+        onVaultCreated={handleVaultCreated}
+        onVaultUnlocked={handleVaultUnlocked}
+        onLockVault={handleLockVault}
+        onEncryptExistingEntries={handleEncryptExistingEntries}
         onRestoreBackup={handleRestoreBackup}
         onEraseLocalData={handleEraseLocalData}
         onEraseCloudData={handleEraseCloudData}

@@ -132,7 +132,7 @@ service cloud.firestore {
         && (listVal.size() == 0 || isValidDailyTaskItem(listVal[0]));
     }
 
-    function isValidJournalEntry(data, userId, entryId) {
+    function isValidPlaintextJournalEntry(data, userId, entryId) {
       return data.keys().hasAll([
           'uid', 'date', 'title', 'body', 'highlight', 'prompt',
           'mood', 'energy', 'sleepHours', 'completedHabits', 'tags',
@@ -164,6 +164,33 @@ service cloud.firestore {
         && data.isMilestone is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function isValidEncryptedJournalEntry(data, userId, entryId) {
+      return data.keys().hasAll([
+          'uid', 'date', 'encrypted', 'encVersion', 'ciphertext', 'iv', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'date', 'encrypted', 'encVersion', 'ciphertext', 'iv', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidDateId(data.date)
+        && data.date == entryId
+        && data.encrypted is bool && data.encrypted == true
+        && data.encVersion is int && data.encVersion == 1
+        && data.ciphertext is string && data.ciphertext.size() >= 16 && data.ciphertext.size() <= 900000
+        && data.iv is string && data.iv.size() >= 8 && data.iv.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJournalEntry(data, userId, entryId) {
+      return isValidEncryptedJournalEntry(data, userId, entryId)
+        || isValidPlaintextJournalEntry(data, userId, entryId);
     }
 
     // ---- Separate Encrypted Diary Validation Blueprints ----
@@ -344,14 +371,36 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'title', 'body', 'highlight', 'prompt', 'mood', 'energy',
-              'sleepHours', 'completedHabits', 'tags', 'logs', 'tasks', 'isMilestone', 'updatedAt'
-            ])
-            || incoming().diff(existing()).affectedKeys().hasOnly(['isMilestone', 'updatedAt'])
-            || incoming().diff(existing()).affectedKeys().hasOnly(['completedHabits', 'updatedAt'])
-            || incoming().diff(existing()).affectedKeys().hasOnly(['logs', 'mood', 'energy', 'updatedAt'])
-            || incoming().diff(existing()).affectedKeys().hasOnly(['tasks', 'updatedAt'])
+            (
+              isValidEncryptedJournalEntry(incoming(), userId, entryId)
+              && 'encrypted' in existing() && existing().encrypted == true
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'ciphertext', 'iv', 'encVersion', 'updatedAt'
+              ])
+            )
+            || (
+              isValidEncryptedJournalEntry(incoming(), userId, entryId)
+              && !('encrypted' in existing())
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'body', 'highlight', 'prompt', 'mood', 'energy',
+                'sleepHours', 'completedHabits', 'tags', 'logs', 'tasks', 'isMilestone',
+                'encrypted', 'encVersion', 'ciphertext', 'iv', 'updatedAt'
+              ])
+            )
+            || (
+              !('encrypted' in existing())
+              && isValidPlaintextJournalEntry(incoming(), userId, entryId)
+              && (
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'title', 'body', 'highlight', 'prompt', 'mood', 'energy',
+                  'sleepHours', 'completedHabits', 'tags', 'logs', 'tasks', 'isMilestone', 'updatedAt'
+                ])
+                || incoming().diff(existing()).affectedKeys().hasOnly(['isMilestone', 'updatedAt'])
+                || incoming().diff(existing()).affectedKeys().hasOnly(['completedHabits', 'updatedAt'])
+                || incoming().diff(existing()).affectedKeys().hasOnly(['logs', 'mood', 'energy', 'updatedAt'])
+                || incoming().diff(existing()).affectedKeys().hasOnly(['tasks', 'updatedAt'])
+              )
+            )
           )
           && exists(/databases/$(database)/documents/users/$(userId));
 

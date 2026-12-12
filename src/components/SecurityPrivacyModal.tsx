@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import type { JournalEntry } from '../types/journal';
+import type { DiaryVaultRecord, UnlockedDiarySession } from '../diary/types';
 import { exportEntriesToCsv } from '../utils/analytics';
 import {
   decryptJournalBackup,
@@ -25,18 +26,29 @@ import {
   type PrivacySettings,
   type StoredLockCredential,
 } from '../utils/privacySecurity';
+import { JournalE2eeSection } from './JournalE2eeSection';
 
 interface SecurityPrivacyModalProps {
   open: boolean;
   user: User | null;
+  vaultUid: string;
   entries: JournalEntry[];
   habits: string[];
   privacy: PrivacySettings;
   lockCredential: StoredLockCredential | null;
+  vault: DiaryVaultRecord | null;
+  isVaultUnlocked: boolean;
+  encryptedEntryCount: number;
+  unencryptedEntryCount: number;
+  migratingE2ee: boolean;
   onClose: () => void;
   onUpdatePrivacy: (next: Partial<PrivacySettings>) => void;
   onSetLockCredential: (cred: StoredLockCredential | null) => void;
   onLockNow: () => void;
+  onVaultCreated: (vault: DiaryVaultRecord, session: UnlockedDiarySession) => Promise<void>;
+  onVaultUnlocked: (session: UnlockedDiarySession, updatedVault?: DiaryVaultRecord) => Promise<void>;
+  onLockVault: () => void;
+  onEncryptExistingEntries: () => Promise<void>;
   onRestoreBackup: (entries: JournalEntry[], habits: string[]) => Promise<void>;
   onEraseLocalData: () => void;
   onEraseCloudData: () => Promise<void>;
@@ -64,14 +76,24 @@ function downloadBlob(filename: string, content: string, mime: string): void {
 export const SecurityPrivacyModal: React.FC<SecurityPrivacyModalProps> = ({
   open,
   user,
+  vaultUid,
   entries,
   habits,
   privacy,
   lockCredential,
+  vault,
+  isVaultUnlocked,
+  encryptedEntryCount,
+  unencryptedEntryCount,
+  migratingE2ee,
   onClose,
   onUpdatePrivacy,
   onSetLockCredential,
   onLockNow,
+  onVaultCreated,
+  onVaultUnlocked,
+  onLockVault,
+  onEncryptExistingEntries,
   onRestoreBackup,
   onEraseLocalData,
   onEraseCloudData,
@@ -351,10 +373,19 @@ export const SecurityPrivacyModal: React.FC<SecurityPrivacyModalProps> = ({
                 <span className="block font-mono-tabular text-[11px] uppercase tracking-wider mb-1" style={{ color: 'var(--ink-3)' }}>
                   Storage boundary
                 </span>
-                <span className="block text-xs font-medium" style={{ color: 'var(--ink)' }}>
-                  {user
-                    ? 'Private cloud (owner-isolated Firestore)'
-                    : 'Local device storage only'}
+                <span
+                  className="block text-xs font-medium"
+                  style={{ color: vault ? 'var(--violet-ink)' : 'var(--ink)' }}
+                >
+                  {vault
+                    ? isVaultUnlocked
+                      ? user
+                        ? 'End-to-end encrypted cloud (AES-256-GCM)'
+                        : 'End-to-end encrypted local vault (AES-256-GCM)'
+                      : 'End-to-end encrypted (Vault locked)'
+                    : user
+                      ? 'Private cloud (unencrypted · enable E2EE below)'
+                      : 'Local device storage (enable E2EE below)'}
                 </span>
               </div>
               <div className="p-3.5 border-r border-b" style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)' }}>
@@ -392,7 +423,23 @@ export const SecurityPrivacyModal: React.FC<SecurityPrivacyModalProps> = ({
             </div>
           </section>
 
-          {/* 02. Journal Passcode Lock & Auto-Lock */}
+          {/* 02. End-to-End Encryption (Unified Folio Vault) */}
+          <JournalE2eeSection
+            vaultUid={vaultUid}
+            displayName={user?.displayName || 'Folio Writer'}
+            isSignedIn={Boolean(user)}
+            vault={vault}
+            isUnlocked={isVaultUnlocked}
+            encryptedCount={encryptedEntryCount}
+            unencryptedCount={unencryptedEntryCount}
+            migrating={migratingE2ee}
+            onVaultCreated={onVaultCreated}
+            onVaultUnlocked={onVaultUnlocked}
+            onLockVault={onLockVault}
+            onEncryptExistingEntries={onEncryptExistingEntries}
+          />
+
+          {/* 03. Journal Passcode Lock & Auto-Lock */}
           <section
             aria-labelledby="sp-lock-heading"
             className="pt-6 border-t flex flex-col gap-4"
@@ -402,7 +449,7 @@ export const SecurityPrivacyModal: React.FC<SecurityPrivacyModalProps> = ({
               <div className="flex items-center gap-2">
                 <KeyRound className="w-4 h-4" style={{ color: 'var(--violet-ink)' }} aria-hidden="true" />
                 <h3 id="sp-lock-heading" className="font-display text-lg m-0">
-                  02 · Journal passcode lock
+                  03 · Device screen lock
                 </h3>
               </div>
               {lockCredential && (
@@ -559,7 +606,7 @@ export const SecurityPrivacyModal: React.FC<SecurityPrivacyModalProps> = ({
             <div className="flex items-center gap-2">
               <EyeOff className="w-4 h-4" style={{ color: 'var(--violet-ink)' }} aria-hidden="true" />
               <h3 id="sp-discreet-heading" className="font-display text-lg m-0">
-                03 · Over-the-shoulder &amp; shared-device privacy
+                04 · Over-the-shoulder &amp; shared-device privacy
               </h3>
             </div>
 
@@ -613,7 +660,7 @@ export const SecurityPrivacyModal: React.FC<SecurityPrivacyModalProps> = ({
             <div className="flex items-center gap-2">
               <FileKey2 className="w-4 h-4" style={{ color: 'var(--violet-ink)' }} aria-hidden="true" />
               <h3 id="sp-data-heading" className="font-display text-lg m-0">
-                04 · Encrypted backups &amp; data control
+                05 · Encrypted backups &amp; data control
               </h3>
             </div>
 

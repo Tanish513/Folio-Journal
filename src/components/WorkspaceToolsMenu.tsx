@@ -19,6 +19,8 @@ interface WorkspaceToolsMenuProps {
   personalEntryCount: number;
   discreetMode: boolean;
   hasPasscodeLock: boolean;
+  hasEncryptedVault?: boolean;
+  isVaultUnlocked?: boolean;
   isHogwarts: boolean;
   houseCupPoints: number;
   wizardingLight: WizardingLightMode;
@@ -29,6 +31,7 @@ interface WorkspaceToolsMenuProps {
   onOpenGuide: () => void;
   onToggleDiscreet: () => void;
   onLockNow: () => void;
+  onLockVault?: () => void;
   onOpenHouseCup?: () => void;
   onToggleWizardingLight?: () => void;
 }
@@ -37,6 +40,8 @@ export const WorkspaceToolsMenu: React.FC<WorkspaceToolsMenuProps> = ({
   personalEntryCount,
   discreetMode,
   hasPasscodeLock,
+  hasEncryptedVault = false,
+  isVaultUnlocked = false,
   isHogwarts,
   houseCupPoints,
   wizardingLight,
@@ -47,6 +52,7 @@ export const WorkspaceToolsMenu: React.FC<WorkspaceToolsMenuProps> = ({
   onOpenGuide,
   onToggleDiscreet,
   onLockNow,
+  onLockVault,
   onOpenHouseCup,
   onToggleWizardingLight,
 }) => {
@@ -159,6 +165,19 @@ export const WorkspaceToolsMenu: React.FC<WorkspaceToolsMenuProps> = ({
               </>
             )}
           </button>
+
+          {hasEncryptedVault && isVaultUnlocked && onLockVault && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => runAndClose(onLockVault)}
+              className="w-full flex items-center gap-2 px-3.5 py-2 text-left text-xs bg-transparent border-0 cursor-pointer hover:opacity-80"
+              style={{ color: 'var(--violet-ink)' }}
+            >
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Lock encrypted vault</span>
+            </button>
+          )}
 
           {hasPasscodeLock && (
             <button

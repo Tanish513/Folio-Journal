@@ -103,3 +103,18 @@ test('JournalEntry optional intraday logs and daily tasks are bounded and synchr
   assert.match(rules, /!\('logs' in data\) \|\| isValidIntradayLogs\(data\.logs\)/);
   assert.match(rules, /!\('tasks' in data\) \|\| isValidDailyTasks\(data\.tasks\)/);
 });
+
+test('JournalEntry supports zero-knowledge AES-256-GCM encrypted envelopes and blocks downgrade to plaintext', () => {
+  assert.ok(blueprint.entities.JournalEntry.properties.encrypted, 'Missing encrypted in blueprint JournalEntry');
+  assert.ok(blueprint.entities.JournalEntry.properties.encVersion, 'Missing encVersion in blueprint JournalEntry');
+  assert.ok(blueprint.entities.JournalEntry.properties.ciphertext, 'Missing ciphertext in blueprint JournalEntry');
+  assert.ok(blueprint.entities.JournalEntry.properties.iv, 'Missing iv in blueprint JournalEntry');
+  assert.match(rules, /function isValidEncryptedJournalEntry\(data, userId, entryId\)/);
+  assert.match(rules, /data\.keys\(\)\.hasOnly\(\[\s*'uid', 'date', 'encrypted', 'encVersion', 'ciphertext', 'iv', 'createdAt', 'updatedAt'/);
+  assert.match(rules, /data\.encrypted is bool && data\.encrypted == true/);
+  assert.match(rules, /data\.encVersion is int && data\.encVersion == 1/);
+  assert.match(rules, /data\.ciphertext is string && data\.ciphertext\.size\(\) >= 16 && data\.ciphertext\.size\(\) <= 900000/);
+  assert.match(rules, /data\.iv is string && data\.iv\.size\(\) >= 8 && data\.iv\.size\(\) <= 64/);
+  assert.match(rules, /!\('encrypted' in existing\(\)\)[\s\S]*isValidPlaintextJournalEntry\(incoming\(\), userId, entryId\)/);
+});
+

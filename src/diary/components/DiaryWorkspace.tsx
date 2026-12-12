@@ -83,6 +83,12 @@ interface DiaryWorkspaceProps {
   pendingInviteCode: string | null;
   onConsumedPendingInvite: () => void;
   onUnreadSharedCountChange?: (count: number) => void;
+  sharedVault?: DiaryVaultRecord | null;
+  sharedSession?: UnlockedDiarySession | null;
+  sharedVaultLoading?: boolean;
+  onSharedVaultCreated?: (vault: DiaryVaultRecord, session: UnlockedDiarySession) => Promise<void> | void;
+  onSharedVaultUnlocked?: (session: UnlockedDiarySession, updatedVault?: DiaryVaultRecord) => Promise<void> | void;
+  onSharedVaultLocked?: () => void;
 }
 
 type DiarySubView = 'timeline' | 'calendar' | 'shared-with-me' | 'circle';
@@ -110,14 +116,21 @@ export const DiaryWorkspace: React.FC<DiaryWorkspaceProps> = ({
   pendingInviteCode,
   onConsumedPendingInvite,
   onUnreadSharedCountChange,
+  sharedVault,
+  sharedSession,
+  sharedVaultLoading,
+  onSharedVaultCreated,
+  onSharedVaultUnlocked,
+  onSharedVaultLocked,
 }) => {
   const activeUid = user?.uid || LOCAL_DIARY_UID;
   const activeName = user?.displayName || 'Folio Writer';
   const isCloud = Boolean(user);
+  const usesSharedVault = sharedVault !== undefined;
 
-  const [loadingVault, setLoadingVault] = useState(true);
-  const [vault, setVault] = useState<DiaryVaultRecord | null>(null);
-  const [session, setSession] = useState<UnlockedDiarySession | null>(null);
+  const [loadingVault, setLoadingVault] = useState(usesSharedVault ? Boolean(sharedVaultLoading) : true);
+  const [vault, setVault] = useState<DiaryVaultRecord | null>(usesSharedVault ? sharedVault ?? null : null);
+  const [session, setSession] = useState<UnlockedDiarySession | null>(sharedSession ?? null);
 
   const [friends, setFriends] = useState<DiaryFriend[]>([]);
   const [encryptedRecords, setEncryptedRecords] = useState<EncryptedDiaryRecord[]>([]);
@@ -137,6 +150,7 @@ export const DiaryWorkspace: React.FC<DiaryWorkspaceProps> = ({
   const [dismissedNotifyBanner, setDismissedNotifyBanner] = useState(false);
 
   const lastActivityRef = useRef<number>(Date.now());
+  const hydratedSessionRef = useRef<UnlockedDiarySession | null>(null);
 
   // Map daily journal entries by date for the read-only context strip (display only)
   const journalByDate = useMemo(() => {
@@ -148,7 +162,8 @@ export const DiaryWorkspace: React.FC<DiaryWorkspaceProps> = ({
   }, [journalEntries]);
 
   // Clear all decrypted content & keys from memory when locking
-  const lockDiary = useCallback(() => {
+  const clearLocalDiaryMemory = useCallback(() => {
+    hydratedSessionRef.current = null;
     setSession(null);
     setEntries([]);
     setEncryptedRecords([]);
@@ -156,11 +171,24 @@ export const DiaryWorkspace: React.FC<DiaryWorkspaceProps> = ({
     setSearchQuery('');
   }, []);
 
-  // Load vault metadata when user switches
+  const lockDiary = useCallback(() => {
+    clearLocalDiaryMemory();
+    onSharedVaultLocked?.();
+  }, [clearLocalDiaryMemory, onSharedVaultLocked]);
+
+  // Keep local mirror aligned with shared unified Folio Vault when provided by App
   useEffect(() => {
+    if (!usesSharedVault) return;
+    setVault(sharedVault ?? null);
+    setLoadingVault(Boolean(sharedVaultLoading));
+  }, [usesSharedVault, sharedVault, sharedVaultLoading]);
+
+  // Load vault metadata independently only when DiaryWorkspace is mounted standalone
+  useEffect(() => {
+    if (usesSharedVault) return;
     let cancelled = false;
     setLoadingVault(true);
-    lockDiary();
+    clearLocalDiaryMemory();
     loadDiaryVault(activeUid, isCloud)
       .then((loaded) => {
         if (!cancelled) {
@@ -177,7 +205,7 @@ export const DiaryWorkspace: React.FC<DiaryWorkspaceProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [activeUid, isCloud, lockDiary]);
+  }, [usesSharedVault, activeUid, isCloud, clearLocalDiaryMemory]);
 
   // Inactivity auto-lock timer
   useEffect(() => {
@@ -449,13 +477,36 @@ export const DiaryWorkspace: React.FC<DiaryWorkspaceProps> = ({
     }
   }, [session, pendingInviteCode, onConsumedPendingInvite]);
 
+  // Auto-hydrate Diary immediately if the unified Folio Vault was already unlocked from Journal
+  useEffect(() => {
+    if (!usesSharedVault) return;
+    if (!sharedSession) {
+      if (hydratedSessionRef.current !== null || session !== null) {
+        clearLocalDiaryMemory();
+      }
+      return;
+    }
+    if (hydratedSessionRef.current === sharedSession) return;
+    hydratedSessionRef.current = sharedSession;
+    setSession(sharedSession);
+    lastActivityRef.current = Date.now();
+    void seedSampleCircleFriendIfNeeded(activeUid, sharedSession.publicKeySpki).then(() =>
+      hydrateUnlockedDiary(sharedSession)
+    );
+  }, [usesSharedVault, sharedSession, session, activeUid, clearLocalDiaryMemory, hydrateUnlockedDiary]);
+
   const handleVaultCreated = async (
     newVault: DiaryVaultRecord,
     unlocked: UnlockedDiarySession
   ) => {
-    await saveDiaryVault(newVault, isCloud, false);
+    if (onSharedVaultCreated) {
+      await onSharedVaultCreated(newVault, unlocked);
+    } else {
+      await saveDiaryVault(newVault, isCloud, false);
+    }
     // Seed one optional real-E2EE sample friend & letter when circle is empty so sharing & letters are immediately explorable
     await seedSampleCircleFriendIfNeeded(activeUid, unlocked.publicKeySpki);
+    hydratedSessionRef.current = unlocked;
     setVault(newVault);
     setSession(unlocked);
     lastActivityRef.current = Date.now();
@@ -466,10 +517,13 @@ export const DiaryWorkspace: React.FC<DiaryWorkspaceProps> = ({
     unlocked: UnlockedDiarySession,
     updatedVault?: DiaryVaultRecord
   ) => {
-    if (updatedVault) {
+    if (onSharedVaultUnlocked) {
+      await onSharedVaultUnlocked(unlocked, updatedVault);
+    } else if (updatedVault) {
       await saveDiaryVault(updatedVault, isCloud, true);
       setVault(updatedVault);
     }
+    hydratedSessionRef.current = unlocked;
     setSession(unlocked);
     lastActivityRef.current = Date.now();
     await hydrateUnlockedDiary(unlocked);

@@ -151,6 +151,7 @@ export interface JournalEntry {
   tasks?: DailyTask[]; // <= 30 daily work/to-do tasks
   isMilestone: boolean;
   isSample?: boolean;
+  isEncrypted?: boolean;
   createdAtMs?: number;
   updatedAtMs?: number;
 }
