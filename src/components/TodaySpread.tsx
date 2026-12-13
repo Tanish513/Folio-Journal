@@ -152,8 +152,12 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
   const lastSavedFingerprintRef = useRef<string>(
     existingEntry ? serializeEntryForAutosave(createDraft(selectedDate, existingEntry)) : ''
   );
+  const hasPersistedRef = useRef<boolean>(Boolean(existingEntry));
   const autosaveTimerRef = useRef<number | null>(null);
   const pendingDraftRef = useRef<JournalEntry | null>(null);
+  const inFlightSavesRef = useRef<number>(0);
+  const editSeqRef = useRef<number>(0);
+  const localDirtyRef = useRef<boolean>(false);
 
   const clearAutosaveTimer = useCallback(() => {
     if (autosaveTimerRef.current !== null) {
@@ -163,69 +167,115 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
   }, []);
 
   const persistDraftNow = useCallback(
-    async (candidate: JournalEntry) => {
+    async (candidate: JournalEntry, allowBlankForExisting?: boolean) => {
       clearAutosaveTimer();
       pendingDraftRef.current = null;
 
-      if (!hasMeaningfulEntryContent(candidate)) {
-        setAutosaveState('idle');
-        setSaveError(null);
+      const isPersistedDay =
+        allowBlankForExisting ??
+        (hasPersistedRef.current && candidate.date === activeDateRef.current);
+
+      if (!isPersistedDay && !hasMeaningfulEntryContent(candidate)) {
+        if (activeDateRef.current === candidate.date) {
+          localDirtyRef.current = false;
+          setAutosaveState('idle');
+          setSaveError(null);
+        }
         return;
       }
 
       const fingerprint = serializeEntryForAutosave(candidate);
       if (fingerprint === lastSavedFingerprintRef.current) {
-        setAutosaveState('saved');
-        setSaveError(null);
-        return;
-      }
-
-      const check = validateEntry(candidate);
-      if (!check.valid) {
-        setSaveError(check.errors[0] || 'Could not save entry.');
-        setAutosaveState('error');
-        return;
-      }
-
-      setAutosaveState('saving');
-      setSaveError(null);
-      const result = await onSaveEntry(candidate);
-      if (result.ok) {
-        lastSavedFingerprintRef.current = fingerprint;
-        if (activeDateRef.current === candidate.date) {
+        if (
+          activeDateRef.current === candidate.date &&
+          !pendingDraftRef.current &&
+          inFlightSavesRef.current === 0
+        ) {
+          localDirtyRef.current = false;
           setAutosaveState('saved');
+          setSaveError(null);
         }
-      } else if (activeDateRef.current === candidate.date) {
-        setAutosaveState('error');
-        setSaveError(result.error || 'Could not save changes.');
+        return;
+      }
+
+      const check = validateEntry(candidate, { allowBlankCheckIn: isPersistedDay });
+      if (!check.valid) {
+        if (activeDateRef.current === candidate.date) {
+          setSaveError(check.errors[0] || 'Could not save entry.');
+          setAutosaveState('error');
+        }
+        return;
+      }
+
+      const seqAtStart = editSeqRef.current;
+      inFlightSavesRef.current += 1;
+      if (activeDateRef.current === candidate.date) {
+        setAutosaveState('saving');
+        setSaveError(null);
+      }
+
+      try {
+        const result = await onSaveEntry(candidate);
+        if (result.ok) {
+          if (activeDateRef.current === candidate.date) {
+            hasPersistedRef.current = true;
+            lastSavedFingerprintRef.current = fingerprint;
+            // Only mark clean/saved if no newer local edit happened while save was in flight
+            if (editSeqRef.current === seqAtStart && !pendingDraftRef.current) {
+              localDirtyRef.current = false;
+              setAutosaveState('saved');
+            }
+          }
+        } else if (activeDateRef.current === candidate.date) {
+          localDirtyRef.current = true;
+          setAutosaveState('error');
+          setSaveError(result.error || 'Could not save changes.');
+        }
+      } finally {
+        inFlightSavesRef.current = Math.max(0, inFlightSavesRef.current - 1);
       }
     },
     [clearAutosaveTimer, onSaveEntry]
   );
 
   const scheduleAutosave = useCallback(
-    (nextDraft: JournalEntry, mode: 'discrete' | 'text') => {
+    (nextDraft: JournalEntry, mode: 'discrete' | 'slider' | 'text') => {
       clearAutosaveTimer();
-      if (!hasMeaningfulEntryContent(nextDraft)) {
+      const isPersistedDay =
+        hasPersistedRef.current && nextDraft.date === activeDateRef.current;
+
+      if (!isPersistedDay && !hasMeaningfulEntryContent(nextDraft)) {
         pendingDraftRef.current = null;
+        localDirtyRef.current = false;
         setAutosaveState('idle');
         setSaveError(null);
         return;
       }
 
       const nextFingerprint = serializeEntryForAutosave(nextDraft);
-      if (nextFingerprint === lastSavedFingerprintRef.current) {
+      if (nextFingerprint === lastSavedFingerprintRef.current && inFlightSavesRef.current === 0) {
         pendingDraftRef.current = null;
+        localDirtyRef.current = false;
         setAutosaveState('saved');
         return;
       }
 
       pendingDraftRef.current = nextDraft;
+      localDirtyRef.current = true;
       setAutosaveState('pending');
       setSaveError(null);
 
-      // Coalesce rapid clicks (especially for cloud writes) while feeling instant
-      const delayMs = mode === 'text' ? 1100 : isSignedIn ? 750 : 300;
+      // Coalesce rapid clicks/slider drags while still feeling instant
+      const delayMs =
+        mode === 'text'
+          ? 1100
+          : mode === 'slider'
+            ? isSignedIn
+              ? 650
+              : 400
+            : isSignedIn
+              ? 750
+              : 300;
       autosaveTimerRef.current = window.setTimeout(() => {
         autosaveTimerRef.current = null;
         const latest = pendingDraftRef.current;
@@ -242,11 +292,15 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
     const dateChanged = activeDateRef.current !== selectedDate;
     if (dateChanged) {
       if (pendingDraftRef.current && pendingDraftRef.current.date === activeDateRef.current) {
-        void persistDraftNow(pendingDraftRef.current);
+        void persistDraftNow(pendingDraftRef.current, hasPersistedRef.current);
       }
       clearAutosaveTimer();
       activeDateRef.current = selectedDate;
+      editSeqRef.current += 1;
+      localDirtyRef.current = false;
+      hasPersistedRef.current = Boolean(existingEntry);
       const fresh = createDraft(selectedDate, existingEntry);
+      draftRef.current = fresh;
       setDraft(fresh);
       lastSavedFingerprintRef.current = existingEntry
         ? serializeEntryForAutosave(fresh)
@@ -256,15 +310,28 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
       return;
     }
 
-    // Same date: only adopt external existingEntry if there's no pending local edit
-    // and its content actually differs from our last saved snapshot
-    if (pendingDraftRef.current) return;
+    // Same date: NEVER clobber active, queued, or in-flight local edits
+    if (
+      pendingDraftRef.current !== null ||
+      inFlightSavesRef.current > 0 ||
+      localDirtyRef.current
+    ) {
+      return;
+    }
+
     const incomingDraft = createDraft(selectedDate, existingEntry);
     const incomingFingerprint = existingEntry
       ? serializeEntryForAutosave(incomingDraft)
       : '';
-    if (incomingFingerprint !== lastSavedFingerprintRef.current) {
+    const currentFingerprint = serializeEntryForAutosave(draftRef.current);
+
+    if (
+      incomingFingerprint !== lastSavedFingerprintRef.current &&
+      incomingFingerprint !== currentFingerprint
+    ) {
+      draftRef.current = incomingDraft;
       setDraft(incomingDraft);
+      hasPersistedRef.current = Boolean(existingEntry);
       lastSavedFingerprintRef.current = incomingFingerprint;
       setAutosaveState(existingEntry ? 'saved' : 'idle');
       setSaveError(null);
@@ -287,8 +354,10 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
 
   const commitDraftMutation = (
     updater: (prev: JournalEntry) => JournalEntry,
-    mode: 'discrete' | 'text' = 'discrete'
+    mode: 'discrete' | 'slider' | 'text' = 'discrete'
   ) => {
+    editSeqRef.current += 1;
+    localDirtyRef.current = true;
     const next = updater(draftRef.current);
     draftRef.current = next;
     setDraft(next);
@@ -314,15 +383,8 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
   };
 
   const handleChangeLogs = (nextLogs: IntradayLog[]) => {
-    commitDraftMutation((prev) => {
-      const pulse = deriveDailyPulse(nextLogs, prev.mood, prev.energy);
-      return {
-        ...prev,
-        logs: nextLogs,
-        mood: pulse.moodInt,
-        energy: pulse.energyInt,
-      };
-    }, 'discrete');
+    // Keep Daily check-in Mood/Energy under the user's explicit control; never overwrite on log edits
+    commitDraftMutation((prev) => ({ ...prev, logs: nextLogs }), 'discrete');
   };
 
   const handleToggleHabit = (habit: string) => {
@@ -349,20 +411,23 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
   };
 
   const handleTogglePin = async () => {
+    editSeqRef.current += 1;
+    localDirtyRef.current = true;
     const nextDraft: JournalEntry = {
       ...draftRef.current,
       isMilestone: !draftRef.current.isMilestone,
     };
     draftRef.current = nextDraft;
     setDraft(nextDraft);
-    if (hasMeaningfulEntryContent(nextDraft)) {
-      await persistDraftNow(nextDraft);
-    }
+    await persistDraftNow(nextDraft);
   };
 
   const handleDeleteCurrentDay = async () => {
     clearAutosaveTimer();
     pendingDraftRef.current = null;
+    editSeqRef.current += 1;
+    localDirtyRef.current = false;
+    hasPersistedRef.current = false;
     await onDeleteEntry(selectedDate);
     const blank = createDraft(selectedDate, null);
     draftRef.current = blank;
@@ -639,9 +704,24 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
               onUpdateEnergy={(energy) =>
                 commitDraftMutation((prev) => ({ ...prev, energy }), 'discrete')
               }
-              onUpdateSleep={(sleepHours) =>
-                commitDraftMutation((prev) => ({ ...prev, sleepHours }), 'discrete')
+              onSyncPulseFromLogs={() => {
+                if (!dailyPulse.isDerivedFromLogs) return;
+                commitDraftMutation(
+                  (prev) => ({
+                    ...prev,
+                    mood: dailyPulse.moodInt,
+                    energy: dailyPulse.energyInt,
+                  }),
+                  'discrete'
+                );
+              }}
+              onUpdateSleep={(sleepHours, immediate) =>
+                commitDraftMutation(
+                  (prev) => ({ ...prev, sleepHours }),
+                  immediate ? 'discrete' : 'slider'
+                )
               }
+              onCommitSleep={handleFlushAutosave}
               onToggleHabit={handleToggleHabit}
               onAddHabit={onAddHabit}
               onAddTag={handleAddTag}

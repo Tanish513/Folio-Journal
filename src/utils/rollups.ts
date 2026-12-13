@@ -267,6 +267,23 @@ export function filterTasksForDesk(
   return sortTasksForDesk(filtered);
 }
 
+export const DEFAULT_CHECKIN_MOOD = 4;
+export const DEFAULT_CHECKIN_ENERGY = 4;
+export const DEFAULT_CHECKIN_SLEEP = 7.5;
+
+/**
+ * Checks whether the user changed Daily check-in ratings away from fresh-day defaults.
+ */
+export function hasCustomCheckInValues(
+  entry: Pick<JournalEntry, 'mood' | 'energy' | 'sleepHours'>
+): boolean {
+  return (
+    entry.mood !== DEFAULT_CHECKIN_MOOD ||
+    entry.energy !== DEFAULT_CHECKIN_ENERGY ||
+    entry.sleepHours !== DEFAULT_CHECKIN_SLEEP
+  );
+}
+
 /**
  * Checks whether a JournalEntry draft has meaningful user content worth persisting.
  */
@@ -276,8 +293,11 @@ export function hasMeaningfulEntryContent(entry: JournalEntry): boolean {
     entry.body.trim().length > 0 ||
     entry.highlight.trim().length > 0 ||
     entry.completedHabits.length > 0 ||
+    entry.tags.length > 0 ||
+    Boolean(entry.isMilestone) ||
     (entry.logs?.length ?? 0) > 0 ||
-    (entry.tasks?.length ?? 0) > 0
+    (entry.tasks?.length ?? 0) > 0 ||
+    hasCustomCheckInValues(entry)
   );
 }
 
@@ -505,13 +525,7 @@ export function computePeriodRollup(
   // Overlay unsaved activeDraft for selectedDate so Day/Week/Month KPIs respond live as the user logs!
   const entryMap = new Map<string, JournalEntry>(entries.map((e) => [e.date, e]));
   if (activeDraft && BLUEPRINT_LIMITS.DATE_PATTERN.test(activeDraft.date)) {
-    const hasDraftActivity =
-      activeDraft.title.trim().length > 0 ||
-      activeDraft.body.trim().length > 0 ||
-      activeDraft.highlight.trim().length > 0 ||
-      activeDraft.completedHabits.length > 0 ||
-      (activeDraft.logs?.length ?? 0) > 0 ||
-      (activeDraft.tasks?.length ?? 0) > 0;
+    const hasDraftActivity = hasMeaningfulEntryContent(activeDraft);
     if (hasDraftActivity || entryMap.has(activeDraft.date)) {
       entryMap.set(activeDraft.date, activeDraft);
     }

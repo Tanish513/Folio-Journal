@@ -16,7 +16,9 @@ interface CompactCheckInRailProps {
   selectedDate: string;
   onUpdateMood: (mood: number) => void;
   onUpdateEnergy: (energy: number) => void;
-  onUpdateSleep: (sleepHours: number) => void;
+  onSyncPulseFromLogs?: () => void;
+  onUpdateSleep: (sleepHours: number, immediate?: boolean) => void;
+  onCommitSleep?: () => void;
   onToggleHabit: (habit: string) => void;
   onAddHabit: (habitName: string) => Promise<void>;
   onAddTag: (tag: string) => void;
@@ -32,7 +34,9 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
   selectedDate,
   onUpdateMood,
   onUpdateEnergy,
+  onSyncPulseFromLogs,
   onUpdateSleep,
+  onCommitSleep,
   onToggleHabit,
   onAddHabit,
   onAddTag,
@@ -45,6 +49,9 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const completedCount = draft.completedHabits.filter((h) => habits.includes(h)).length;
+  const pulseDiffersFromLogs =
+    dailyPulse.isDerivedFromLogs &&
+    (draft.mood !== dailyPulse.moodInt || draft.energy !== dailyPulse.energyInt);
 
   const handleQuickAddHabit = async () => {
     const trimmed = quickHabitName.trim().slice(0, BLUEPRINT_LIMITS.ITEM_TEXT_MAX);
@@ -96,10 +103,12 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
           <span className="text-xs font-medium" style={{ color: 'var(--ink-2)' }}>
             Mood
           </span>
-          <span className="font-mono-tabular text-xs" style={{ color: 'var(--violet-ink)' }}>
-            {dailyPulse.isDerivedFromLogs
-              ? `${dailyPulse.moodAvg.toFixed(1)}/5 · ${MOOD_LABELS[draft.mood]}`
-              : `${draft.mood}/5 · ${MOOD_LABELS[draft.mood]}`}
+          <span
+            data-testid="checkin-mood-readout"
+            className="font-mono-tabular text-xs"
+            style={{ color: 'var(--violet-ink)' }}
+          >
+            {`${draft.mood}/5 · ${MOOD_LABELS[draft.mood]}`}
           </span>
         </div>
         <div className="folio-seg-group w-full" role="group" aria-label="Daily mood rating">
@@ -124,10 +133,12 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
           <span className="text-xs font-medium" style={{ color: 'var(--ink-2)' }}>
             Energy
           </span>
-          <span className="font-mono-tabular text-xs" style={{ color: 'var(--vermilion-ink)' }}>
-            {dailyPulse.isDerivedFromLogs
-              ? `${dailyPulse.energyAvg.toFixed(1)}/5 · ${ENERGY_LABELS[draft.energy]}`
-              : `${draft.energy}/5 · ${ENERGY_LABELS[draft.energy]}`}
+          <span
+            data-testid="checkin-energy-readout"
+            className="font-mono-tabular text-xs"
+            style={{ color: 'var(--vermilion-ink)' }}
+          >
+            {`${draft.energy}/5 · ${ENERGY_LABELS[draft.energy]}`}
           </span>
         </div>
         <div className="folio-seg-group w-full" role="group" aria-label="Daily energy rating">
@@ -146,13 +157,39 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
         </div>
       </div>
 
+      {dailyPulse.isDerivedFromLogs && (
+        <div
+          data-testid="work-log-pulse-sync"
+          className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-[11px] font-mono-tabular -mt-2"
+          style={{ color: 'var(--ink-3)' }}
+        >
+          <span>
+            Log avg · Mood {dailyPulse.moodAvg.toFixed(1)} · Energy {dailyPulse.energyAvg.toFixed(1)}
+          </span>
+          {pulseDiffersFromLogs && onSyncPulseFromLogs && (
+            <button
+              type="button"
+              onClick={onSyncPulseFromLogs}
+              className="bg-transparent border-0 p-0 text-[11px] font-medium underline underline-offset-4 cursor-pointer whitespace-nowrap"
+              style={{ color: 'var(--violet-ink)' }}
+            >
+              Match log avg
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Sleep Hours */}
       <div className="pb-4 border-b" style={{ borderColor: 'var(--rule)' }}>
         <div className="flex items-baseline justify-between mb-1.5">
           <label htmlFor="sleep-slider" className="text-xs font-medium" style={{ color: 'var(--ink-2)' }}>
             Sleep
           </label>
-          <span className="font-mono-tabular text-xs font-medium" style={{ color: 'var(--ink)' }}>
+          <span
+            data-testid="checkin-sleep-readout"
+            className="font-mono-tabular text-xs font-medium"
+            style={{ color: 'var(--ink)' }}
+          >
             {draft.sleepHours.toFixed(1)} hrs
           </span>
         </div>
@@ -160,7 +197,7 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
           <button
             type="button"
             onClick={() =>
-              onUpdateSleep(Math.max(0, Number((draft.sleepHours - 0.5).toFixed(1))))
+              onUpdateSleep(Math.max(0, Number((draft.sleepHours - 0.5).toFixed(1))), true)
             }
             className="folio-btn-outline !min-h-[30px] !px-2 font-mono-tabular text-xs"
             aria-label="Decrease sleep by 0.5 hours"
@@ -174,13 +211,16 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
             max={14}
             step={0.5}
             value={Math.min(14, draft.sleepHours)}
-            onChange={(e) => onUpdateSleep(Number(e.target.value))}
+            aria-valuetext={`${draft.sleepHours.toFixed(1)} hours`}
+            onChange={(e) => onUpdateSleep(Number(e.target.value), false)}
+            onPointerUp={() => onCommitSleep?.()}
+            onKeyUp={() => onCommitSleep?.()}
             className="folio-range flex-1"
           />
           <button
             type="button"
             onClick={() =>
-              onUpdateSleep(Math.min(24, Number((draft.sleepHours + 0.5).toFixed(1))))
+              onUpdateSleep(Math.min(24, Number((draft.sleepHours + 0.5).toFixed(1))), true)
             }
             className="folio-btn-outline !min-h-[30px] !px-2 font-mono-tabular text-xs"
             aria-label="Increase sleep by 0.5 hours"

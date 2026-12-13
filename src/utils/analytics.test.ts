@@ -49,9 +49,24 @@ function makeEntry(overrides: Partial<JournalEntry> = {}): JournalEntry {
   };
 }
 
-test('validateEntry rejects empty entries and out-of-range values', () => {
-  const empty = makeEntry({ title: '', body: '', highlight: '', completedHabits: [] });
+test('validateEntry rejects untouched empty entries and out-of-range values, while accepting check-in edits', () => {
+  const empty = makeEntry({
+    title: '',
+    body: '',
+    highlight: '',
+    mood: 4,
+    energy: 4,
+    sleepHours: 7.5,
+    completedHabits: [],
+    tags: [],
+  });
   assert.equal(validateEntry(empty).valid, false);
+  assert.equal(validateEntry(empty, { allowBlankCheckIn: true }).valid, true);
+
+  // Check-in-only edits (e.g. changing Sleep or Mood on a new day) are valid to persist
+  assert.equal(validateEntry({ ...empty, sleepHours: 5.0 }).valid, true);
+  assert.equal(validateEntry({ ...empty, mood: 2 }).valid, true);
+  assert.equal(validateEntry({ ...empty, tags: ['calm'] }).valid, true);
 
   const badMood = makeEntry({ mood: 6 });
   assert.equal(validateEntry(badMood).valid, false);
@@ -63,7 +78,7 @@ test('validateEntry rejects empty entries and out-of-range values', () => {
   assert.equal(validateEntry(good).valid, true);
 });
 
-test('sanitizeEntry clamps numbers and deduplicates bounded lists', () => {
+test('sanitizeEntry clamps numbers, deduplicates lists, and never resets explicit mood/energy to work log averages', () => {
   const dirty = makeEntry({
     mood: 12,
     energy: -3,
@@ -75,6 +90,21 @@ test('sanitizeEntry clamps numbers and deduplicates bounded lists', () => {
   assert.equal(clean.energy, 1);
   assert.equal(clean.sleepHours, 24);
   assert.deepEqual(clean.tags, ['Focus', 'calm']);
+
+  // Explicit check-in Mood/Energy must NOT be overwritten when Work logs have a different average
+  const withLogs = makeEntry({
+    mood: 2,
+    energy: 5,
+    sleepHours: 5.0,
+    logs: [
+      { id: 'log-1', time: '09:30', note: 'Morning sync', mood: 4, energy: 4 },
+      { id: 'log-2', time: '14:00', note: 'Code review', mood: 4, energy: 4 },
+    ],
+  });
+  const sanitizedWithLogs = sanitizeEntry(withLogs);
+  assert.equal(sanitizedWithLogs.mood, 2);
+  assert.equal(sanitizedWithLogs.energy, 5);
+  assert.equal(sanitizedWithLogs.sleepHours, 5.0);
 });
 
 test('computeKpis calculates current streak (including yesterday grace), longest streak, and averages', () => {

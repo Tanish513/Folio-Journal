@@ -140,17 +140,26 @@ test('sortTasksForDesk and filterTasksForDesk prioritize open high-priority task
   assert.equal(carried[0].carriedFromDate, '2026-12-10');
 });
 
-test('autosave helpers detect meaningful content and produce stable fingerprints', () => {
+test('autosave helpers detect meaningful content (including check-in edits) and produce stable fingerprints', () => {
   const empty = makeEntry({
     title: '  ',
     body: '',
     highlight: '',
+    mood: 4,
+    energy: 4,
+    sleepHours: 7.5,
     completedHabits: [],
     tags: [],
     logs: [],
     tasks: [],
   });
   assert.equal(hasMeaningfulEntryContent(empty), false);
+
+  // Adjusting sleep, mood, energy, or tags on an otherwise blank day should persist cleanly
+  assert.equal(hasMeaningfulEntryContent({ ...empty, sleepHours: 5.0 }), true);
+  assert.equal(hasMeaningfulEntryContent({ ...empty, mood: 2 }), true);
+  assert.equal(hasMeaningfulEntryContent({ ...empty, energy: 5 }), true);
+  assert.equal(hasMeaningfulEntryContent({ ...empty, tags: ['deep-work'] }), true);
 
   const withTask = makeEntry({
     ...empty,

@@ -2791,6 +2791,588 @@ dialog.folio-drawer[open] {
   transition: filter 160ms var(--ease-std);
 }
 
+/* ============================================================================
+   Subtask Spring Checkmark & Completion Micro-Interactions (Today Journal)
+   Compositor-only transforms/opacity/stroke-dashoffset with theme tokens
+   ============================================================================ */
+@keyframes folio-subtask-spring {
+  0% {
+    transform: scale(0.76);
+  }
+  42% {
+    transform: scale(1.22);
+  }
+  72% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes folio-subtask-uncheck {
+  0% {
+    transform: scale(0.86);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes folio-subtask-stroke-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0.35;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes folio-subtask-ring-pop {
+  0% {
+    transform: scale(0.78);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes folio-subtask-spark-burst {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(var(--spark-rot, 0deg)) scale(0.35);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 0.88;
+  }
+  100% {
+    transform: translate3d(var(--spark-tx, 0px), var(--spark-ty, 0px), 0)
+      rotate(var(--spark-rot, 0deg)) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes folio-subtask-row-wash {
+  0% {
+    background-color: color-mix(in srgb, var(--violet) 18%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes folio-subtask-text-settle {
+  0% {
+    transform: translate3d(3px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes folio-subtask-progress-sheen {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(220%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes folio-subtask-pct-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  45% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes folio-subtask-cue-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(-4px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.folio-subtask-row {
+  position: relative;
+  margin-left: -6px;
+  margin-right: -6px;
+  padding-left: 6px;
+  padding-right: 6px;
+  transition: background-color 180ms var(--ease-std);
+}
+
+.folio-subtask-row[data-just-completed="true"] {
+  animation: folio-subtask-row-wash 560ms var(--ease-out) forwards;
+}
+
+.folio-subtask-check {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1.5px solid var(--ink-3);
+  background: transparent;
+  color: var(--on-violet);
+  cursor: pointer;
+  padding: 0;
+  transition:
+    border-color 160ms var(--ease-std),
+    background-color 160ms var(--ease-std),
+    transform 140ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+/* Generous invisible tap target without altering compact visual geometry */
+.folio-subtask-check::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+
+.folio-subtask-check:hover {
+  border-color: color-mix(in srgb, var(--violet) 82%, var(--ink-2));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--violet) 14%, transparent);
+}
+
+.folio-subtask-check:active {
+  transform: scale(0.86);
+}
+
+.folio-subtask-check[aria-checked="true"] {
+  border-color: var(--violet);
+  background: var(--violet);
+}
+
+.folio-subtask-check[data-anim="complete"] {
+  animation: folio-subtask-spring 380ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.folio-subtask-check[data-anim="uncheck"] {
+  animation: folio-subtask-uncheck 170ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.folio-subtask-svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+  overflow: visible;
+}
+
+.folio-subtask-path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+.folio-subtask-check[aria-checked="true"] .folio-subtask-path {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+.folio-subtask-check[data-anim="complete"] .folio-subtask-path {
+  animation: folio-subtask-stroke-draw 250ms cubic-bezier(0.2, 0.9, 0.3, 1) 45ms both;
+}
+
+.folio-subtask-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+}
+
+.folio-subtask-ring {
+  position: absolute;
+  inset: -1px;
+  border-radius: 3px;
+  border: 1.5px solid var(--violet);
+  animation: folio-subtask-ring-pop 440ms var(--ease-out) forwards;
+}
+
+.folio-subtask-spark {
+  position: absolute;
+  width: 2px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--violet);
+  animation: folio-subtask-spark-burst 480ms var(--ease-out) var(--spark-delay, 0ms) forwards;
+}
+
+.folio-subtask-spark[data-accent="secondary"] {
+  background: var(--band);
+}
+
+.folio-subtask-spark[data-shape="diamond"] {
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 0.5px;
+}
+
+.folio-subtask-label {
+  text-decoration-line: line-through;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1.25px;
+  transition:
+    color 200ms var(--ease-out),
+    text-decoration-color 220ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+
+.folio-subtask-label[data-done="true"] {
+  text-decoration-color: color-mix(in srgb, var(--ink-3) 82%, transparent);
+}
+
+.folio-subtask-row[data-just-completed="true"] .folio-subtask-label {
+  animation: folio-subtask-text-settle 280ms var(--ease-out);
+}
+
+.folio-subtask-progress-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transition:
+    transform 360ms cubic-bezier(0.22, 1.15, 0.36, 1),
+    background-color 220ms var(--ease-std);
+}
+
+.folio-subtask-progress-sheen {
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--white) 85%, transparent) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: folio-subtask-progress-sheen 760ms var(--ease-out) forwards;
+}
+
+.folio-subtask-pct[data-pop="true"] {
+  display: inline-block;
+  animation: folio-subtask-pct-pop 380ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.folio-subtask-all-cue {
+  animation: folio-subtask-cue-in 240ms var(--ease-out);
+}
+
+/* ============================================================================
+   Calendar Spread — Month Fade Transitions & Entry Status Badges
+   ============================================================================ */
+@keyframes folio-cal-month-in-next {
+  0% {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes folio-cal-month-in-prev {
+  0% {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes folio-cal-month-fade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes folio-cal-title-next {
+  0% {
+    opacity: 0;
+    transform: translate3d(8px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes folio-cal-title-prev {
+  0% {
+    opacity: 0;
+    transform: translate3d(-8px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes folio-cal-badge-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 3px, 0) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.folio-cal-month-title[data-dir="next"] {
+  animation: folio-cal-title-next 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.folio-cal-month-title[data-dir="prev"] {
+  animation: folio-cal-title-prev 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.folio-cal-month-title[data-dir="jump"] {
+  animation: folio-cal-month-fade 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.folio-cal-month-stage[data-dir="next"] {
+  animation: folio-cal-month-in-next 230ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.folio-cal-month-stage[data-dir="prev"] {
+  animation: folio-cal-month-in-prev 230ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.folio-cal-month-stage[data-dir="jump"] {
+  animation: folio-cal-month-fade 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.folio-cal-readout-panel {
+  animation: folio-cal-month-fade 175ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.folio-cal-summary-fade {
+  animation: folio-cal-month-fade 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.folio-cal-day-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  min-height: 54px;
+  padding: 6px 4px 5px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms var(--ease-std),
+    background-color 160ms var(--ease-std),
+    box-shadow 180ms var(--ease-out);
+}
+
+@media (min-width: 640px) {
+  .folio-cal-day-cell {
+    min-height: 64px;
+    padding: 6px 4.5px 5px;
+  }
+}
+
+.folio-cal-day-cell:hover:not(:disabled) {
+  transform: translate3d(0, -1px, 0);
+  border-color: color-mix(in srgb, var(--violet) 68%, var(--rule));
+  background: color-mix(in srgb, var(--violet) 5%, var(--paper-raised));
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--ink) 8%, transparent);
+  z-index: 2;
+}
+
+.folio-cal-day-cell:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 1px;
+  z-index: 3;
+}
+
+.folio-cal-day-cell[data-outside="true"] {
+  background: color-mix(in srgb, var(--paper-subtle) 65%, transparent);
+  opacity: 0.48;
+}
+
+.folio-cal-day-cell[data-outside="true"]:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.folio-cal-day-cell[data-future="true"] {
+  background: color-mix(in srgb, var(--paper-subtle) 42%, transparent);
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.folio-cal-day-cell[data-selected="true"] {
+  border-color: var(--violet);
+  background: color-mix(in srgb, var(--violet) 8%, var(--paper-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--violet) 55%, transparent);
+}
+
+.folio-cal-day-cell[data-today="true"]:not([data-selected="true"]) {
+  border-color: color-mix(in srgb, var(--ink) 75%, var(--rule));
+}
+
+.folio-cal-day-cell[data-dimmed="true"] {
+  opacity: 0.24;
+}
+
+.folio-cal-day-cell[data-dimmed="true"]:hover:not(:disabled) {
+  opacity: 0.72;
+}
+
+.folio-cal-day-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  transition: background-color 180ms var(--ease-std), opacity 180ms var(--ease-std);
+}
+
+.folio-cal-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  max-width: 100%;
+  padding: 2px 3.5px;
+  border-radius: 2px;
+  border: 1px solid transparent;
+  font-size: 9.5px;
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  animation: folio-cal-badge-in 220ms cubic-bezier(0.16, 1, 0.3, 1) var(--badge-delay, 0ms) both;
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms var(--ease-std),
+    border-color 160ms var(--ease-std),
+    opacity 160ms var(--ease-out);
+}
+
+@media (min-width: 640px) {
+  .folio-cal-status-badge {
+    justify-content: flex-start;
+    padding: 2px 4px;
+  }
+}
+
+.folio-cal-day-cell:hover:not(:disabled) .folio-cal-status-badge {
+  transform: translate3d(0, -0.5px, 0);
+}
+
+.folio-cal-status-badge[data-status="milestone"] {
+  background: color-mix(in srgb, var(--vermilion) 14%, var(--paper));
+  border-color: color-mix(in srgb, var(--vermilion) 38%, transparent);
+  color: var(--vermilion-ink);
+}
+
+.folio-cal-status-badge[data-status="complete"] {
+  background: color-mix(in srgb, var(--violet) 14%, var(--paper));
+  border-color: color-mix(in srgb, var(--violet) 36%, transparent);
+  color: var(--violet-ink);
+}
+
+.folio-cal-status-badge[data-status="in-progress"] {
+  background: color-mix(in srgb, var(--band) 14%, var(--paper));
+  border-color: color-mix(in srgb, var(--band) 40%, transparent);
+  color: var(--ink);
+}
+
+.folio-cal-status-badge[data-status="logged"] {
+  background: color-mix(in srgb, var(--ink) 6%, var(--paper-subtle));
+  border-color: color-mix(in srgb, var(--ink) 16%, transparent);
+  color: var(--ink-2);
+}
+
+.folio-cal-status-badge--lg {
+  font-size: 11px;
+  padding: 3px 7px;
+  gap: 5px;
+  animation: none;
+}
+
+.folio-cal-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 150ms var(--ease-std),
+    border-color 150ms var(--ease-std),
+    color 150ms var(--ease-std),
+    transform 140ms var(--ease-out);
+}
+
+.folio-cal-filter-btn:hover {
+  border-color: color-mix(in srgb, var(--violet) 55%, var(--rule));
+  color: var(--ink);
+}
+
+.folio-cal-filter-btn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--violet) 12%, var(--paper-raised));
+  border-color: var(--violet);
+  color: var(--violet-ink);
+  font-weight: 500;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -2800,8 +3382,32 @@ dialog.folio-drawer[open] {
   .folio-btn-outline:hover,
   .folio-hover-lift:hover,
   .folio-ribbon-toggle:hover,
-  .hogwarts-wand-trigger:hover {
+  .hogwarts-wand-trigger:hover,
+  .folio-cal-day-cell:hover {
     transform: none !important;
     animation: none !important;
+  }
+  .folio-subtask-check,
+  .folio-subtask-path,
+  .folio-subtask-ring,
+  .folio-subtask-spark,
+  .folio-subtask-row,
+  .folio-subtask-label,
+  .folio-subtask-progress-fill,
+  .folio-subtask-progress-sheen,
+  .folio-subtask-pct,
+  .folio-subtask-all-cue,
+  .folio-cal-month-title,
+  .folio-cal-month-stage,
+  .folio-cal-readout-panel,
+  .folio-cal-summary-fade,
+  .folio-cal-day-cell,
+  .folio-cal-status-badge,
+  .folio-cal-filter-btn {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .folio-subtask-burst {
+    display: none !important;
   }
 }

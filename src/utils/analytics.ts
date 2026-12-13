@@ -12,7 +12,7 @@ import {
 import {
   computeTaskSummary,
   countEntryWords,
-  deriveDailyPulse,
+  hasMeaningfulEntryContent,
   sanitizeDailyTasks,
   sanitizeIntradayLogs,
 } from './rollups';
@@ -93,11 +93,18 @@ export function sanitizeStringList(items: string[], maxItems: number): string[] 
 export function sanitizeEntry(entry: JournalEntry): JournalEntry {
   const logs = sanitizeIntradayLogs(entry.logs);
   const tasks = sanitizeDailyTasks(entry.tasks);
-  const pulse = deriveDailyPulse(logs, entry.mood, entry.energy);
+  const rawMood = Math.round(Number(entry.mood));
+  const mood = Number.isFinite(rawMood)
+    ? Math.min(BLUEPRINT_LIMITS.MOOD_MAX, Math.max(BLUEPRINT_LIMITS.MOOD_MIN, rawMood))
+    : 4;
+  const rawEnergy = Math.round(Number(entry.energy));
+  const energy = Number.isFinite(rawEnergy)
+    ? Math.min(BLUEPRINT_LIMITS.ENERGY_MAX, Math.max(BLUEPRINT_LIMITS.ENERGY_MIN, rawEnergy))
+    : 4;
   const rawSleep = Number(entry.sleepHours);
   const sleepHours = Number.isFinite(rawSleep)
     ? Math.round(Math.min(BLUEPRINT_LIMITS.SLEEP_MAX, Math.max(BLUEPRINT_LIMITS.SLEEP_MIN, rawSleep)) * 2) / 2
-    : 7;
+    : 7.5;
 
   return {
     date: stripControlChars(entry.date || '', false).trim().slice(0, 10),
@@ -105,8 +112,8 @@ export function sanitizeEntry(entry: JournalEntry): JournalEntry {
     body: stripControlChars(entry.body || '', true).trim().slice(0, BLUEPRINT_LIMITS.BODY_MAX),
     highlight: stripControlChars(entry.highlight || '', false).trim().slice(0, BLUEPRINT_LIMITS.HIGHLIGHT_MAX),
     prompt: stripControlChars(entry.prompt || '', false).trim().slice(0, BLUEPRINT_LIMITS.PROMPT_MAX),
-    mood: pulse.moodInt,
-    energy: pulse.energyInt,
+    mood,
+    energy,
     sleepHours,
     completedHabits: sanitizeStringList(entry.completedHabits || [], BLUEPRINT_LIMITS.HABITS_MAX),
     tags: sanitizeStringList(entry.tags || [], BLUEPRINT_LIMITS.TAGS_MAX),
@@ -120,21 +127,18 @@ export function sanitizeEntry(entry: JournalEntry): JournalEntry {
   };
 }
 
-export function validateEntry(entry: JournalEntry): ValidationResult {
+export function validateEntry(
+  entry: JournalEntry,
+  options?: { allowBlankCheckIn?: boolean }
+): ValidationResult {
   const errors: string[] = [];
   if (!BLUEPRINT_LIMITS.DATE_PATTERN.test(entry.date)) {
     errors.push('Date must be in YYYY-MM-DD format.');
   }
-  const hasContent =
-    entry.title.trim().length > 0 ||
-    entry.body.trim().length > 0 ||
-    entry.highlight.trim().length > 0 ||
-    entry.completedHabits.length > 0 ||
-    (entry.logs?.length ?? 0) > 0 ||
-    (entry.tasks?.length ?? 0) > 0;
+  const hasContent = Boolean(options?.allowBlankCheckIn) || hasMeaningfulEntryContent(entry);
 
   if (!hasContent) {
-    errors.push('Add a headline, task, work log, or habit before saving.');
+    errors.push('Add a check-in, headline, task, work log, or habit before saving.');
   }
   if (entry.title.length > BLUEPRINT_LIMITS.TITLE_MAX) {
     errors.push(`Headline must be ${BLUEPRINT_LIMITS.TITLE_MAX} characters or fewer.`);

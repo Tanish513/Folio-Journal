@@ -1,7 +1,6 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bold,
-  Check,
   CheckSquare,
   Code,
   Heading3,
@@ -22,6 +21,12 @@ import {
   createClientItemId,
 } from '../utils/rollups';
 import {
+  evaluateSubtaskToggle,
+  SUBTASK_ALL_DONE_DURATION_MS,
+  SUBTASK_BURST_DURATION_MS,
+  SUBTASK_SPARK_VECTORS,
+} from '../utils/subtaskFeedback';
+import {
   applyMarkdownFormat,
   type MarkdownFormatAction,
 } from '../utils/taskMarkdown';
@@ -33,6 +38,11 @@ interface TaskDetailsPanelProps {
   onUpdateSubtasks: (nextSubtasks: TaskSubtask[]) => void;
   onUpdateNotes: (nextNotes: string) => void;
   onBlurNotes: () => void;
+}
+
+interface SubtaskAnimEntry {
+  kind: 'complete' | 'uncheck';
+  seq: number;
 }
 
 const FORMAT_BUTTONS: ReadonlyArray<{
@@ -65,10 +75,29 @@ export const TaskDetailsPanel: React.FC<TaskDetailsPanelProps> = ({
   const [notesMode, setNotesMode] = useState<'write' | 'preview'>(() =>
     hasNotes ? 'preview' : 'write'
   );
+  const [subtaskAnims, setSubtaskAnims] = useState<Record<string, SubtaskAnimEntry>>({});
+  const [allCompletedBurst, setAllCompletedBurst] = useState(false);
+
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const animSeqRef = useRef(0);
+  const itemTimersRef = useRef<Record<string, number>>({});
+  const allDoneTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const timers = itemTimersRef.current;
+    return () => {
+      for (const timerId of Object.values(timers)) {
+        window.clearTimeout(timerId);
+      }
+      if (allDoneTimerRef.current !== null) {
+        window.clearTimeout(allDoneTimerRef.current);
+      }
+    };
+  }, []);
 
   const subSummary = useMemo(() => computeSubtaskSummary(subtasks), [subtasks]);
   const canAddSubtask = subtasks.length < BLUEPRINT_LIMITS.SUBTASKS_MAX;
+  const allStepsDone = subSummary.total > 0 && subSummary.completed === subSummary.total;
 
   const handleAddSubtask = () => {
     const cleaned = subtaskInput.trim().slice(0, BLUEPRINT_LIMITS.SUBTASK_TEXT_MAX);
@@ -83,12 +112,57 @@ export const TaskDetailsPanel: React.FC<TaskDetailsPanelProps> = ({
   };
 
   const handleToggleSubtask = (subId: string) => {
-    onUpdateSubtasks(
-      subtasks.map((s) => (s.id === subId ? { ...s, done: !s.done } : s))
-    );
+    const outcome = evaluateSubtaskToggle(subtasks, subId);
+    if (!outcome.toggledId) return;
+
+    onUpdateSubtasks(outcome.nextSubtasks);
+
+    const nextSeq = ++animSeqRef.current;
+    const kind: 'complete' | 'uncheck' = outcome.justCompleted ? 'complete' : 'uncheck';
+
+    if (itemTimersRef.current[subId] !== undefined) {
+      window.clearTimeout(itemTimersRef.current[subId]);
+    }
+
+    setSubtaskAnims((prev) => ({
+      ...prev,
+      [subId]: { kind, seq: nextSeq },
+    }));
+
+    const clearDelay = outcome.justCompleted ? SUBTASK_BURST_DURATION_MS : 200;
+    itemTimersRef.current[subId] = window.setTimeout(() => {
+      setSubtaskAnims((prev) => {
+        if (!prev[subId] || prev[subId].seq !== nextSeq) return prev;
+        const copy = { ...prev };
+        delete copy[subId];
+        return copy;
+      });
+      delete itemTimersRef.current[subId];
+    }, clearDelay);
+
+    if (outcome.allSubtasksJustCompleted) {
+      if (allDoneTimerRef.current !== null) {
+        window.clearTimeout(allDoneTimerRef.current);
+      }
+      setAllCompletedBurst(true);
+      allDoneTimerRef.current = window.setTimeout(() => {
+        setAllCompletedBurst(false);
+        allDoneTimerRef.current = null;
+      }, SUBTASK_ALL_DONE_DURATION_MS);
+    } else if (outcome.justUnchecked && allCompletedBurst) {
+      if (allDoneTimerRef.current !== null) {
+        window.clearTimeout(allDoneTimerRef.current);
+        allDoneTimerRef.current = null;
+      }
+      setAllCompletedBurst(false);
+    }
   };
 
   const handleDeleteSubtask = (subId: string) => {
+    if (itemTimersRef.current[subId] !== undefined) {
+      window.clearTimeout(itemTimersRef.current[subId]);
+      delete itemTimersRef.current[subId];
+    }
     onUpdateSubtasks(subtasks.filter((s) => s.id !== subId));
   };
 
@@ -143,25 +217,42 @@ export const TaskDetailsPanel: React.FC<TaskDetailsPanelProps> = ({
           </div>
 
           {subSummary.rate !== null && (
-            <span className="font-mono-tabular text-xs" style={{ color: 'var(--violet-ink)' }}>
-              {subSummary.rate}%
-            </span>
+            <div className="flex items-baseline gap-2" aria-live="polite">
+              {allStepsDone && (
+                <span
+                  data-testid="subtasks-all-done-cue"
+                  className="folio-subtask-all-cue text-[11px] font-medium"
+                  style={{ color: 'var(--violet-ink)' }}
+                >
+                  All steps done
+                </span>
+              )}
+              <span
+                data-pop={allCompletedBurst ? 'true' : 'false'}
+                className="folio-subtask-pct font-mono-tabular text-xs"
+                style={{ color: 'var(--violet-ink)' }}
+              >
+                {subSummary.rate}%
+              </span>
+            </div>
           )}
         </div>
 
         {subSummary.total > 0 && (
           <div
-            className="w-full h-[2px] mb-2.5 overflow-hidden"
+            data-all-completed-burst={allCompletedBurst ? 'true' : 'false'}
+            className="relative w-full h-[3px] mb-2.5 overflow-hidden"
             style={{ background: 'var(--neutral-data)' }}
             aria-hidden="true"
           >
             <div
-              className="h-full transition-all duration-300"
+              className="folio-subtask-progress-fill"
               style={{
-                width: `${subSummary.rate ?? 0}%`,
+                transform: `scaleX(${(subSummary.rate ?? 0) / 100})`,
                 background: 'var(--violet)',
               }}
             />
+            {allCompletedBurst && <div className="folio-subtask-progress-sheen" />}
           </div>
         )}
 
@@ -171,50 +262,87 @@ export const TaskDetailsPanel: React.FC<TaskDetailsPanelProps> = ({
             className="list-none m-0 p-0 mb-2.5 divide-y"
             style={{ borderColor: 'var(--rule)' }}
           >
-            {subtasks.map((sub) => (
-              <li
-                key={sub.id}
-                className="flex items-start justify-between gap-2.5 py-1.5"
-                style={{ borderColor: 'var(--rule)' }}
-              >
-                <div className="flex items-start gap-2.5 flex-1 min-w-0">
+            {subtasks.map((sub) => {
+              const anim = subtaskAnims[sub.id];
+              const isJustCompleted = anim?.kind === 'complete';
+              return (
+                <li
+                  key={sub.id}
+                  data-just-completed={isJustCompleted ? 'true' : 'false'}
+                  className="folio-subtask-row flex items-start justify-between gap-2.5 py-2"
+                  style={{ borderColor: 'var(--rule)' }}
+                >
+                  <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={sub.done}
+                      aria-label={`${sub.done ? 'Mark subtask incomplete' : 'Complete subtask'} "${sub.text}"`}
+                      data-anim={anim?.kind ?? 'idle'}
+                      onClick={() => handleToggleSubtask(sub.id)}
+                      className="folio-subtask-check mt-0.5"
+                    >
+                      <svg
+                        key={anim ? `${sub.id}-${anim.seq}` : sub.id}
+                        viewBox="0 0 16 16"
+                        className="folio-subtask-svg"
+                        aria-hidden="true"
+                      >
+                        <path
+                          pathLength={1}
+                          d="M3.2 8.4 L6.5 11.6 L12.8 4.6"
+                          className="folio-subtask-path"
+                        />
+                      </svg>
+
+                      {isJustCompleted && (
+                        <span
+                          key={`burst-${anim.seq}`}
+                          className="folio-subtask-burst"
+                          aria-hidden="true"
+                        >
+                          <span className="folio-subtask-ring" />
+                          {SUBTASK_SPARK_VECTORS.map((spark) => (
+                            <span
+                              key={spark.id}
+                              data-accent={spark.accent}
+                              data-shape={spark.shape}
+                              className="folio-subtask-spark"
+                              style={{
+                                ['--spark-tx' as string]: `${spark.tx}px`,
+                                ['--spark-ty' as string]: `${spark.ty}px`,
+                                ['--spark-rot' as string]: `${spark.angleDeg + 90}deg`,
+                                ['--spark-delay' as string]: `${spark.delayMs}ms`,
+                              }}
+                            />
+                          ))}
+                        </span>
+                      )}
+                    </button>
+                    <span
+                      data-done={sub.done ? 'true' : 'false'}
+                      data-discreet={discreetMode ? 'true' : 'false'}
+                      className={`folio-subtask-label text-xs sm:text-[13px] leading-snug break-words flex-1 min-w-0 ${
+                        discreetMode ? 'folio-discreet-veil' : ''
+                      }`}
+                      style={{ color: sub.done ? 'var(--ink-3)' : 'var(--ink)' }}
+                    >
+                      {sub.text}
+                    </span>
+                  </div>
+
                   <button
                     type="button"
-                    role="checkbox"
-                    aria-checked={sub.done}
-                    aria-label={`${sub.done ? 'Mark subtask incomplete' : 'Complete subtask'} "${sub.text}"`}
-                    onClick={() => handleToggleSubtask(sub.id)}
-                    className="mt-0.5 w-4 h-4 shrink-0 border flex items-center justify-center bg-transparent cursor-pointer transition-colors"
-                    style={{
-                      borderColor: sub.done ? 'var(--violet)' : 'var(--ink-3)',
-                      background: sub.done ? 'var(--violet)' : 'transparent',
-                      color: 'var(--on-violet)',
-                    }}
+                    onClick={() => handleDeleteSubtask(sub.id)}
+                    aria-label={`Delete subtask "${sub.text}"`}
+                    className="bg-transparent border-0 p-1 cursor-pointer opacity-60 hover:opacity-100 shrink-0"
+                    style={{ color: 'var(--ink-3)' }}
                   >
-                    {sub.done && <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />}
+                    <Trash2 className="w-3 h-3" aria-hidden="true" />
                   </button>
-                  <span
-                    data-discreet={discreetMode ? 'true' : 'false'}
-                    className={`text-xs sm:text-[13px] leading-snug break-words flex-1 min-w-0 ${
-                      sub.done ? 'line-through' : ''
-                    } ${discreetMode ? 'folio-discreet-veil' : ''}`}
-                    style={{ color: sub.done ? 'var(--ink-3)' : 'var(--ink)' }}
-                  >
-                    {sub.text}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleDeleteSubtask(sub.id)}
-                  aria-label={`Delete subtask "${sub.text}"`}
-                  className="bg-transparent border-0 p-1 cursor-pointer opacity-60 hover:opacity-100 shrink-0"
-                  style={{ color: 'var(--ink-3)' }}
-                >
-                  <Trash2 className="w-3 h-3" aria-hidden="true" />
-                </button>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         )}
 
