@@ -67,6 +67,7 @@ export interface SpellEffectOutcome {
   levitateMs: number;
   cycleMarginNote: boolean;
   announcement: string;
+  bannerTitle?: string;
 }
 
 export const HOUSE_WAND_PROFILES: Record<HogwartsHouse, HouseWandProfile> = {
@@ -177,13 +178,13 @@ export const HOGWARTS_SPELLS: HogwartsSpellDefinition[] = [
     id: 'mischief',
     incantation: 'Mischief Managed',
     subtitle: 'Marauder’s Concealment',
-    effectLabel: 'Toggle ink-vanishing veil',
+    effectLabel: 'Conceal parchment ink from view',
     whisper: 'Ink footprints scatter as the parchment hides its secrets.',
-    accentHex: '#9A6332',
-    secondaryHex: '#E0B472',
+    accentHex: '#5C2E12',
+    secondaryHex: '#E6B668',
     particleShape: 'footprint',
-    particleCount: 24,
-    durationMs: 2400,
+    particleCount: 28,
+    durationMs: 2600,
   },
 ];
 
@@ -278,6 +279,7 @@ export function resolveSpellEffect(
         discreetMode: nextDiscreet,
         levitateMs: 0,
         cycleMarginNote: false,
+        bannerTitle: nextDiscreet ? 'Mischief Managed!' : 'I Solemnly Swear…',
         announcement: nextDiscreet
           ? 'Mischief Managed — parchment text veiled from prying eyes.'
           : 'I Solemnly Swear That I Am Up to No Good — ink revealed.',
@@ -365,13 +367,13 @@ export function generateSpellParticles(
       startX = vw * (0.12 + rand() * 0.42);
       startY = vh * (0.28 + rand() * 0.44);
     } else if (spellId === 'mischief') {
-      // Marauder's Map sepia footprints marching diagonally across the center of the spread
-      angle = -Math.PI * 0.24 + (rand() - 0.5) * 0.22;
-      speed = 95 + rand() * 145;
-      gravity = 2;
-      size = 11 + rand() * 5;
-      startX = vw * (0.12 + ratio * 0.62);
-      startY = vh * (0.72 - ratio * 0.36) + (i % 2 === 0 ? -12 : 12);
+      // Marauder's Map footprints stepping diagonally in alternating left/right pairs across the spread
+      angle = -Math.PI * 0.22 + (rand() - 0.5) * 0.14;
+      speed = 68 + rand() * 88;
+      gravity = 0;
+      size = 13 + rand() * 5;
+      startX = vw * (0.1 + ratio * 0.72);
+      startY = vh * (0.74 - ratio * 0.42) + (i % 2 === 0 ? -15 : 15);
     } else if (spellId === 'alohomora') {
       // Spiraling brass & emerald unlock stars radiating from center keyhole & wand
       const fromCenter = i < spell.particleCount * 0.7;

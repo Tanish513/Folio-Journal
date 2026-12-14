@@ -15,6 +15,11 @@
       var h = 'gryffindor';
       var lights = ['lumos','nox'];
       var l = 'lumos';
+      var leatherFinishes = ['cognac','racing-green','espresso'];
+      var lf = 'cognac';
+      var rulings = ['plain','ruled','dot-grid'];
+      var pr = 'plain';
+      var tv = '';
       var a = 45;
       try {
         var s = localStorage.getItem('folio.journal.theme.v1');
@@ -25,6 +30,15 @@
         if (houses.indexOf(sh) > -1) h = sh;
         var sl = localStorage.getItem('folio.journal.wizardingLight.v1');
         if (lights.indexOf(sl) > -1) l = sl;
+        var slf = localStorage.getItem('folio.journal.leatherFinish.v1');
+        if (leatherFinishes.indexOf(slf) > -1) lf = slf;
+        var spr = localStorage.getItem('folio.journal.paperRuling.v1');
+        if (rulings.indexOf(spr) > -1) pr = spr;
+        var stv = localStorage.getItem('folio.journal.themeVariants.v1');
+        if (stv) {
+          var vMap = JSON.parse(stv);
+          if (vMap && typeof vMap === 'object' && typeof vMap[t] === 'string') tv = vMap[t];
+        }
         var sa = localStorage.getItem('folio.journal.paperAging.v1');
         if (sa !== null) {
           var parsed = Math.round(Number(sa));
@@ -35,8 +49,11 @@
       var root = document.documentElement;
       root.setAttribute('data-theme', t);
       root.setAttribute('data-ink-nib', n);
+      root.setAttribute('data-leather-finish', lf);
       root.setAttribute('data-hogwarts-house', h);
       root.setAttribute('data-wizarding-light', l);
+      root.setAttribute('data-paper-ruling', pr);
+      if (tv) root.setAttribute('data-theme-variant', tv);
       root.setAttribute('data-paper-aging', String(a));
       root.style.setProperty('--paper-aging', r.toFixed(3));
       root.style.setProperty('--paper-grain-opacity', (r * 0.16).toFixed(4));
@@ -52,7 +69,7 @@
   <meta property="og:description" content="An editorial daily diary, mood and habit tracker with interactive personal analytics, Night Edition, Leather-Bound Journal, Kyoto Mist, and Hogwarts Archive themes, and private cloud sync." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&display=swap" rel="stylesheet" />
 </head>
 <body>
   <div id="root"></div>

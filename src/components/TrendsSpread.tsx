@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Newspaper } from 'lucide-react';
 import {
   MOOD_LABELS,
   type GroupedTrendPoint,
@@ -19,6 +20,7 @@ interface TrendsSpreadProps {
   todayIso: string;
   selectedDate: string;
   isHogwarts?: boolean;
+  onOpenDailyProphet?: () => void;
   onSelectDateAndFocus: (iso: string) => void;
 }
 
@@ -28,6 +30,7 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
   todayIso,
   selectedDate,
   isHogwarts = false,
+  onOpenDailyProphet,
   onSelectDateAndFocus,
 }) => {
   const [trendGranularity, setTrendGranularity] = useState<'day' | 'week' | 'month'>('day');
@@ -216,6 +219,20 @@ export const TrendsSpread: React.FC<TrendsSpreadProps> = ({
             <p className="text-sm leading-relaxed max-w-prose" style={{ color: 'var(--ink-2)' }}>
               Your mood and energy lines update immediately with every entry saved. Select any milestone marker beneath the trajectory to read the moment you bookmarked from that day.
             </p>
+
+            {isHogwarts && onOpenDailyProphet && (
+              <div>
+                <button
+                  type="button"
+                  onClick={onOpenDailyProphet}
+                  className="folio-btn-outline text-xs"
+                  data-testid="trends-daily-prophet-btn"
+                >
+                  <Newspaper className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Read Daily Prophet edition</span>
+                </button>
+              </div>
+            )}
 
             {/* Milestone Detail Excerpt */}
             <div

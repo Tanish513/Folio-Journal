@@ -72,10 +72,10 @@ export const IntradayTimeline: React.FC<IntradayTimelineProps> = ({
     <section
       aria-labelledby="journal-work-logs-heading"
       data-testid="journal-work-logs"
-      className="hogwarts-levitate-card border p-4 sm:p-5"
+      className="hogwarts-levitate-card folio-ruled-surface border p-4 sm:p-5"
       style={{
         borderColor: 'var(--rule)',
-        background: 'var(--paper-raised)',
+        backgroundColor: 'var(--paper-raised)',
         ['--leviosa-delay' as string]: '180ms',
       }}
     >

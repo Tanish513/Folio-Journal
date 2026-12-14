@@ -65,12 +65,18 @@ test('Alohomora lifts discreet veil & cycles margin notes; Mischief Managed togg
     'slytherin'
   );
   assert.equal(veiled.discreetMode, true);
+  assert.equal(veiled.bannerTitle, 'Mischief Managed!');
   const unveiled = resolveSpellEffect(
     'mischief',
     { wizardingLight: 'lumos', wandLightOn: false, discreetMode: true },
     'slytherin'
   );
   assert.equal(unveiled.discreetMode, false);
+  assert.equal(unveiled.bannerTitle, 'I Solemnly Swear…');
+
+  const footprints = generateSpellParticles('mischief', 640, 420, 99, { width: 1440, height: 900 });
+  assert.equal(footprints.length, getHogwartsSpell('mischief').particleCount);
+  assert.ok(footprints.every((p) => p.shape === 'footprint'));
 });
 
 test('Expecto Patronum references the active House Patronus and activates wand light', () => {

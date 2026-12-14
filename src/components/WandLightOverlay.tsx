@@ -16,6 +16,7 @@ export interface SpellCastEvent {
   spellId: HogwartsSpellId;
   originX?: number;
   originY?: number;
+  bannerTitle?: string;
   announcement?: string;
   unlockedNote?: HogwartsMarginNote | null;
 }
@@ -322,6 +323,7 @@ export const WandLightOverlay: React.FC<WandLightOverlayProps> = ({
         } else if (p.shape === 'feather') {
           drawFeather(ctx, p.x, p.y, p.size, p.rotation * 0.22);
         } else if (p.shape === 'footprint') {
+          ctx.fillStyle = wizardingLight === 'nox' ? '#F3CD7D' : '#3E1F0D';
           drawFootprint(ctx, p.x, p.y, p.size, Math.atan2(p.vy, p.vx));
         } else if (p.shape === 'wisp') {
           ctx.globalAlpha = p.alpha * 0.1;
@@ -625,7 +627,7 @@ export const WandLightOverlay: React.FC<WandLightOverlayProps> = ({
               </span>
               <div className="min-w-0">
                 <p className="hogwarts-spell-banner__title m-0">
-                  {stageSpell.incantation}!
+                  {activeStage.bannerTitle ?? `${stageSpell.incantation}!`}
                 </p>
                 <p className="hogwarts-spell-banner__body m-0">
                   {activeStage.announcement ?? stageSpell.whisper}

@@ -1,6 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { Award, BookMarked, Feather, Layers, LogIn, LogOut, Moon, Plus, RotateCcw, Shield, Sun, Trash2, X } from 'lucide-react';
+import {
+  Award,
+  BookMarked,
+  Feather,
+  Layers,
+  LogIn,
+  LogOut,
+  Moon,
+  Palette,
+  Plus,
+  RotateCcw,
+  Shield,
+  Sun,
+  Trash2,
+  Volume2,
+  VolumeX,
+  Wand2,
+  X,
+} from 'lucide-react';
 import {
   BLUEPRINT_LIMITS,
   DEFAULT_HABITS,
@@ -19,27 +37,53 @@ import {
   THEMES,
 } from '../utils/themes';
 import { getHogwartsHouseDef, HOGWARTS_HOUSES } from '../utils/hogwarts';
+import { HOGWARTS_AMBIENCE_OPTIONS, WORKSPACE_SOUNDSCAPES } from '../utils/ambientAudio';
+import {
+  getThemeCraftConfig,
+  PAPER_RULING_OPTIONS,
+  resolveActiveVariant,
+  type PaperRulingId,
+  type ThemeAmbienceMode,
+} from '../utils/themeCraft';
+import type {
+  EffectiveWandProfile,
+  HogwartsAmbienceSetting,
+} from '../utils/hogwartsExtras';
 import { SortingHatQuiz } from './SortingHatQuiz';
 
 interface ControlPanelModalProps {
   open: boolean;
   theme: ThemeId;
+  themeVariants: Partial<Record<ThemeId, string>>;
+  paperRuling: PaperRulingId;
+  workspaceAmbience: ThemeAmbienceMode;
+  workspaceChimes: boolean;
   inkNib: InkNibWeight;
   paperAging: number;
   leatherFinish: LeatherFinish;
   hogwartsHouse: HogwartsHouse;
   wizardingLight: WizardingLightMode;
+  wandProfile?: EffectiveWandProfile;
+  ambience?: HogwartsAmbienceSetting;
+  sfxEnabled?: boolean;
   habits: string[];
   user: User | null;
   authLoading: boolean;
   localUnsyncedCount: number;
   onClose: () => void;
   onSelectTheme: (theme: ThemeId) => void;
+  onSelectThemeVariant: (theme: ThemeId, variantId: string) => void;
+  onSelectPaperRuling: (ruling: PaperRulingId) => void;
+  onSelectWorkspaceAmbience: (mode: ThemeAmbienceMode) => void;
+  onToggleWorkspaceChimes: () => void;
   onSelectInkNib: (nib: InkNibWeight) => void;
   onChangePaperAging: (intensity: number) => void;
   onSelectLeatherFinish: (finish: LeatherFinish) => void;
   onSelectHogwartsHouse: (house: HogwartsHouse) => void;
   onSelectWizardingLight: (mode: WizardingLightMode) => void;
+  onSelectAmbience?: (setting: HogwartsAmbienceSetting) => void;
+  onToggleSfx?: () => void;
+  onOpenWandStudio?: () => void;
   onAddHabit: (habit: string) => Promise<void>;
   onRemoveHabit: (habit: string) => Promise<void>;
   onResetHabits: () => Promise<void>;
@@ -52,22 +96,36 @@ interface ControlPanelModalProps {
 export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
   open,
   theme,
+  themeVariants,
+  paperRuling,
+  workspaceAmbience,
+  workspaceChimes,
   inkNib,
   paperAging,
   leatherFinish,
   hogwartsHouse,
   wizardingLight,
+  wandProfile,
+  ambience = 'off',
+  sfxEnabled = true,
   habits,
   user,
   authLoading,
   localUnsyncedCount,
   onClose,
   onSelectTheme,
+  onSelectThemeVariant,
+  onSelectPaperRuling,
+  onSelectWorkspaceAmbience,
+  onToggleWorkspaceChimes,
   onSelectInkNib,
   onChangePaperAging,
   onSelectLeatherFinish,
   onSelectHogwartsHouse,
   onSelectWizardingLight,
+  onSelectAmbience,
+  onToggleSfx,
+  onOpenWandStudio,
   onAddHabit,
   onRemoveHabit,
   onResetHabits,
@@ -408,9 +466,112 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
                           </div>
                         </div>
 
+                        {/* Paper Ruling Mode */}
+                        <div
+                          className="pt-2.5 border-t flex flex-col gap-2"
+                          style={{ borderColor: 'var(--rule)' }}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-medium" style={{ color: 'var(--ink)' }}>
+                              Page ruling
+                            </span>
+                            <span className="text-[11px]" style={{ color: 'var(--ink-2)' }}>
+                              {PAPER_RULING_OPTIONS.find((r) => r.id === paperRuling)?.label ?? 'Plain'}
+                            </span>
+                          </div>
+                          <div className="folio-seg-group w-full" role="group" aria-label="Paper ruling style">
+                            {PAPER_RULING_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                aria-pressed={paperRuling === opt.id}
+                                onClick={() => onSelectPaperRuling(opt.id)}
+                                className="folio-seg-btn flex-1 !min-h-[30px] !px-2 text-xs"
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Ambience & Subtle Chimes */}
+                        <div
+                          className="pt-2.5 border-t flex flex-col gap-2"
+                          style={{ borderColor: 'var(--rule)' }}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-medium" style={{ color: 'var(--ink)' }}>
+                              Theme ambience
+                            </span>
+                            <button
+                              type="button"
+                              onClick={onToggleWorkspaceChimes}
+                              aria-pressed={workspaceChimes}
+                              className="inline-flex items-center gap-1 text-[11px] bg-transparent border-0 p-0 cursor-pointer"
+                              style={{ color: 'var(--violet-ink)' }}
+                            >
+                              {workspaceChimes ? (
+                                <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              ) : (
+                                <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+                              )}
+                              <span>Subtle chimes: {workspaceChimes ? 'On' : 'Off'}</span>
+                            </button>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              aria-pressed={workspaceAmbience === 'off'}
+                              onClick={() => onSelectWorkspaceAmbience('off')}
+                              className="folio-btn-outline !min-h-[30px] !px-2.5 text-xs"
+                              style={
+                                workspaceAmbience === 'off'
+                                  ? { borderColor: 'var(--ink)', background: 'var(--paper-raised)' }
+                                  : undefined
+                              }
+                            >
+                              Quiet
+                            </button>
+                            <button
+                              type="button"
+                              aria-pressed={workspaceAmbience === 'auto'}
+                              onClick={() => onSelectWorkspaceAmbience('auto')}
+                              className="folio-btn-outline !min-h-[30px] !px-2.5 text-xs"
+                              style={
+                                workspaceAmbience === 'auto'
+                                  ? { borderColor: 'var(--ink)', background: 'var(--paper-raised)' }
+                                  : undefined
+                              }
+                            >
+                              Study Hearth
+                            </button>
+                            <label htmlFor="cp-leather-soundscape" className="sr-only">
+                              Choose ambient soundscape
+                            </label>
+                            <select
+                              id="cp-leather-soundscape"
+                              value={workspaceAmbience === 'off' || workspaceAmbience === 'auto' ? '' : workspaceAmbience}
+                              onChange={(e) => {
+                                if (e.target.value) {
+                                  onSelectWorkspaceAmbience(e.target.value as ThemeAmbienceMode);
+                                }
+                              }}
+                              className="folio-input !h-[30px] px-2 text-xs flex-1 min-w-0"
+                            >
+                              <option value="">More soundscapes…</option>
+                              {WORKSPACE_SOUNDSCAPES.map((sc) => (
+                                <option key={sc.id} value={sc.id}>
+                                  {sc.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
                         {/* Live Cotton Paper & Fountain Ink Preview Swatch */}
                         <div
-                          className="folio-aged-swatch px-3 py-2.5 border flex flex-col gap-0.5"
+                          data-ruling={paperRuling}
+                          className="folio-aged-swatch folio-ruling-preview px-3 py-2.5 border flex flex-col gap-0.5"
                           style={{
                             borderColor: 'var(--rule)',
                           }}
@@ -427,6 +588,219 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
                         </div>
                       </div>
                     )}
+
+                    {/* Unified Craft Controls for All Other 8 Non-Hogwarts Themes */}
+                    {t.id !== 'leather-journal' &&
+                      t.id !== 'hogwarts-archive' &&
+                      selected && (() => {
+                        const craft = getThemeCraftConfig(t.id);
+                        if (!craft) return null;
+                        const activeVariant =
+                          resolveActiveVariant(t.id, themeVariants) ?? craft.variants[0];
+                        return (
+                          <div
+                            data-testid={`theme-craft-panel-${t.id}`}
+                            className="border border-t-0 px-3.5 py-3 flex flex-col gap-3"
+                            style={{
+                              borderColor: 'var(--ink)',
+                              background: 'var(--paper-subtle)',
+                            }}
+                          >
+                            {/* 3 Sub-Variants */}
+                            <div
+                              className="flex flex-col gap-2 pb-2.5 border-b"
+                              style={{ borderColor: 'var(--rule)' }}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className="inline-flex items-center gap-1.5 text-xs font-medium"
+                                  style={{ color: 'var(--ink)' }}
+                                >
+                                  <Palette
+                                    className="w-3.5 h-3.5"
+                                    style={{ color: 'var(--violet-ink)' }}
+                                    aria-hidden="true"
+                                  />
+                                  <span>{craft.variantSectionLabel}</span>
+                                </span>
+                                <span className="text-[11px]" style={{ color: 'var(--ink-2)' }}>
+                                  {activeVariant.label}
+                                </span>
+                              </div>
+
+                              <div
+                                className="grid grid-cols-3 gap-1.5"
+                                role="group"
+                                aria-label={`${t.name} ${craft.variantSectionLabel.toLowerCase()}`}
+                              >
+                                {craft.variants.map((variant) => {
+                                  const isActive = variant.id === activeVariant.id;
+                                  return (
+                                    <button
+                                      key={variant.id}
+                                      type="button"
+                                      aria-pressed={isActive}
+                                      data-testid={`variant-btn-${variant.id}`}
+                                      onClick={() => onSelectThemeVariant(t.id, variant.id)}
+                                      className="folio-hover-lift px-2 py-2 border text-left cursor-pointer flex flex-col gap-1.5"
+                                      style={{
+                                        borderColor: isActive ? 'var(--ink)' : 'var(--rule)',
+                                        background: isActive ? 'var(--paper-raised)' : 'transparent',
+                                        color: 'var(--ink)',
+                                      }}
+                                    >
+                                      <span
+                                        aria-hidden="true"
+                                        className="grid grid-cols-4 w-full h-3.5 border overflow-hidden"
+                                        style={{ borderColor: 'var(--rule)' }}
+                                      >
+                                        <span style={{ background: variant.paperHex }} />
+                                        <span style={{ background: variant.bandHex }} />
+                                        <span style={{ background: variant.accentHex }} />
+                                        <span style={{ background: variant.secondaryHex }} />
+                                      </span>
+                                      <span className="text-[11px] font-medium leading-tight block truncate">
+                                        {variant.label}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            {/* Optional Paper Ruling for Stationery/Editorial Themes */}
+                            {craft.supportsRuling && (
+                              <div
+                                className="flex flex-col gap-2 pb-2.5 border-b"
+                                style={{ borderColor: 'var(--rule)' }}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-medium" style={{ color: 'var(--ink)' }}>
+                                    Page ruling
+                                  </span>
+                                  <span className="text-[11px]" style={{ color: 'var(--ink-2)' }}>
+                                    {PAPER_RULING_OPTIONS.find((r) => r.id === paperRuling)?.label ??
+                                      'Plain'}
+                                  </span>
+                                </div>
+                                <div
+                                  className="folio-seg-group w-full"
+                                  role="group"
+                                  aria-label="Paper ruling style"
+                                >
+                                  {PAPER_RULING_OPTIONS.map((opt) => (
+                                    <button
+                                      key={opt.id}
+                                      type="button"
+                                      aria-pressed={paperRuling === opt.id}
+                                      onClick={() => onSelectPaperRuling(opt.id)}
+                                      className="folio-seg-btn flex-1 !min-h-[30px] !px-2 text-xs"
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Theme Ambience & Subtle Chimes */}
+                            <div className="flex flex-col gap-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-medium" style={{ color: 'var(--ink)' }}>
+                                  Theme ambience
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={onToggleWorkspaceChimes}
+                                  aria-pressed={workspaceChimes}
+                                  className="inline-flex items-center gap-1 text-[11px] bg-transparent border-0 p-0 cursor-pointer"
+                                  style={{ color: 'var(--violet-ink)' }}
+                                >
+                                  {workspaceChimes ? (
+                                    <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                  ) : (
+                                    <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+                                  )}
+                                  <span>Subtle chimes: {workspaceChimes ? 'On' : 'Off'}</span>
+                                </button>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  aria-pressed={workspaceAmbience === 'off'}
+                                  onClick={() => onSelectWorkspaceAmbience('off')}
+                                  className="folio-btn-outline !min-h-[30px] !px-2.5 text-xs"
+                                  style={
+                                    workspaceAmbience === 'off'
+                                      ? { borderColor: 'var(--ink)', background: 'var(--paper-raised)' }
+                                      : undefined
+                                  }
+                                >
+                                  Quiet
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-pressed={workspaceAmbience === 'auto'}
+                                  onClick={() => onSelectWorkspaceAmbience('auto')}
+                                  className="folio-btn-outline !min-h-[30px] !px-2.5 text-xs"
+                                  style={
+                                    workspaceAmbience === 'auto'
+                                      ? { borderColor: 'var(--ink)', background: 'var(--paper-raised)' }
+                                      : undefined
+                                  }
+                                >
+                                  Match theme
+                                </button>
+                                <label htmlFor={`cp-soundscape-${t.id}`} className="sr-only">
+                                  Choose ambient soundscape
+                                </label>
+                                <select
+                                  id={`cp-soundscape-${t.id}`}
+                                  value={
+                                    workspaceAmbience === 'off' || workspaceAmbience === 'auto'
+                                      ? ''
+                                      : workspaceAmbience
+                                  }
+                                  onChange={(e) => {
+                                    if (e.target.value) {
+                                      onSelectWorkspaceAmbience(e.target.value as ThemeAmbienceMode);
+                                    }
+                                  }}
+                                  className="folio-input !h-[30px] px-2 text-xs flex-1 min-w-[130px]"
+                                >
+                                  <option value="">{craft.soundscapeLabel}…</option>
+                                  {WORKSPACE_SOUNDSCAPES.map((sc) => (
+                                    <option key={sc.id} value={sc.id}>
+                                      {sc.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+
+                            {/* Live Typeface & Paper Contrast Preview */}
+                            <div
+                              data-ruling={craft.supportsRuling ? paperRuling : 'plain'}
+                              className="folio-ruling-preview px-3 py-2 border flex flex-col gap-0.5"
+                              style={{
+                                backgroundColor: 'var(--paper-raised)',
+                                borderColor: 'var(--rule)',
+                              }}
+                            >
+                              <p
+                                className="font-display text-sm leading-snug m-0"
+                                style={{ color: 'var(--ink)' }}
+                              >
+                                {activeVariant.tagline}
+                              </p>
+                              <span className="text-[11px]" style={{ color: 'var(--ink-3)' }}>
+                                {craft.mastheadNote}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })()}
 
                     {/* Hogwarts Archive Controls (4 Houses, Lumos/Nox Lighting, Sorting Hat Quiz) */}
                     {t.id === 'hogwarts-archive' && selected && (
@@ -525,6 +899,93 @@ export const ControlPanelModal: React.FC<ControlPanelModalProps> = ({
                             </button>
                           </div>
                         </div>
+
+                        {/* Common Room Ambience & Chimes */}
+                        {onSelectAmbience && (
+                          <div className="flex flex-col gap-2 pb-2.5 border-b" style={{ borderColor: 'var(--rule)' }}>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-medium" style={{ color: 'var(--ink)' }}>
+                                Common Room Ambience
+                              </span>
+                              {onToggleSfx && (
+                                <button
+                                  type="button"
+                                  onClick={onToggleSfx}
+                                  aria-pressed={sfxEnabled}
+                                  className="inline-flex items-center gap-1 text-[11px] bg-transparent border-0 p-0 cursor-pointer"
+                                  style={{ color: 'var(--violet-ink)' }}
+                                >
+                                  {sfxEnabled ? (
+                                    <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                  ) : (
+                                    <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+                                  )}
+                                  <span>Spell &amp; task chimes: {sfxEnabled ? 'On' : 'Off'}</span>
+                                </button>
+                              )}
+                            </div>
+                            <div className="grid grid-cols-5 gap-1">
+                              <button
+                                type="button"
+                                aria-pressed={ambience === 'off'}
+                                onClick={() => onSelectAmbience('off')}
+                                className="py-1.5 text-[11px] border cursor-pointer"
+                                style={{
+                                  borderColor: ambience === 'off' ? 'var(--ink)' : 'var(--rule)',
+                                  background: ambience === 'off' ? 'var(--paper-raised)' : 'transparent',
+                                  color: 'var(--ink)',
+                                }}
+                              >
+                                Quiet
+                              </button>
+                              {HOGWARTS_AMBIENCE_OPTIONS.map((opt) => {
+                                const active = ambience === opt.id;
+                                return (
+                                  <button
+                                    key={opt.id}
+                                    type="button"
+                                    aria-pressed={active}
+                                    onClick={() => onSelectAmbience(active ? 'off' : opt.id)}
+                                    title={`${opt.roomName} — ${opt.label}`}
+                                    className="py-1.5 px-1 text-[11px] border cursor-pointer truncate"
+                                    style={{
+                                      borderColor: active ? 'var(--ink)' : 'var(--rule)',
+                                      background: active ? 'var(--paper-raised)' : 'transparent',
+                                      color: 'var(--ink)',
+                                    }}
+                                  >
+                                    {opt.id.charAt(0).toUpperCase() + opt.id.slice(1, 5)}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Ollivanders Wand Summary & Studio Trigger */}
+                        {wandProfile && onOpenWandStudio && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b" style={{ borderColor: 'var(--rule)' }}>
+                            <div className="min-w-0">
+                              <span className="block text-xs font-medium" style={{ color: 'var(--ink)' }}>
+                                Ollivanders Wand
+                              </span>
+                              <span className="block text-[11px] truncate" style={{ color: 'var(--ink-3)' }}>
+                                {wandProfile.wood} · {wandProfile.core} · {wandProfile.length}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onClose();
+                                onOpenWandStudio();
+                              }}
+                              className="folio-btn-outline !min-h-[30px] !px-2.5 text-xs"
+                            >
+                              <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Customize wand</span>
+                            </button>
+                          </div>
+                        )}
 
                         {/* Interactive Sorting Hat Mini-Quiz */}
                         <SortingHatQuiz

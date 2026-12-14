@@ -207,6 +207,8 @@ export const HOUSE_POINTS_WEIGHTS = {
   INTRADAY_LOG: 5,
   MILESTONE_PIN: 20,
   STREAK_DAY: 15,
+  FOCUS_SPRINT: 25,
+  WAX_SEAL: 10,
 } as const;
 
 export interface HousePointsBreakdown {
@@ -222,7 +224,16 @@ export interface HousePointsBreakdown {
   milestonesPoints: number;
   streakDays: number;
   streakPoints: number;
+  focusSessionsCount: number;
+  focusPoints: number;
+  waxSealsCount: number;
+  waxSealsPoints: number;
   totalPoints: number;
+}
+
+export interface HouseCupExtras {
+  focusSessionsCount?: number;
+  waxSealsCount?: number;
 }
 
 export interface HouseCupStanding {
@@ -245,14 +256,16 @@ export interface HouseCupSummary {
 
 /**
  * Computes real House Cup points from actual journal records (entries, completed tasks,
- * completed habits, timestamped work logs, pinned milestones, and active writing streak).
+ * completed habits, timestamped work logs, pinned milestones, active writing streak,
+ * Time-Turner focus sprints, and stamped House wax seals).
  * Rival houses hold deterministic term benchmarks scaled to keep the House Cup exciting and motivating.
  */
 export function computeHouseCupStandings(
   entries: JournalEntry[],
   habits: string[],
   todayIso: string,
-  selectedHouse: HogwartsHouse
+  selectedHouse: HogwartsHouse,
+  extras?: HouseCupExtras
 ): HouseCupSummary {
   const activeHabitSet = new Set(habits);
   let tasksDoneCount = 0;
@@ -280,6 +293,8 @@ export function computeHouseCupStandings(
   const kpis = computeKpis(entries, habits, todayIso);
   const streakDays = kpis.currentStreak;
   const entriesCount = entries.length;
+  const focusSessionsCount = Math.max(0, Math.floor(extras?.focusSessionsCount ?? 0));
+  const waxSealsCount = Math.max(0, Math.floor(extras?.waxSealsCount ?? 0));
 
   const entriesPoints = entriesCount * HOUSE_POINTS_WEIGHTS.ENTRY_LOGGED;
   const tasksPoints = tasksDoneCount * HOUSE_POINTS_WEIGHTS.TASK_COMPLETED;
@@ -287,6 +302,8 @@ export function computeHouseCupStandings(
   const logsPoints = logsCount * HOUSE_POINTS_WEIGHTS.INTRADAY_LOG;
   const milestonesPoints = milestonesCount * HOUSE_POINTS_WEIGHTS.MILESTONE_PIN;
   const streakPoints = streakDays * HOUSE_POINTS_WEIGHTS.STREAK_DAY;
+  const focusPoints = focusSessionsCount * HOUSE_POINTS_WEIGHTS.FOCUS_SPRINT;
+  const waxSealsPoints = waxSealsCount * HOUSE_POINTS_WEIGHTS.WAX_SEAL;
 
   const totalPoints =
     entriesPoints +
@@ -294,7 +311,9 @@ export function computeHouseCupStandings(
     habitsPoints +
     logsPoints +
     milestonesPoints +
-    streakPoints;
+    streakPoints +
+    focusPoints +
+    waxSealsPoints;
 
   const breakdown: HousePointsBreakdown = {
     entriesCount,
@@ -309,6 +328,10 @@ export function computeHouseCupStandings(
     milestonesPoints,
     streakDays,
     streakPoints,
+    focusSessionsCount,
+    focusPoints,
+    waxSealsCount,
+    waxSealsPoints,
     totalPoints,
   };
 

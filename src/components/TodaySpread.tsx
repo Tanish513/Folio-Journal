@@ -9,11 +9,14 @@ import {
 import {
   BLUEPRINT_LIMITS,
   type DailyTask,
+  type HogwartsHouse,
   type IntradayLog,
   type JournalEntry,
   type RollupPeriod,
   type WizardingLightMode,
 } from '../types/journal';
+import type { WaxSealRecord } from '../utils/hogwartsExtras';
+import type { DayStampRecord, ThemeCraftConfig } from '../utils/themeCraft';
 import {
   formatLongDate,
   shiftIsoDate,
@@ -27,9 +30,11 @@ import {
 } from '../utils/rollups';
 import { CompactCheckInRail } from './CompactCheckInRail';
 import { DailyTasksCard } from './DailyTasksCard';
+import { FocusSprintCard } from './FocusSprintCard';
 import { HogwartsCornerFiligree, HogwartsTodayMarginalia } from './HogwartsMarginalia';
 import { IntradayTimeline } from './IntradayTimeline';
 import { RibbonDatePopover } from './RibbonDatePopover';
+import { TimeTurnerCard } from './TimeTurnerCard';
 import { WorkspaceToolsMenu } from './WorkspaceToolsMenu';
 
 interface TodaySpreadProps {
@@ -46,10 +51,23 @@ interface TodaySpreadProps {
   isVaultUnlocked?: boolean;
   personalEntryCount: number;
   isHogwarts?: boolean;
+  hogwartsHouse?: HogwartsHouse;
   hogwartsHouseName?: string;
   houseCupPoints?: number;
   wizardingLight?: WizardingLightMode;
   hogwartsNoteOffset?: number;
+  waxSeal?: WaxSealRecord | null;
+  focusSessionsCount?: number;
+  themeCraft?: ThemeCraftConfig | null;
+  dayStamp?: DayStampRecord | null;
+  focusTimerOpen?: boolean;
+  ambienceActive?: boolean;
+  onToggleFocusTimer?: () => void;
+  onToggleThemeAmbience?: () => void;
+  onToggleDayStamp?: () => void;
+  onToggleWaxSeal?: () => void;
+  onFocusSessionComplete?: (minutes: number) => void;
+  onTaskCompleted?: () => void;
   onCycleHogwartsNote?: () => void;
   onSelectDate: (iso: string) => void;
   onSaveEntry: (entry: JournalEntry) => Promise<{ ok: boolean; error?: string }>;
@@ -61,6 +79,8 @@ interface TodaySpreadProps {
   onOpenMyEntries: () => void;
   onOpenMemoryJar: () => void;
   onOpenHouseCup?: () => void;
+  onOpenWandStudio?: () => void;
+  onOpenDailyProphet?: () => void;
   onToggleWizardingLight?: () => void;
   onToggleDiscreet: () => void;
   onLockNow: () => void;
@@ -116,10 +136,23 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
   isVaultUnlocked = false,
   personalEntryCount,
   isHogwarts = false,
+  hogwartsHouse = 'gryffindor',
   hogwartsHouseName = 'Gryffindor',
   houseCupPoints = 0,
   wizardingLight = 'lumos',
   hogwartsNoteOffset = 0,
+  waxSeal = null,
+  focusSessionsCount = 0,
+  themeCraft = null,
+  dayStamp = null,
+  focusTimerOpen = false,
+  ambienceActive = false,
+  onToggleFocusTimer,
+  onToggleThemeAmbience,
+  onToggleDayStamp,
+  onToggleWaxSeal,
+  onFocusSessionComplete,
+  onTaskCompleted,
   onCycleHogwartsNote,
   onSelectDate,
   onSaveEntry,
@@ -131,6 +164,8 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
   onOpenMyEntries,
   onOpenMemoryJar,
   onOpenHouseCup,
+  onOpenWandStudio,
+  onOpenDailyProphet,
   onToggleWizardingLight,
   onToggleDiscreet,
   onLockNow,
@@ -476,7 +511,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
 
         {/* Clean Single-Row Day Header */}
         <div
-          className="pb-5 mb-6 border-b"
+          className="folio-today-masthead pb-5 mb-6 border-b"
           style={{ borderColor: 'var(--rule)' }}
         >
           {/* Top Utility Strip: Date Stepper on left, Save Status + Pin + Tools + Diary on right */}
@@ -605,6 +640,11 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                 isHogwarts={isHogwarts}
                 houseCupPoints={houseCupPoints}
                 wizardingLight={wizardingLight}
+                focusTimerOpen={focusTimerOpen}
+                ambienceActive={ambienceActive}
+                ambienceLabel={themeCraft?.soundscapeLabel ?? 'Theme ambience'}
+                onToggleFocusTimer={onToggleFocusTimer}
+                onToggleThemeAmbience={onToggleThemeAmbience}
                 onOpenMyEntries={onOpenMyEntries}
                 onOpenControlPanel={onOpenControlPanel}
                 onOpenPrivacy={onOpenPrivacy}
@@ -614,6 +654,8 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
                 onLockNow={onLockNow}
                 onLockVault={onLockVault}
                 onOpenHouseCup={onOpenHouseCup}
+                onOpenWandStudio={onOpenWandStudio}
+                onOpenDailyProphet={onOpenDailyProphet}
                 onToggleWizardingLight={onToggleWizardingLight}
               />
 
@@ -681,6 +723,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
               discreetMode={discreetMode}
               onChangeTasks={handleChangeTasks}
               onFlushAutosave={handleFlushAutosave}
+              onTaskCompleted={onTaskCompleted}
             />
 
             <IntradayTimeline
@@ -693,7 +736,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
           </div>
 
           {/* Right Compact Check-In Side Strip */}
-          <div className="col-span-12 lg:col-span-4 lg:sticky lg:top-16 min-w-0">
+          <div className="col-span-12 lg:col-span-4 lg:sticky lg:top-16 min-w-0 flex flex-col gap-4">
             <CompactCheckInRail
               draft={draft}
               habits={habits}
@@ -727,7 +770,30 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
               onAddTag={handleAddTag}
               onRemoveTag={handleRemoveTag}
               onDeleteEntry={handleDeleteCurrentDay}
+              isHogwarts={isHogwarts}
+              hogwartsHouse={hogwartsHouse}
+              waxSeal={waxSeal}
+              onToggleWaxSeal={onToggleWaxSeal}
+              themeCraft={themeCraft}
+              dayStamp={dayStamp}
+              onToggleDayStamp={onToggleDayStamp}
             />
+
+            {isHogwarts && onFocusSessionComplete && (
+              <TimeTurnerCard
+                house={hogwartsHouse}
+                completedSessions={focusSessionsCount}
+                onSessionComplete={onFocusSessionComplete}
+              />
+            )}
+
+            {!isHogwarts && focusTimerOpen && onFocusSessionComplete && onToggleFocusTimer && (
+              <FocusSprintCard
+                completedSessions={focusSessionsCount}
+                onSessionComplete={onFocusSessionComplete}
+                onClose={onToggleFocusTimer}
+              />
+            )}
           </div>
         </div>
 

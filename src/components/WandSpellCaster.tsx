@@ -1,22 +1,48 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { EyeOff, Feather, KeyRound, Moon, Shield, Sparkles, Sun, X } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  Feather,
+  KeyRound,
+  Moon,
+  Shield,
+  Sparkles,
+  Sun,
+  Volume2,
+  VolumeX,
+  Wand2,
+  X,
+} from 'lucide-react';
 import type { HogwartsHouse, WizardingLightMode } from '../types/journal';
 import {
-  getHouseWandProfile,
+  HOGWARTS_AMBIENCE_OPTIONS,
+  getHogwartsAmbienceDef,
+} from '../utils/ambientAudio';
+import {
+  type EffectiveWandProfile,
+  type HogwartsAmbienceSetting,
+} from '../utils/hogwartsExtras';
+import {
   HOGWARTS_SPELLS,
   type HogwartsSpellId,
 } from '../utils/hogwartsSpells';
 
 interface WandSpellCasterProps {
   house: HogwartsHouse;
+  wandProfile: EffectiveWandProfile;
   wizardingLight: WizardingLightMode;
   wandLightOn: boolean;
   discreetMode: boolean;
   levitating: boolean;
+  ambience: HogwartsAmbienceSetting;
+  sfxEnabled: boolean;
   lastAnnouncement: string | null;
   spellsCastCount: number;
   onCastSpell: (spellId: HogwartsSpellId, origin?: { x: number; y: number }) => void;
   onToggleWandLight: () => void;
+  onSelectAmbience: (setting: HogwartsAmbienceSetting) => void;
+  onToggleSfx: () => void;
+  onOpenWandStudio: () => void;
 }
 
 const SPELL_ICONS: Record<HogwartsSpellId, React.ReactNode> = {
@@ -30,19 +56,27 @@ const SPELL_ICONS: Record<HogwartsSpellId, React.ReactNode> = {
 
 export const WandSpellCaster: React.FC<WandSpellCasterProps> = ({
   house,
+  wandProfile,
   wizardingLight,
   wandLightOn,
   discreetMode,
   levitating,
+  ambience,
+  sfxEnabled,
   lastAnnouncement,
   spellsCastCount,
   onCastSpell,
   onToggleWandLight,
+  onSelectAmbience,
+  onToggleSfx,
+  onOpenWandStudio,
 }) => {
   const [open, setOpen] = useState(false);
   const [recentSpellId, setRecentSpellId] = useState<HogwartsSpellId | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const wand = getHouseWandProfile(house);
+
+  const activeAmbienceDef =
+    ambience !== 'off' ? getHogwartsAmbienceDef(ambience) : getHogwartsAmbienceDef(house);
 
   useEffect(() => {
     if (!open) return;
@@ -96,29 +130,48 @@ export const WandSpellCaster: React.FC<WandSpellCasterProps> = ({
               color: '#FAF3E3',
             }}
           >
-            <div>
+            <div className="min-w-0">
               <h2
                 className="text-sm font-semibold m-0 leading-tight"
                 style={{ fontFamily: 'var(--font-hogwarts)', color: 'var(--house-metal-soft)' }}
               >
                 Wand &amp; Spells
               </h2>
-              <p className="text-[11px] m-0 mt-0.5 opacity-90">
-                {wand.wood} &amp; {wand.core} · {wand.length}
+              <p className="text-[11px] m-0 mt-0.5 opacity-90 truncate">
+                {wandProfile.wood} &amp; {wandProfile.core} · {wandProfile.length}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close wand spell caster"
-              className="inline-flex items-center justify-center w-7 h-7 bg-transparent border cursor-pointer"
-              style={{
-                borderColor: 'rgba(255, 255, 255, 0.25)',
-                color: '#FAF3E3',
-              }}
-            >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenWandStudio();
+                }}
+                aria-label="Customize wand at Ollivanders"
+                className="inline-flex items-center gap-1 h-7 px-2 text-[11px] bg-transparent border cursor-pointer"
+                style={{
+                  borderColor: 'rgba(255, 255, 255, 0.28)',
+                  color: 'var(--house-metal-soft)',
+                }}
+                data-testid="wand-dock-customize-btn"
+              >
+                <Wand2 className="w-3 h-3" aria-hidden="true" />
+                <span>Studio</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close wand spell caster"
+                className="inline-flex items-center justify-center w-7 h-7 bg-transparent border cursor-pointer"
+                style={{
+                  borderColor: 'rgba(255, 255, 255, 0.25)',
+                  color: '#FAF3E3',
+                }}
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           <div className="p-3.5 space-y-3">
@@ -158,6 +211,90 @@ export const WandSpellCaster: React.FC<WandSpellCasterProps> = ({
               </button>
             </div>
 
+            {/* Common Room Ambience & Soundscapes */}
+            <div
+              className="px-3 py-2.5 border space-y-2"
+              style={{
+                background: 'var(--paper-subtle)',
+                borderColor: 'var(--rule)',
+              }}
+              data-testid="hogwarts-ambience-panel"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold m-0" style={{ color: 'var(--ink)' }}>
+                    Common Room Ambience
+                  </p>
+                  <p className="text-[10.5px] m-0 mt-0.5 truncate" style={{ color: 'var(--ink-3)' }}>
+                    {ambience === 'off'
+                      ? 'Off · Click a House room to listen'
+                      : `${activeAmbienceDef.roomName} · ${activeAmbienceDef.label}`}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onToggleSfx}
+                  aria-pressed={sfxEnabled}
+                  className="folio-btn-outline !min-h-[26px] !px-2 text-[11px] whitespace-nowrap shrink-0"
+                  title="Toggle subtle spell and task chimes"
+                  data-testid="hogwarts-sfx-toggle"
+                >
+                  {sfxEnabled ? (
+                    <Volume2 className="w-3 h-3" aria-hidden="true" />
+                  ) : (
+                    <VolumeX className="w-3 h-3" aria-hidden="true" />
+                  )}
+                  <span>Chimes {sfxEnabled ? 'On' : 'Off'}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-5 gap-1" role="group" aria-label="Select common room soundscape">
+                <button
+                  type="button"
+                  aria-pressed={ambience === 'off'}
+                  onClick={() => onSelectAmbience('off')}
+                  className="py-1 px-1 text-[10.5px] border cursor-pointer transition-colors"
+                  style={{
+                    background: ambience === 'off' ? 'var(--violet)' : 'var(--paper)',
+                    borderColor: ambience === 'off' ? 'var(--violet)' : 'var(--rule)',
+                    color: ambience === 'off' ? 'var(--on-violet)' : 'var(--ink-2)',
+                  }}
+                >
+                  Quiet
+                </button>
+                {HOGWARTS_AMBIENCE_OPTIONS.map((opt) => {
+                  const active = ambience === opt.id;
+                  const shortLabel =
+                    opt.id === 'gryffindor'
+                      ? 'Gryff'
+                      : opt.id === 'slytherin'
+                        ? 'Slyth'
+                        : opt.id === 'ravenclaw'
+                          ? 'Raven'
+                          : 'Huff';
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onSelectAmbience(active ? 'off' : opt.id)}
+                      title={`${opt.roomName} — ${opt.label}`}
+                      className="py-1 px-1 text-[10.5px] border cursor-pointer transition-colors truncate"
+                      style={{
+                        background: active ? 'var(--violet)' : 'var(--paper)',
+                        borderColor: active ? 'var(--violet)' : 'var(--rule)',
+                        color: active ? 'var(--on-violet)' : 'var(--ink-2)',
+                      }}
+                      data-testid={`ambience-${opt.id}`}
+                    >
+                      {shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* 6 Interactive Spells */}
             <div className="grid grid-cols-2 gap-2" role="group" aria-label="Cast a Hogwarts spell">
               {HOGWARTS_SPELLS.map((spell) => {
@@ -168,12 +305,20 @@ export const WandSpellCaster: React.FC<WandSpellCasterProps> = ({
                   (spell.id === 'mischief' && discreetMode);
                 const isRecent = recentSpellId === spell.id;
 
+                const isMischiefActive = spell.id === 'mischief' && discreetMode;
+                const displayTitle = isMischiefActive ? 'I Solemnly Swear' : spell.incantation;
+                const displaySubtitle = isMischiefActive
+                  ? 'Reveal veiled parchment ink'
+                  : spell.effectLabel;
+
                 return (
                   <button
                     key={spell.id}
                     type="button"
+                    aria-pressed={isActiveState}
+                    data-testid={`spell-btn-${spell.id}`}
                     onClick={(e) => handleSpellClick(spell.id, e)}
-                    aria-label={`Cast ${spell.incantation} — ${spell.effectLabel}`}
+                    aria-label={`Cast ${displayTitle} — ${displaySubtitle}`}
                     className="folio-hover-lift text-left px-2.5 py-2 border cursor-pointer flex flex-col gap-0.5"
                     style={{
                       background: isActiveState ? 'var(--paper-raised)' : 'var(--paper)',
@@ -186,15 +331,19 @@ export const WandSpellCaster: React.FC<WandSpellCasterProps> = ({
                       style={{ color: isActiveState ? 'var(--violet-ink)' : 'var(--ink)' }}
                     >
                       <span style={{ color: 'var(--violet-ink)' }}>
-                        {SPELL_ICONS[spell.id]}
+                        {isMischiefActive ? (
+                          <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        ) : (
+                          SPELL_ICONS[spell.id]
+                        )}
                       </span>
-                      <span>{spell.incantation}</span>
+                      <span>{displayTitle}</span>
                     </span>
                     <span
                       className="text-[11px] leading-snug"
                       style={{ color: 'var(--ink-3)' }}
                     >
-                      {spell.effectLabel}
+                      {displaySubtitle}
                     </span>
                   </button>
                 );
@@ -236,6 +385,7 @@ export const WandSpellCaster: React.FC<WandSpellCasterProps> = ({
         aria-controls="hogwarts-spell-caster-panel"
         aria-label={open ? 'Close Wand & Spells caster' : 'Open Wand & Spells caster'}
         className="hogwarts-wand-trigger"
+        data-testid="wand-dock-trigger"
       >
         <svg
           width="20"
@@ -248,13 +398,13 @@ export const WandSpellCaster: React.FC<WandSpellCasterProps> = ({
           {/* Hand-carved wooden wand */}
           <path
             d="M3.5 20.5L17.2 6.8"
-            stroke={wand.shaftHex}
+            stroke={wandProfile.shaftHex}
             strokeWidth="2.8"
             strokeLinecap="round"
           />
           <path
             d="M3.5 20.5L8.2 15.8"
-            stroke={wand.handleHex}
+            stroke={wandProfile.handleHex}
             strokeWidth="3.8"
             strokeLinecap="round"
           />
@@ -270,11 +420,14 @@ export const WandSpellCaster: React.FC<WandSpellCasterProps> = ({
             fill={wandLightOn ? '#FFF3C4' : 'var(--house-metal-soft)'}
           />
           {wandLightOn && (
-            <circle cx="18.8" cy="5.2" r="4.2" fill={wand.tipGlowHex} fillOpacity="0.32" />
+            <circle cx="18.8" cy="5.2" r="4.2" fill={wandProfile.tipGlowHex} fillOpacity="0.42" />
           )}
         </svg>
-        <span className="whitespace-nowrap">Cast spell</span>
+        <span className="whitespace-nowrap">
+          {ambience !== 'off' ? 'Wand · Audio' : 'Cast spell'}
+        </span>
       </button>
     </div>
   );
 };
+

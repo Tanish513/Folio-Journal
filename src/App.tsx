@@ -40,8 +40,48 @@ import {
 } from './utils/themes';
 import { computeHouseCupStandings, getHogwartsHouseDef } from './utils/hogwarts';
 import {
+  getSharedHogwartsAudio,
+  type HogwartsChimeKind,
+} from './utils/ambientAudio';
+import {
+  getEffectiveWandProfile,
+  loadCustomWandConfig,
+  loadFocusSessionsCount,
+  loadHogwartsAmbiencePref,
+  loadHogwartsSfxPref,
+  loadWaxSeals,
+  saveCustomWandConfig,
+  saveFocusSessionsCount,
+  saveHogwartsAmbiencePref,
+  saveHogwartsSfxPref,
+  saveWaxSeals,
+  type CustomWandConfig,
+  type HogwartsAmbienceSetting,
+  type WaxSealMap,
+} from './utils/hogwartsExtras';
+import {
+  applyPaperRulingToDocument,
+  applyThemeVariantToDocument,
+  getThemeCraftConfig,
+  isNonHogwartsTheme,
+  loadDayStamps,
+  loadPaperRuling,
+  loadThemeVariantMap,
+  loadWorkspaceAmbiencePref,
+  loadWorkspaceChimesPref,
+  resolveActiveVariant,
+  resolveEffectiveSoundscape,
+  saveDayStamps,
+  saveThemeVariantMap,
+  saveWorkspaceAmbiencePref,
+  saveWorkspaceChimesPref,
+  toggleDayStampInMap,
+  type DayStampMap,
+  type PaperRulingId,
+  type ThemeAmbienceMode,
+} from './utils/themeCraft';
+import {
   getHogwartsMarginNote,
-  getHouseWandProfile,
   resolveSpellEffect,
   type HogwartsSpellId,
 } from './utils/hogwartsSpells';
@@ -92,6 +132,8 @@ import { MyEntriesDrawer } from './components/MyEntriesDrawer';
 import { EntryReaderModal } from './components/EntryReaderModal';
 import { MemoryJarModal } from './components/MemoryJarModal';
 import { HouseCupModal } from './components/HouseCupModal';
+import { WandStudioModal } from './components/WandStudioModal';
+import { DailyProphetModal } from './components/DailyProphetModal';
 import { WandLightOverlay, type SpellCastEvent } from './components/WandLightOverlay';
 import { WandSpellCaster } from './components/WandSpellCaster';
 import {
@@ -138,6 +180,30 @@ export default function App() {
   const [myEntriesOpen, setMyEntriesOpen] = useState(false);
   const [memoryJarOpen, setMemoryJarOpen] = useState(false);
   const [houseCupOpen, setHouseCupOpen] = useState(false);
+  const [wandStudioOpen, setWandStudioOpen] = useState(false);
+  const [dailyProphetOpen, setDailyProphetOpen] = useState(false);
+  const [customWand, setCustomWand] = useState<CustomWandConfig | null>(() =>
+    loadCustomWandConfig()
+  );
+  const [waxSeals, setWaxSeals] = useState<WaxSealMap>(() => loadWaxSeals());
+  const [focusSessionsCount, setFocusSessionsCount] = useState<number>(() =>
+    loadFocusSessionsCount()
+  );
+  const [themeVariants, setThemeVariants] = useState<Partial<Record<ThemeId, string>>>(() =>
+    loadThemeVariantMap()
+  );
+  const [paperRuling, setPaperRuling] = useState<PaperRulingId>(() => loadPaperRuling());
+  const [workspaceAmbience, setWorkspaceAmbience] = useState<ThemeAmbienceMode>(() =>
+    loadWorkspaceAmbiencePref()
+  );
+  const [workspaceChimes, setWorkspaceChimes] = useState<boolean>(() => loadWorkspaceChimesPref());
+  const [dayStamps, setDayStamps] = useState<DayStampMap>(() => loadDayStamps());
+  const [focusTimerOpen, setFocusTimerOpen] = useState<boolean>(false);
+  const [ambiencePlaying, setAmbiencePlaying] = useState<boolean>(false);
+  const [hogwartsAmbience, setHogwartsAmbience] = useState<HogwartsAmbienceSetting>(() =>
+    loadHogwartsAmbiencePref()
+  );
+  const [hogwartsSfx, setHogwartsSfx] = useState<boolean>(() => loadHogwartsSfxPref());
   const [wandLightOn, setWandLightOn] = useState<boolean>(() => {
     try {
       const saved = window.localStorage.getItem('folio_wand_light');
@@ -260,12 +326,50 @@ export default function App() {
     }
   }, [theme, levitating]);
 
+  const activeThemeCraft = useMemo(() => getThemeCraftConfig(theme), [theme]);
+  const activeThemeVariant = useMemo(
+    () => resolveActiveVariant(theme, themeVariants, leatherFinish),
+    [theme, themeVariants, leatherFinish]
+  );
+
+  useEffect(() => {
+    applyThemeVariantToDocument(theme, activeThemeVariant?.id ?? '');
+  }, [theme, activeThemeVariant]);
+
+  useEffect(() => {
+    const effectiveRuling: PaperRulingId = activeThemeCraft?.supportsRuling ? paperRuling : 'plain';
+    applyPaperRulingToDocument(effectiveRuling, false);
+  }, [paperRuling, activeThemeCraft]);
+
+  useEffect(() => {
+    if (!ambiencePlaying) {
+      getSharedHogwartsAudio().setMode('off');
+      return;
+    }
+    if (theme === 'hogwarts-archive') {
+      getSharedHogwartsAudio().setMode(hogwartsAmbience);
+      return;
+    }
+    const resolved = resolveEffectiveSoundscape(theme, workspaceAmbience);
+    getSharedHogwartsAudio().setMode(resolved);
+  }, [theme, ambiencePlaying, hogwartsAmbience, workspaceAmbience]);
+
+  useEffect(() => {
+    if (privacy.discreetMode) {
+      document.documentElement.setAttribute('data-discreet', 'true');
+    } else {
+      document.documentElement.removeAttribute('data-discreet');
+    }
+  }, [privacy.discreetMode]);
+
   useEffect(() => {
     return () => {
       if (levitateTimerRef.current !== null) {
         window.clearTimeout(levitateTimerRef.current);
       }
       document.documentElement.removeAttribute('data-spell-leviosa');
+      document.documentElement.removeAttribute('data-discreet');
+      getSharedHogwartsAudio().setMode('off');
     };
   }, []);
 
@@ -564,7 +668,73 @@ export default function App() {
   const handleSelectLeatherFinish = useCallback((nextFinish: LeatherFinish) => {
     const safe = applyLeatherFinishToDocument(nextFinish, true);
     setLeatherFinish(safe);
+    setThemeVariants((prev) => {
+      const next = { ...prev, 'leather-journal': safe };
+      saveThemeVariantMap(next);
+      return next;
+    });
   }, []);
+
+  const handleSelectThemeVariant = useCallback((targetTheme: ThemeId, variantId: string) => {
+    if (targetTheme === 'leather-journal') {
+      const safe = applyLeatherFinishToDocument(variantId as LeatherFinish, true);
+      setLeatherFinish(safe);
+      setThemeVariants((prev) => {
+        const next = { ...prev, 'leather-journal': safe };
+        saveThemeVariantMap(next);
+        return next;
+      });
+      return;
+    }
+    setThemeVariants((prev) => {
+      const next = { ...prev, [targetTheme]: variantId };
+      saveThemeVariantMap(next);
+      return next;
+    });
+    if (targetTheme === theme) {
+      applyThemeVariantToDocument(targetTheme, variantId);
+    }
+  }, [theme]);
+
+  const handleSelectPaperRuling = useCallback((nextRuling: PaperRulingId) => {
+    const safe = applyPaperRulingToDocument(nextRuling, true);
+    setPaperRuling(safe);
+  }, []);
+
+  const handleSelectWorkspaceAmbience = useCallback(
+    (mode: ThemeAmbienceMode) => {
+      setWorkspaceAmbience(mode);
+      saveWorkspaceAmbiencePref(mode);
+      if (mode === 'off') {
+        setAmbiencePlaying(false);
+        getSharedHogwartsAudio().setMode('off');
+      } else {
+        setAmbiencePlaying(true);
+        const resolved = resolveEffectiveSoundscape(theme, mode);
+        getSharedHogwartsAudio().setMode(resolved);
+      }
+    },
+    [theme]
+  );
+
+  const handleToggleThemeAmbienceQuick = useCallback(() => {
+    if (ambiencePlaying && workspaceAmbience !== 'off') {
+      handleSelectWorkspaceAmbience('off');
+    } else {
+      handleSelectWorkspaceAmbience(workspaceAmbience === 'off' ? 'auto' : workspaceAmbience);
+    }
+  }, [ambiencePlaying, workspaceAmbience, handleSelectWorkspaceAmbience]);
+
+  const handleToggleWorkspaceChimes = useCallback(() => {
+    setWorkspaceChimes((prev) => {
+      const next = !prev;
+      saveWorkspaceChimesPref(next);
+      if (next && activeThemeCraft) {
+        getSharedHogwartsAudio().playThemeChime(activeThemeCraft.chimeProfile, 'task');
+      }
+      return next;
+    });
+  }, [activeThemeCraft]);
 
   const handleSelectHogwartsHouse = useCallback((nextHouse: HogwartsHouse) => {
     const safe = applyHogwartsHouseToDocument(nextHouse, true);
@@ -575,6 +745,113 @@ export default function App() {
     const safe = applyWizardingLightModeToDocument(nextMode, true);
     setWizardingLight(safe);
   }, []);
+
+  const playHogwartsChime = useCallback(
+    (kind: HogwartsChimeKind) => {
+      if (theme === 'hogwarts-archive' && hogwartsSfx) {
+        getSharedHogwartsAudio().playChime(kind);
+      }
+    },
+    [theme, hogwartsSfx]
+  );
+
+  const handleTaskCompletedFeedback = useCallback(() => {
+    if (theme === 'hogwarts-archive') {
+      playHogwartsChime('task');
+    } else if (workspaceChimes && activeThemeCraft) {
+      getSharedHogwartsAudio().playThemeChime(activeThemeCraft.chimeProfile, 'task');
+    }
+  }, [theme, playHogwartsChime, workspaceChimes, activeThemeCraft]);
+
+  const handleSelectHogwartsAmbience = useCallback((next: HogwartsAmbienceSetting) => {
+    setHogwartsAmbience(next);
+    saveHogwartsAmbiencePref(next);
+    setAmbiencePlaying(next !== 'off');
+    getSharedHogwartsAudio().setMode(next);
+  }, []);
+
+  const handleToggleHogwartsSfx = useCallback(() => {
+    setHogwartsSfx((prev) => {
+      const next = !prev;
+      saveHogwartsSfxPref(next);
+      if (next && theme === 'hogwarts-archive') {
+        getSharedHogwartsAudio().playChime('spell');
+      }
+      return next;
+    });
+  }, [theme]);
+
+  const handleSaveCustomWand = useCallback(
+    (config: CustomWandConfig | null) => {
+      setCustomWand(config);
+      saveCustomWandConfig(config);
+      playHogwartsChime('spell');
+      setNotice(
+        config
+          ? 'Your custom Ollivanders wand is now bound to your Hogwarts Archive.'
+          : 'Restored your House default wand.'
+      );
+    },
+    [playHogwartsChime]
+  );
+
+  const handleToggleWaxSealForSelectedDate = useCallback(() => {
+    setWaxSeals((prev) => {
+      const next = { ...prev };
+      if (next[selectedDate]) {
+        delete next[selectedDate];
+      } else {
+        next[selectedDate] = {
+          date: selectedDate,
+          house: hogwartsHouse,
+          sealedAtMs: Date.now(),
+        };
+        playHogwartsChime('seal');
+      }
+      saveWaxSeals(next);
+      return next;
+    });
+  }, [selectedDate, hogwartsHouse, playHogwartsChime]);
+
+  const handleToggleDayStampForSelectedDate = useCallback(() => {
+    if (!isNonHogwartsTheme(theme)) return;
+    setDayStamps((prev) => {
+      const { next, stamped } = toggleDayStampInMap(
+        prev,
+        selectedDate,
+        theme,
+        activeThemeVariant?.id ?? 'default'
+      );
+      if (stamped && workspaceChimes && activeThemeCraft) {
+        getSharedHogwartsAudio().playThemeChime(activeThemeCraft.chimeProfile, 'stamp');
+      }
+      saveDayStamps(next);
+      return next;
+    });
+  }, [selectedDate, theme, activeThemeVariant, workspaceChimes, activeThemeCraft]);
+
+  const handleFocusSessionComplete = useCallback(
+    (minutes: number) => {
+      setFocusSessionsCount((prev) => {
+        const next = prev + 1;
+        saveFocusSessionsCount(next);
+        return next;
+      });
+      if (theme === 'hogwarts-archive') {
+        playHogwartsChime('timer');
+        const houseName = getHogwartsHouseDef(hogwartsHouse).name;
+        setNotice(
+          `Completed ${minutes}-minute Time-Turner sprint · +25 House Cup points awarded to ${houseName}!`
+        );
+      } else {
+        if (workspaceChimes && activeThemeCraft) {
+          getSharedHogwartsAudio().playThemeChime(activeThemeCraft.chimeProfile, 'timer');
+        }
+        setNotice(`Completed ${minutes}-minute focus sprint.`);
+      }
+    },
+    [theme, hogwartsHouse, playHogwartsChime, workspaceChimes, activeThemeCraft]
+  );
 
   const handleToggleWizardingLight = useCallback(() => {
     const nextMode: WizardingLightMode = wizardingLight === 'lumos' ? 'nox' : 'lumos';
@@ -590,6 +867,7 @@ export default function App() {
     );
     setWizardingLight(applyWizardingLightModeToDocument(nextMode, true));
     setWandLightOn(true);
+    playHogwartsChime('spell');
     spellSeqRef.current += 1;
     setLastSpellCast({
       seq: spellSeqRef.current,
@@ -598,7 +876,7 @@ export default function App() {
     });
     setLastSpellAnnouncement(outcome.announcement);
     setSpellsCastCount((prev) => prev + 1);
-  }, [wizardingLight, wandLightOn, privacy.discreetMode, hogwartsHouse]);
+  }, [wizardingLight, wandLightOn, privacy.discreetMode, hogwartsHouse, playHogwartsChime]);
 
   const handleToggleWandLight = useCallback(() => {
     setWandLightOn((prev) => !prev);
@@ -645,19 +923,29 @@ export default function App() {
         });
       }
 
+      playHogwartsChime('spell');
       spellSeqRef.current += 1;
       setLastSpellCast({
         seq: spellSeqRef.current,
         spellId,
         originX: origin?.x,
         originY: origin?.y,
+        bannerTitle: outcome.bannerTitle,
         announcement: outcome.announcement,
         unlockedNote,
       });
       setLastSpellAnnouncement(outcome.announcement);
       setSpellsCastCount((prev) => prev + 1);
     },
-    [wizardingLight, wandLightOn, privacy.discreetMode, hogwartsHouse, hogwartsNoteOffset, selectedDate]
+    [
+      wizardingLight,
+      wandLightOn,
+      privacy.discreetMode,
+      hogwartsHouse,
+      hogwartsNoteOffset,
+      selectedDate,
+      playHogwartsChime,
+    ]
   );
 
   const handleSaveEntry = useCallback(
@@ -1246,12 +1534,23 @@ export default function App() {
     return localCustom.filter((e) => !cloudDates.has(e.date)).length;
   }, [user, entries]);
 
+  const waxSealsCount = useMemo(() => Object.keys(waxSeals).length, [waxSeals]);
+
   const houseCupSummary = useMemo(
-    () => computeHouseCupStandings(entries, habits, todayIso, hogwartsHouse),
-    [entries, habits, todayIso, hogwartsHouse]
+    () =>
+      computeHouseCupStandings(entries, habits, todayIso, hogwartsHouse, {
+        focusSessionsCount,
+        waxSealsCount,
+      }),
+    [entries, habits, todayIso, hogwartsHouse, focusSessionsCount, waxSealsCount]
   );
 
   const activeHouseDef = getHogwartsHouseDef(hogwartsHouse);
+
+  const activeWandProfile = useMemo(
+    () => getEffectiveWandProfile(hogwartsHouse, customWand),
+    [hogwartsHouse, customWand]
+  );
 
   // When passcode lock is engaged, do not mount journal entries in the DOM at all
   if (isLocked && lockCredential) {
@@ -1265,7 +1564,6 @@ export default function App() {
     );
   }
 
-  const activeWandProfile = getHouseWandProfile(hogwartsHouse);
   const isHogwartsActive = theme === 'hogwarts-archive';
 
   return (
@@ -1325,7 +1623,46 @@ export default function App() {
         </div>
       )}
 
-      <main className={`flex-1 ${activeSection === 'diary' ? 'pt-11' : ''}`}>
+      {privacy.discreetMode && (
+        <div
+          role="status"
+          data-testid="discreet-mode-banner"
+          className={`${notice ? '' : 'mt-11'} py-2 border-b text-xs`}
+          style={{
+            background: isHogwartsActive
+              ? 'color-mix(in srgb, var(--band) 14%, var(--paper-raised))'
+              : 'var(--paper-raised)',
+            borderColor: isHogwartsActive
+              ? 'color-mix(in srgb, var(--house-metal, var(--violet)) 55%, var(--rule))'
+              : 'var(--rule)',
+            color: 'var(--ink)',
+          }}
+        >
+          <div className="folio-container flex flex-wrap items-center justify-between gap-3">
+            <span className="font-medium">
+              {isHogwartsActive
+                ? 'Mischief Managed — Parchment ink is veiled from prying eyes.'
+                : 'Discreet mode active — journal content is veiled from view.'}
+            </span>
+            <button
+              type="button"
+              data-testid="discreet-mode-reveal-btn"
+              onClick={() => {
+                if (isHogwartsActive) {
+                  handleCastSpell('mischief');
+                } else {
+                  handleUpdatePrivacy({ discreetMode: false });
+                }
+              }}
+              className="folio-btn-outline !min-h-[28px] !px-2.5 text-xs whitespace-nowrap"
+            >
+              {isHogwartsActive ? 'I solemnly swear… (Reveal ink)' : 'Reveal content'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <main className={`flex-1 ${activeSection === 'diary' && !notice && !privacy.discreetMode ? 'pt-11' : ''}`}>
         {activeSection === 'diary' ? (
           <DiaryWorkspace
             user={user}
@@ -1427,10 +1764,23 @@ export default function App() {
                 isVaultUnlocked={Boolean(vaultSession)}
                 personalEntryCount={personalEntryCount}
                 isHogwarts={isHogwartsActive}
+                hogwartsHouse={hogwartsHouse}
                 hogwartsHouseName={activeHouseDef.name}
                 houseCupPoints={houseCupSummary.breakdown.totalPoints}
                 wizardingLight={wizardingLight}
                 hogwartsNoteOffset={hogwartsNoteOffset}
+                waxSeal={waxSeals[selectedDate] ?? null}
+                focusSessionsCount={focusSessionsCount}
+                themeCraft={activeThemeCraft}
+                dayStamp={dayStamps[selectedDate] ?? null}
+                focusTimerOpen={focusTimerOpen}
+                ambienceActive={ambiencePlaying && workspaceAmbience !== 'off'}
+                onToggleFocusTimer={() => setFocusTimerOpen((prev) => !prev)}
+                onToggleThemeAmbience={handleToggleThemeAmbienceQuick}
+                onToggleDayStamp={handleToggleDayStampForSelectedDate}
+                onToggleWaxSeal={handleToggleWaxSealForSelectedDate}
+                onFocusSessionComplete={handleFocusSessionComplete}
+                onTaskCompleted={handleTaskCompletedFeedback}
                 onCycleHogwartsNote={() => setHogwartsNoteOffset((prev) => prev + 1)}
                 onSelectDate={setSelectedDate}
                 onSaveEntry={handleSaveEntry}
@@ -1442,6 +1792,8 @@ export default function App() {
                 onOpenMyEntries={() => setMyEntriesOpen(true)}
                 onOpenMemoryJar={() => setMemoryJarOpen(true)}
                 onOpenHouseCup={() => setHouseCupOpen(true)}
+                onOpenWandStudio={() => setWandStudioOpen(true)}
+                onOpenDailyProphet={() => setDailyProphetOpen(true)}
                 onToggleWizardingLight={handleToggleWizardingLight}
                 onToggleDiscreet={() => handleUpdatePrivacy({ discreetMode: !privacy.discreetMode })}
                 onLockNow={handleLockNow}
@@ -1457,6 +1809,8 @@ export default function App() {
                 todayIso={todayIso}
                 selectedDate={selectedDate}
                 isHogwarts={isHogwartsActive}
+                waxSeals={waxSeals}
+                dayStamps={dayStamps}
                 onSelectDateAndFocus={handleSelectDateAndFocus}
               />
             )}
@@ -1468,6 +1822,7 @@ export default function App() {
                 todayIso={todayIso}
                 selectedDate={selectedDate}
                 isHogwarts={isHogwartsActive}
+                onOpenDailyProphet={() => setDailyProphetOpen(true)}
                 onSelectDateAndFocus={handleSelectDateAndFocus}
               />
             )}
@@ -1479,6 +1834,8 @@ export default function App() {
                 hasSampleEntries={hasSampleEntries}
                 discreetMode={privacy.discreetMode}
                 isHogwarts={isHogwartsActive}
+                waxSeals={waxSeals}
+                onOpenDailyProphet={() => setDailyProphetOpen(true)}
                 onSelectDateAndFocus={handleSelectDateAndFocus}
                 onDeleteEntry={handleDeleteEntry}
                 onClearSampleEntries={handleClearSampleEntries}
@@ -1492,14 +1849,20 @@ export default function App() {
       {isHogwartsActive && (
         <WandSpellCaster
           house={hogwartsHouse}
+          wandProfile={activeWandProfile}
           wizardingLight={wizardingLight}
           wandLightOn={wandLightOn}
           discreetMode={privacy.discreetMode}
           levitating={levitating}
+          ambience={hogwartsAmbience}
+          sfxEnabled={hogwartsSfx}
           lastAnnouncement={lastSpellAnnouncement}
           spellsCastCount={spellsCastCount}
           onCastSpell={handleCastSpell}
           onToggleWandLight={handleToggleWandLight}
+          onSelectAmbience={handleSelectHogwartsAmbience}
+          onToggleSfx={handleToggleHogwartsSfx}
+          onOpenWandStudio={() => setWandStudioOpen(true)}
         />
       )}
 
@@ -1559,22 +1922,36 @@ export default function App() {
       <ControlPanelModal
         open={controlPanelOpen}
         theme={theme}
+        themeVariants={themeVariants}
+        paperRuling={paperRuling}
+        workspaceAmbience={ambiencePlaying ? workspaceAmbience : 'off'}
+        workspaceChimes={workspaceChimes}
         inkNib={inkNib}
         paperAging={paperAging}
         leatherFinish={leatherFinish}
         hogwartsHouse={hogwartsHouse}
         wizardingLight={wizardingLight}
+        wandProfile={activeWandProfile}
+        ambience={hogwartsAmbience}
+        sfxEnabled={hogwartsSfx}
         habits={habits}
         user={user}
         authLoading={authLoading}
         localUnsyncedCount={localUnsyncedCount}
         onClose={() => setControlPanelOpen(false)}
         onSelectTheme={handleSelectTheme}
+        onSelectThemeVariant={handleSelectThemeVariant}
+        onSelectPaperRuling={handleSelectPaperRuling}
+        onSelectWorkspaceAmbience={handleSelectWorkspaceAmbience}
+        onToggleWorkspaceChimes={handleToggleWorkspaceChimes}
         onSelectInkNib={handleSelectInkNib}
         onChangePaperAging={handleChangePaperAging}
         onSelectLeatherFinish={handleSelectLeatherFinish}
         onSelectHogwartsHouse={handleSelectHogwartsHouse}
         onSelectWizardingLight={handleSelectWizardingLight}
+        onSelectAmbience={handleSelectHogwartsAmbience}
+        onToggleSfx={handleToggleHogwartsSfx}
+        onOpenWandStudio={() => setWandStudioOpen(true)}
         onAddHabit={handleAddHabit}
         onRemoveHabit={handleRemoveHabit}
         onResetHabits={handleResetHabits}
@@ -1590,9 +1967,32 @@ export default function App() {
         habits={habits}
         todayIso={todayIso}
         selectedHouse={hogwartsHouse}
+        focusSessionsCount={focusSessionsCount}
+        waxSealsCount={waxSealsCount}
         onSelectHouse={handleSelectHogwartsHouse}
         onOpenSorting={() => setControlPanelOpen(true)}
         onClose={() => setHouseCupOpen(false)}
+      />
+
+      <WandStudioModal
+        open={wandStudioOpen}
+        house={hogwartsHouse}
+        currentConfig={customWand}
+        onSave={handleSaveCustomWand}
+        onClose={() => setWandStudioOpen(false)}
+      />
+
+      <DailyProphetModal
+        open={dailyProphetOpen}
+        entries={entries}
+        habits={habits}
+        todayIso={todayIso}
+        house={hogwartsHouse}
+        houseCupSummary={houseCupSummary}
+        waxSeals={waxSeals}
+        focusSessionsCount={focusSessionsCount}
+        onOpenDate={handleSelectDateAndFocus}
+        onClose={() => setDailyProphetOpen(false)}
       />
 
       <SiteGuideModal
@@ -1641,6 +2041,7 @@ export default function App() {
         open={memoryJarOpen}
         entries={entries}
         habits={habits}
+        isHogwarts={isHogwartsActive}
         onClose={() => setMemoryJarOpen(false)}
         onOpenEntry={(dateIso) => {
           setQuickReadingState({ date: dateIso, personalOnly: false });

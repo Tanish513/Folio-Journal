@@ -43,16 +43,16 @@
   --paper: #121318;
   --paper-raised: #1C1E26;
   --paper-subtle: #171920;
-  --ink: #ECEAF2;
-  --ink-2: #BEB9C9;
-  --ink-3: #9691A3;
-  --rule: #343744;
+  --ink: #F0EEF6;
+  --ink-2: #C7C3D4;
+  --ink-3: #A19CAF;
+  --rule: #393C4B;
   --band: #F2B84B;
   --white: #121318;
-  --violet: #8FA2FF;
-  --violet-ink: #AAB9FF;
-  --vermilion: #FF7A59;
-  --vermilion-ink: #FF9478;
+  --violet: #95A7FF;
+  --violet-ink: #B3C1FF;
+  --vermilion: #FF7E5E;
+  --vermilion-ink: #FF9A80;
   --magenta: #E58AF0;
   --on-violet: #121318;
   --on-vermilion: #121318;
@@ -63,7 +63,7 @@
   --violet-400: #5368C4;
   --violet-500: #8FA2FF;
   --violet-600: #C8D2FF;
-  --neutral-data: #2B2D38;
+  --neutral-data: #2D303D;
   --scrim: color-mix(in srgb, #000000 68%, transparent);
 }
 
@@ -163,17 +163,17 @@
   --paper: #F3F7F5;
   --paper-raised: #FFFFFF;
   --paper-subtle: #E8F0EC;
-  --ink: #142422;
-  --ink-2: #3D5550;
-  --ink-3: #56706A;
-  --rule: #D3E0DA;
-  --band: #184A47;
+  --ink: #12211F;
+  --ink-2: #314A45;
+  --ink-3: #4B655F;
+  --rule: #C7D7D0;
+  --band: #164744;
   --white: #F7FBFA;
-  --violet: #1A635B;
-  --violet-ink: #14524B;
-  --vermilion: #C14D2F;
-  --vermilion-ink: #A33D22;
-  --magenta: #36688A;
+  --violet: #175D55;
+  --violet-ink: #114A44;
+  --vermilion: #B84426;
+  --vermilion-ink: #99341A;
+  --magenta: #2F5E7E;
   --on-violet: #FFFFFF;
   --on-vermilion: #FFFFFF;
   --on-magenta: #FFFFFF;
@@ -181,14 +181,14 @@
   --violet-200: #BCE0D6;
   --violet-300: #7CC0B1;
   --violet-400: #3E9484;
-  --violet-500: #1A635B;
-  --violet-600: #103F3A;
-  --neutral-data: #D9E5DF;
+  --violet-500: #175D55;
+  --violet-600: #0F3B36;
+  --neutral-data: #D4E2DC;
   --scrim: color-mix(in srgb, #102422 44%, transparent);
-  --emblem-a: #1A635B;
-  --emblem-b: #C14D2F;
-  --emblem-c: #36688A;
-  --emblem-crest: #184A47;
+  --emblem-a: #175D55;
+  --emblem-b: #B84426;
+  --emblem-c: #2F5E7E;
+  --emblem-crest: #164744;
 }
 
 /* Hogwarts Archive — Great Hall Parchment & Four Houses (Gryffindor Lumos Default) */
@@ -445,62 +445,62 @@
 :root[data-theme="newsprint"],
 [data-swatch="newsprint"] {
   color-scheme: light;
-  --paper: #F0EADB;
-  --paper-raised: #F8F4EA;
-  --paper-subtle: #EAE2CF;
-  --ink: #1A1714;
-  --ink-2: #4A4239;
-  --ink-3: #655B4F;
-  --rule: #C9BEA9;
-  --band: #1A1714;
-  --white: #F0EADB;
-  --violet: #2C4F8C;
-  --violet-ink: #2C4F8C;
-  --vermilion: #B23A1E;
-  --vermilion-ink: #9E3219;
-  --magenta: #8C6A1C;
-  --on-violet: #F8F4EA;
-  --on-vermilion: #F8F4EA;
-  --on-magenta: #F8F4EA;
+  --paper: #F1ECE0;
+  --paper-raised: #F9F6EE;
+  --paper-subtle: #E9E2D1;
+  --ink: #181613;
+  --ink-2: #3E372F;
+  --ink-3: #595045;
+  --rule: #C2B6A0;
+  --band: #181613;
+  --white: #F5F1E6;
+  --violet: #254782;
+  --violet-ink: #1D3A6D;
+  --vermilion: #9E3118;
+  --vermilion-ink: #842712;
+  --magenta: #7D5E14;
+  --on-violet: #F9F6EE;
+  --on-vermilion: #F9F6EE;
+  --on-magenta: #F9F6EE;
   --violet-100: #E4E3E0;
   --violet-200: #C3CAD6;
   --violet-300: #94A5C0;
-  --violet-400: #6D84AC;
-  --violet-500: #2C4F8C;
-  --violet-600: #1B2F57;
-  --neutral-data: #D6CDBB;
-  --scrim: color-mix(in srgb, #1A1714 42%, transparent);
-  --emblem-crest: #8C6A1C;
+  --violet-400: #667EA8;
+  --violet-500: #254782;
+  --violet-600: #192E54;
+  --neutral-data: #D5CCB8;
+  --scrim: color-mix(in srgb, #181613 44%, transparent);
+  --emblem-crest: #7D5E14;
 }
 
 :root[data-theme="lavender-press"],
 [data-swatch="lavender-press"] {
   color-scheme: light;
-  --paper: #E8E6EF;
-  --paper-raised: #F4F3F8;
-  --paper-subtle: #DFDCE9;
-  --ink: #121116;
-  --ink-2: #4A4752;
-  --ink-3: #625F6B;
-  --rule: #B8B4C4;
-  --band: #6C50F6;
+  --paper: #ECEAF3;
+  --paper-raised: #F7F6FB;
+  --paper-subtle: #E2DFEC;
+  --ink: #14121B;
+  --ink-2: #3D3A4A;
+  --ink-3: #555166;
+  --rule: #BEB9CC;
+  --band: #5639DE;
   --white: #FFFFFF;
-  --violet: #7C63FF;
-  --violet-ink: #5A3BE6;
-  --vermilion: #E2492C;
-  --vermilion-ink: #B5321A;
-  --magenta: #C04BD9;
-  --on-violet: #121116;
-  --on-vermilion: #121116;
-  --on-magenta: #121116;
-  --violet-100: #E4DFFC;
-  --violet-200: #C9BEFB;
-  --violet-300: #A797FC;
-  --violet-400: #7C63FF;
-  --violet-500: #5A3BE6;
-  --violet-600: #3A22A8;
-  --neutral-data: #CFCBD9;
-  --scrim: color-mix(in srgb, #121116 42%, transparent);
+  --violet: #5436DC;
+  --violet-ink: #4328BD;
+  --vermilion: #B8341B;
+  --vermilion-ink: #992813;
+  --magenta: #9B2FB5;
+  --on-violet: #FFFFFF;
+  --on-vermilion: #FFFFFF;
+  --on-magenta: #FFFFFF;
+  --violet-100: #E6E1FC;
+  --violet-200: #CBC0FA;
+  --violet-300: #A594F5;
+  --violet-400: #775EEB;
+  --violet-500: #5436DC;
+  --violet-600: #371FA3;
+  --neutral-data: #D1CDDC;
+  --scrim: color-mix(in srgb, #14121B 44%, transparent);
   --emblem-a: var(--violet-ink);
   --emblem-crest: var(--violet-ink);
 }
@@ -508,63 +508,63 @@
 :root[data-theme="forest-ochre"],
 [data-swatch="forest-ochre"] {
   color-scheme: light;
-  --paper: #EAE6D6;
-  --paper-raised: #F4F1E6;
-  --paper-subtle: #E1DCC8;
-  --ink: #18201A;
-  --ink-2: #3F4A40;
-  --ink-3: #58625A;
-  --rule: #BDB89F;
-  --band: #24432E;
-  --white: #F4F1E6;
-  --violet: #3B7A4B;
-  --violet-ink: #2C6339;
-  --vermilion: #8F5B06;
-  --vermilion-ink: #835406;
-  --magenta: #A5432A;
-  --on-violet: #F4F1E6;
-  --on-vermilion: #F4F1E6;
-  --on-magenta: #F4F1E6;
+  --paper: #ECE8DA;
+  --paper-raised: #F6F3E9;
+  --paper-subtle: #E2DEC9;
+  --ink: #161E18;
+  --ink-2: #344036;
+  --ink-3: #4D594F;
+  --rule: #BCB69E;
+  --band: #22402C;
+  --white: #F6F3E9;
+  --violet: #2A633A;
+  --violet-ink: #1F502D;
+  --vermilion: #875405;
+  --vermilion-ink: #724504;
+  --magenta: #963B24;
+  --on-violet: #F6F3E9;
+  --on-vermilion: #F6F3E9;
+  --on-magenta: #F6F3E9;
   --violet-100: #E3E5D3;
   --violet-200: #C3D3B6;
-  --violet-300: #9DBB92;
-  --violet-400: #76A06F;
-  --violet-500: #2F6A3F;
-  --violet-600: #1B3F26;
-  --neutral-data: #D3CDB6;
-  --scrim: color-mix(in srgb, #18201A 42%, transparent);
+  --violet-300: #99B88E;
+  --violet-400: #6B9764;
+  --violet-500: #2A633A;
+  --violet-600: #193C24;
+  --neutral-data: #D2CCB5;
+  --scrim: color-mix(in srgb, #161E18 44%, transparent);
   --emblem-a: var(--violet-ink);
-  --emblem-crest: #8F5B06;
+  --emblem-crest: #875405;
 }
 
 :root[data-theme="gazette-mono"],
 [data-swatch="gazette-mono"] {
   color-scheme: light;
   --paper: #FFFFFF;
-  --paper-raised: #F4F4F4;
-  --paper-subtle: #EDEDED;
+  --paper-raised: #F6F6F6;
+  --paper-subtle: #EEEEEE;
   --ink: #0A0A0A;
-  --ink-2: #3D3D3D;
-  --ink-3: #595959;
-  --rule: #BDBDBD;
+  --ink-2: #333333;
+  --ink-3: #525252;
+  --rule: #C2C2C2;
   --band: #0A0A0A;
   --white: #FFFFFF;
-  --violet: #4A4A4A;
+  --violet: #1F1F1F;
   --violet-ink: #0A0A0A;
-  --vermilion: #8C8C8C;
-  --vermilion-ink: #4A4A4A;
-  --magenta: #6B6B6B;
+  --vermilion: #525252;
+  --vermilion-ink: #333333;
+  --magenta: #404040;
   --on-violet: #FFFFFF;
-  --on-vermilion: #0A0A0A;
+  --on-vermilion: #FFFFFF;
   --on-magenta: #FFFFFF;
   --violet-100: #F0F0F0;
   --violet-200: #D6D6D6;
-  --violet-300: #B3B3B3;
-  --violet-400: #8C8C8C;
-  --violet-500: #4A4A4A;
-  --violet-600: #1F1F1F;
-  --neutral-data: #E0E0E0;
-  --scrim: color-mix(in srgb, #0A0A0A 42%, transparent);
+  --violet-300: #B0B0B0;
+  --violet-400: #808080;
+  --violet-500: #3D3D3D;
+  --violet-600: #141414;
+  --neutral-data: #DFDFDF;
+  --scrim: color-mix(in srgb, #0A0A0A 44%, transparent);
   --emblem-a: #0A0A0A;
   --emblem-b: #242424;
   --emblem-c: #3D3D3D;
@@ -580,65 +580,65 @@
 :root[data-theme="swiss-poster"],
 [data-swatch="swiss-poster"] {
   color-scheme: light;
-  --paper: #F3F1EC;
-  --paper-raised: #FBFAF7;
-  --paper-subtle: #E9E6DF;
+  --paper: #F4F2ED;
+  --paper-raised: #FCFBFA;
+  --paper-subtle: #EAE7E0;
   --ink: #111111;
-  --ink-2: #3F3F3F;
-  --ink-3: #5E5E5E;
-  --rule: #C4C1BA;
-  --band: #D7141A;
+  --ink-2: #333333;
+  --ink-3: #545454;
+  --rule: #BFBCB4;
+  --band: #C81218;
   --white: #FFFFFF;
-  --violet: #D7141A;
-  --violet-ink: #B5101A;
-  --vermilion: #1E4FD6;
-  --vermilion-ink: #1A44B8;
-  --magenta: #737373;
+  --violet: #B81016;
+  --violet-ink: #9B0C11;
+  --vermilion: #1A46BA;
+  --vermilion-ink: #143796;
+  --magenta: #595959;
   --on-violet: #FFFFFF;
   --on-vermilion: #FFFFFF;
   --on-magenta: #FFFFFF;
   --violet-100: #F6E3DF;
   --violet-200: #F0BDB5;
-  --violet-300: #E88A7F;
-  --violet-400: #E0564C;
-  --violet-500: #C21218;
-  --violet-600: #7E0B10;
-  --neutral-data: #D9D6CF;
-  --scrim: color-mix(in srgb, #111111 42%, transparent);
-  --emblem-a: #1E4FD6;
-  --emblem-b: #D7141A;
-  --emblem-c: #9A6300;
-  --emblem-crest: #D7141A;
+  --violet-300: #E5877B;
+  --violet-400: #D85248;
+  --violet-500: #B81016;
+  --violet-600: #780A0F;
+  --neutral-data: #D8D5CE;
+  --scrim: color-mix(in srgb, #111111 44%, transparent);
+  --emblem-a: #1A46BA;
+  --emblem-b: #C81218;
+  --emblem-c: #8C5A00;
+  --emblem-crest: #C81218;
 }
 
 :root[data-theme="riso-pastel"],
 [data-swatch="riso-pastel"] {
   color-scheme: light;
-  --paper: #F7F2E8;
-  --paper-raised: #FDFAF4;
+  --paper: #F8F3EA;
+  --paper-raised: #FEFCF7;
   --paper-subtle: #EFE8DC;
-  --ink: #22203A;
-  --ink-2: #4C4864;
-  --ink-3: #625E7A;
-  --rule: #D9CFE0;
-  --band: #D6246E;
+  --ink: #1E1C34;
+  --ink-2: #3F3B57;
+  --ink-3: #555170;
+  --rule: #CFC4D8;
+  --band: #B91C5E;
   --white: #FFFFFF;
-  --violet: #0074BE;
-  --violet-ink: #005E9C;
-  --vermilion: #D6246E;
-  --vermilion-ink: #B01A58;
-  --magenta: #007F78;
+  --violet: #005F9E;
+  --violet-ink: #004E82;
+  --vermilion: #B51A5B;
+  --vermilion-ink: #97144B;
+  --magenta: #006E68;
   --on-violet: #FFFFFF;
   --on-vermilion: #FFFFFF;
   --on-magenta: #FFFFFF;
-  --violet-100: #EAF1F7;
-  --violet-200: #CFE3F2;
-  --violet-300: #A6CDEB;
-  --violet-400: #6FB0E0;
-  --violet-500: #0067A8;
-  --violet-600: #00446F;
-  --neutral-data: #E3DCEB;
-  --scrim: color-mix(in srgb, #22203A 42%, transparent);
+  --violet-100: #E8F0F7;
+  --violet-200: #CBE0F1;
+  --violet-300: #9EC8E8;
+  --violet-400: #5CA2D6;
+  --violet-500: #005F9E;
+  --violet-600: #003E69;
+  --neutral-data: #DFD8E8;
+  --scrim: color-mix(in srgb, #1E1C34 44%, transparent);
 }
 
 *, *::before, *::after {
@@ -1832,24 +1832,24 @@ dialog.folio-drawer[open] {
 :root[data-theme="kyoto-mist"] body {
   background-color: var(--paper);
   background-image:
-    radial-gradient(ellipse 84% 420px at 50% 0%, rgba(140, 206, 193, 0.24) 0%, transparent 70%),
-    radial-gradient(ellipse 65% 360px at 90% 90%, rgba(212, 165, 146, 0.11) 0%, transparent 72%);
+    radial-gradient(ellipse 84% 420px at 50% 0%, color-mix(in srgb, var(--violet) 12%, transparent) 0%, transparent 70%),
+    radial-gradient(ellipse 65% 360px at 90% 90%, color-mix(in srgb, var(--vermilion) 8%, transparent) 0%, transparent 72%);
   background-attachment: fixed;
 }
 
 :root[data-theme="kyoto-mist"] header.fixed {
-  background: linear-gradient(180deg, rgba(24, 74, 71, 0.96) 0%, rgba(19, 61, 58, 0.96) 100%) !important;
+  background: color-mix(in srgb, var(--band) 96%, transparent) !important;
   backdrop-filter: blur(12px);
   box-shadow:
-    inset 0 -1px 0 rgba(194, 232, 223, 0.22),
-    0 6px 24px rgba(14, 46, 44, 0.14);
+    inset 0 -1px 0 color-mix(in srgb, var(--on-band) 18%, transparent),
+    0 6px 24px rgba(14, 28, 28, 0.14);
 }
 
 :root[data-theme="kyoto-mist"] header.fixed > div > div:last-child > button:last-child {
   border-radius: 7px;
-  background: #F4FAF8 !important;
-  color: #13403D !important;
-  border-color: rgba(255, 255, 255, 0.6) !important;
+  background: var(--paper-raised) !important;
+  color: var(--band) !important;
+  border-color: color-mix(in srgb, var(--on-band) 45%, transparent) !important;
 }
 
 :root[data-theme="kyoto-mist"] .folio-spread {
@@ -1865,12 +1865,12 @@ dialog.folio-drawer[open] {
 :root[data-theme="kyoto-mist"] main .folio-container {
   max-width: min(1280px, calc(100% - 28px));
   background: var(--paper-raised);
-  border: 1px solid #D8E5DF;
+  border: 1px solid var(--rule);
   border-radius: 14px;
   padding: 26px 22px;
   box-shadow:
-    0 12px 34px rgba(18, 56, 52, 0.055),
-    0 1px 3px rgba(18, 56, 52, 0.04);
+    0 12px 34px rgba(18, 24, 24, 0.055),
+    0 1px 3px rgba(18, 24, 24, 0.04);
 }
 
 @media (min-width: 768px) {
@@ -1894,18 +1894,19 @@ dialog.folio-drawer[open] {
 }
 
 :root[data-theme="kyoto-mist"] .folio-btn-primary {
-  background: linear-gradient(180deg, #1E6B62 0%, #16534C 100%);
-  border-color: #16534C;
-  box-shadow: 0 4px 12px rgba(22, 83, 76, 0.22);
+  background: var(--violet);
+  border-color: var(--violet);
+  color: var(--on-violet);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--violet) 22%, transparent);
 }
 
 :root[data-theme="kyoto-mist"] .folio-btn-outline {
-  background: #FAFDFC;
-  border-color: #D2E0DA;
+  background: var(--paper-raised);
+  border-color: var(--rule);
 }
 
 :root[data-theme="kyoto-mist"] .folio-btn-outline:hover {
-  background: #EDF5F2;
+  background: var(--paper-subtle);
   border-color: var(--violet);
   color: var(--violet-ink);
 }
@@ -1917,8 +1918,8 @@ dialog.folio-drawer[open] {
 }
 
 :root[data-theme="kyoto-mist"] .folio-seg-btn {
-  border: 1px solid #D2E0DA;
-  background: #FAFDFC;
+  border: 1px solid var(--rule);
+  background: var(--paper-raised);
 }
 
 :root[data-theme="kyoto-mist"] .folio-seg-btn:first-child {
@@ -1961,7 +1962,7 @@ dialog.folio-drawer[open] {
 
 :root[data-theme="kyoto-mist"] .folio-ribbon-popover {
   border-radius: 12px;
-  box-shadow: 0 20px 48px rgba(14, 42, 40, 0.18);
+  box-shadow: 0 20px 48px rgba(14, 24, 24, 0.18);
 }
 
 :root[data-theme="kyoto-mist"] .folio-ribbon-cal-day,
@@ -1971,18 +1972,18 @@ dialog.folio-drawer[open] {
 
 :root[data-theme="kyoto-mist"] aside[aria-label="About Folio Journal"] {
   border-radius: 10px;
-  background: #F4FAF8 !important;
-  border-color: #D4E4DE !important;
+  background: var(--paper-subtle) !important;
+  border-color: var(--rule) !important;
 }
 
 :root[data-theme="kyoto-mist"] dialog.folio-dialog {
   border-radius: 14px;
-  box-shadow: 0 24px 64px rgba(14, 42, 40, 0.24);
+  box-shadow: 0 24px 64px rgba(14, 24, 24, 0.24);
 }
 
 :root[data-theme="kyoto-mist"] footer {
-  background: #E9F2EE;
-  border-top: 1px solid #D1E0D9 !important;
+  background: var(--paper-subtle);
+  border-top: 1px solid var(--rule) !important;
   color: var(--ink-2) !important;
 }
 
@@ -2250,9 +2251,33 @@ dialog.folio-drawer[open] {
 
 /* Marauder's Map ink-vanishing discreet veil when Mischief Managed is engaged */
 :root[data-theme="hogwarts-archive"] .folio-discreet-veil {
-  filter: blur(8px) sepia(0.35);
-  opacity: 0.42;
-  transition: filter 260ms var(--ease-out), opacity 260ms var(--ease-out);
+  color: transparent !important;
+  text-shadow: 0 0 11px color-mix(in srgb, var(--ink) 55%, transparent);
+  opacity: 0.45;
+  user-select: none;
+  transition: opacity 240ms var(--ease-out), text-shadow 240ms var(--ease-out);
+}
+
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="journal-inbuilt-tasks"] *,
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="journal-work-logs"] *,
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main aside *,
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="period-rollup-strip"] *,
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main #entry-title,
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="calendar-month-grid"] *,
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="calendar-matrix-grid"] *,
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="calendar-active-readout"] *,
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="diary-workspace"] * {
+  color: transparent !important;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--ink) 52%, transparent) !important;
+  user-select: none;
+}
+
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="journal-inbuilt-tasks"],
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="journal-work-logs"],
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main aside,
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="period-rollup-strip"] {
+  opacity: 0.62;
+  transition: opacity 240ms var(--ease-out);
 }
 
 /* Enhanced Cursor Wand Light (works vividly in both Lumos sunlit parchment and Nox midnight candlelight) */
@@ -2518,10 +2543,11 @@ dialog.folio-drawer[open] {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    circle at 50% 50%,
-    rgba(182, 132, 72, 0.24) 0%,
-    rgba(110, 68, 30, 0.14) 55%,
-    transparent 82%
+    circle at 50% 48%,
+    rgba(218, 174, 108, 0.36) 0%,
+    rgba(132, 82, 34, 0.24) 48%,
+    rgba(38, 22, 12, 0.14) 84%,
+    transparent 100%
   );
   animation: hogwarts-stage-fade-pulse 2.6s ease-out forwards;
 }
@@ -2785,10 +2811,19 @@ dialog.folio-drawer[open] {
 }
 
 /* Over-the-shoulder discreet privacy veil */
-.folio-discreet-veil {
-  filter: blur(7px);
+.folio-discreet-veil,
+:root[data-discreet="true"] main [data-testid="journal-inbuilt-tasks"] *,
+:root[data-discreet="true"] main [data-testid="journal-work-logs"] *,
+:root[data-discreet="true"] main aside *,
+:root[data-discreet="true"] main [data-testid="period-rollup-strip"] *,
+:root[data-discreet="true"] main #entry-title {
+  color: transparent !important;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--ink) 50%, transparent);
   user-select: none;
-  transition: filter 160ms var(--ease-std);
+}
+
+.folio-discreet-veil {
+  transition: opacity 180ms var(--ease-std), text-shadow 180ms var(--ease-std);
 }
 
 /* ============================================================================
@@ -3373,6 +3408,837 @@ dialog.folio-drawer[open] {
   font-weight: 500;
 }
 
+/* ============================================================================
+   Hogwarts Theme Upgrades: Time-Turner, Wax Seals, Pensieve Basin & Daily Prophet
+   ============================================================================ */
+
+@keyframes hogwarts-timeturner-spin-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hogwarts-timeturner-spin-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.hogwarts-timeturner-ring--active {
+  animation: hogwarts-timeturner-spin-cw 8s linear infinite;
+}
+
+.hogwarts-timeturner-outer {
+  animation: hogwarts-timeturner-spin-cw 18s linear infinite;
+}
+
+.hogwarts-timeturner-inner {
+  animation: hogwarts-timeturner-spin-ccw 11s linear infinite;
+}
+
+@keyframes hogwarts-wax-stamp-press {
+  0% {
+    transform: scale(1.42) rotate(-10deg);
+    opacity: 0.45;
+  }
+  58% {
+    transform: scale(0.92) rotate(3deg);
+    opacity: 1;
+  }
+  82% {
+    transform: scale(1.05) rotate(-1deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.hogwarts-wax-seal--stamped {
+  animation: hogwarts-wax-stamp-press 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* The Pensieve — Silvery-Blue Circular Stone Memory Basin */
+.hogwarts-pensieve-basin {
+  background:
+    radial-gradient(circle at 46% 42%, rgba(196, 228, 255, 0.28) 0%, rgba(56, 102, 156, 0.48) 42%, rgba(16, 28, 48, 0.94) 78%, rgba(8, 14, 26, 0.98) 100%);
+  border: 3px solid color-mix(in srgb, var(--house-metal) 68%, #6D7B8D);
+  box-shadow:
+    inset 0 0 42px rgba(132, 198, 255, 0.32),
+    inset 0 0 18px rgba(0, 0, 0, 0.65),
+    0 12px 30px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+
+@keyframes hogwarts-pensieve-swirl-rot {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.hogwarts-pensieve-swirl {
+  position: absolute;
+  inset: -14%;
+  border-radius: 999px;
+  pointer-events: none;
+  background:
+    conic-gradient(
+      from 0deg,
+      rgba(196, 232, 255, 0.16) 0deg,
+      transparent 70deg,
+      rgba(148, 206, 255, 0.22) 150deg,
+      transparent 220deg,
+      rgba(224, 244, 255, 0.15) 300deg,
+      rgba(196, 232, 255, 0.16) 360deg
+    );
+  animation: hogwarts-pensieve-swirl-rot 34s linear infinite;
+}
+
+@keyframes hogwarts-pensieve-wisp-float {
+  0%, 100% {
+    transform: translate(-50%, -50%) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate(-50%, -50%) translate3d(0, -5px, 0);
+  }
+}
+
+.hogwarts-pensieve-wisp {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  z-index: 4;
+  animation: hogwarts-pensieve-wisp-float 4.4s ease-in-out infinite;
+}
+
+.hogwarts-pensieve-wisp:hover > span,
+.hogwarts-pensieve-wisp:focus-visible > span {
+  transform: scale(1.25);
+}
+
+.hogwarts-pensieve-wisp:focus-visible {
+  outline: 2px solid #D9EEFF;
+  outline-offset: 2px;
+}
+
+.hogwarts-pensieve-wisp.is-selected {
+  z-index: 6;
+}
+
+/* Daily Prophet Living Portrait Shimmer */
+@keyframes hogwarts-prophet-portrait-shimmer {
+  0%, 100% {
+    transform: translate3d(-100%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.22;
+  }
+  70% {
+    transform: translate3d(220%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.hogwarts-prophet-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 44%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 240, 198, 0.45) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: hogwarts-prophet-portrait-shimmer 7.5s ease-in-out infinite;
+}
+
+/* ============================================================================
+   Non-Hogwarts Theme System Upgrades:
+   Sub-Variants, Intentional Typography, Subtle Paper Textures & Quiet Rituals
+   ============================================================================ */
+
+/* --- 1. Theme-Specific Display Typography & Optical Legibility --- */
+:root[data-theme="night-edition"] {
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+}
+
+:root[data-theme="night-edition"] body {
+  letter-spacing: 0.008em;
+}
+
+:root[data-theme="leather-journal"] {
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+}
+
+:root[data-theme="kyoto-mist"],
+:root[data-theme="forest-ochre"] {
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+}
+
+:root[data-theme="lavender-press"],
+:root[data-theme="riso-pastel"] {
+  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", -apple-system, sans-serif;
+}
+
+:root[data-theme="newsprint"],
+:root[data-theme="gazette-mono"] {
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+}
+
+:root[data-theme="swiss-poster"] {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+:root[data-theme="swiss-poster"] .font-display {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+/* --- 2. Curated Sub-Variants for All 8 Additional Non-Hogwarts Themes --- */
+
+/* Night Edition sub-variants */
+:root[data-theme="night-edition"][data-theme-variant="midnight-slate"] {
+  color-scheme: dark;
+  --paper: #10141C;
+  --paper-raised: #181E2A;
+  --paper-subtle: #141923;
+  --ink: #EDF2FA;
+  --ink-2: #BFC9D9;
+  --ink-3: #95A3B8;
+  --rule: #323D50;
+  --band: #C6D4E8;
+  --white: #0F141C;
+  --violet: #7CC0FF;
+  --violet-ink: #A1D2FF;
+  --vermilion: #F29D6B;
+  --vermilion-ink: #F7B48D;
+  --magenta: #B79CFF;
+  --on-violet: #0D141F;
+  --on-vermilion: #1A100B;
+  --on-magenta: #120F1F;
+  --violet-100: #192232;
+  --violet-200: #223552;
+  --violet-300: #2F4F7D;
+  --violet-400: #4A7BB8;
+  --violet-500: #7CC0FF;
+  --violet-600: #C2E1FF;
+  --neutral-data: #273040;
+}
+
+:root[data-theme="night-edition"][data-theme-variant="obsidian-pine"] {
+  color-scheme: dark;
+  --paper: #101614;
+  --paper-raised: #18211E;
+  --paper-subtle: #141C19;
+  --ink: #EDF5F1;
+  --ink-2: #C0D0C8;
+  --ink-3: #96ABA0;
+  --rule: #31423A;
+  --band: #D7C48A;
+  --white: #101614;
+  --violet: #6FD1A8;
+  --violet-ink: #92E0BE;
+  --vermilion: #F08E68;
+  --vermilion-ink: #F6AA8B;
+  --magenta: #D9B76C;
+  --on-violet: #0B1914;
+  --on-vermilion: #1D0F0A;
+  --on-magenta: #181409;
+  --violet-100: #17241F;
+  --violet-200: #1F3B31;
+  --violet-300: #2A5B4A;
+  --violet-400: #408C71;
+  --violet-500: #6FD1A8;
+  --violet-600: #B9F0D8;
+  --neutral-data: #27342E;
+}
+
+/* Kyoto Mist sub-variants */
+:root[data-theme="kyoto-mist"][data-theme-variant="sakura-washi"] {
+  color-scheme: light;
+  --paper: #FAF5F6;
+  --paper-raised: #FFFFFF;
+  --paper-subtle: #F2E9EC;
+  --ink: #22161C;
+  --ink-2: #4F3A44;
+  --ink-3: #68505C;
+  --rule: #DCCAD1;
+  --band: #4E2A3A;
+  --white: #FDF9FA;
+  --violet: #6F344C;
+  --violet-ink: #5B283D;
+  --vermilion: #B84A39;
+  --vermilion-ink: #98392B;
+  --magenta: #486375;
+  --on-violet: #FFFFFF;
+  --on-vermilion: #FFFFFF;
+  --on-magenta: #FFFFFF;
+  --violet-100: #F4E8ED;
+  --violet-200: #E3C7D3;
+  --violet-300: #C897AC;
+  --violet-400: #9E5E7A;
+  --violet-500: #6F344C;
+  --violet-600: #461E2E;
+  --neutral-data: #E6D7DD;
+  --emblem-a: #6F344C;
+  --emblem-b: #B84A39;
+  --emblem-c: #486375;
+  --emblem-crest: #4E2A3A;
+}
+
+:root[data-theme="kyoto-mist"][data-theme-variant="bamboo-rain"] {
+  color-scheme: light;
+  --paper: #F1F5F3;
+  --paper-raised: #FAFCFB;
+  --paper-subtle: #E5ECE9;
+  --ink: #132126;
+  --ink-2: #344B52;
+  --ink-3: #4E666E;
+  --rule: #C4D2D6;
+  --band: #243B4A;
+  --white: #F7FAFB;
+  --violet: #2B5B52;
+  --violet-ink: #204941;
+  --vermilion: #9D5327;
+  --vermilion-ink: #82421C;
+  --magenta: #2F4F6B;
+  --on-violet: #FFFFFF;
+  --on-vermilion: #FFFFFF;
+  --on-magenta: #FFFFFF;
+  --violet-100: #E4EFEA;
+  --violet-200: #BFD9D2;
+  --violet-300: #8BB8AE;
+  --violet-400: #4E8A7E;
+  --violet-500: #2B5B52;
+  --violet-600: #183B34;
+  --neutral-data: #D3DFE3;
+  --emblem-a: #2B5B52;
+  --emblem-b: #9D5327;
+  --emblem-c: #2F4F6B;
+  --emblem-crest: #243B4A;
+}
+
+/* Forest & Ochre sub-variants */
+:root[data-theme="forest-ochre"][data-theme-variant="cedar-clay"] {
+  color-scheme: light;
+  --paper: #EFE9DE;
+  --paper-raised: #F8F4EC;
+  --paper-subtle: #E5DDD0;
+  --ink: #1F1814;
+  --ink-2: #453932;
+  --ink-3: #5E5047;
+  --rule: #C5B9A7;
+  --band: #3B2B22;
+  --white: #FAF6EF;
+  --violet: #365F3E;
+  --violet-ink: #294D30;
+  --vermilion: #9A4322;
+  --vermilion-ink: #803519;
+  --magenta: #7D5518;
+  --on-violet: #FAF6EF;
+  --on-vermilion: #FAF6EF;
+  --on-magenta: #FAF6EF;
+  --violet-100: #E5EAE2;
+  --violet-200: #C3D4C4;
+  --violet-300: #93B498;
+  --violet-400: #608D68;
+  --violet-500: #365F3E;
+  --violet-600: #213D27;
+  --neutral-data: #D7CCB9;
+  --emblem-a: #365F3E;
+  --emblem-b: #9A4322;
+  --emblem-c: #7D5518;
+  --emblem-crest: #9A4322;
+}
+
+:root[data-theme="forest-ochre"][data-theme-variant="lichen-fog"] {
+  color-scheme: light;
+  --paper: #E9EEE8;
+  --paper-raised: #F5F8F4;
+  --paper-subtle: #DDE5DC;
+  --ink: #14201E;
+  --ink-2: #344744;
+  --ink-3: #4E6360;
+  --rule: #B8C7C1;
+  --band: #1E3834;
+  --white: #F5F9F7;
+  --violet: #2D6056;
+  --violet-ink: #224C44;
+  --vermilion: #8E5A14;
+  --vermilion-ink: #75490D;
+  --magenta: #4B5F48;
+  --on-violet: #F5F9F7;
+  --on-vermilion: #F5F9F7;
+  --on-magenta: #F5F9F7;
+  --violet-100: #DFECE8;
+  --violet-200: #B9D4CC;
+  --violet-300: #87B5A9;
+  --violet-400: #528A7E;
+  --violet-500: #2D6056;
+  --violet-600: #1A3E37;
+  --neutral-data: #CCD8D3;
+  --emblem-a: #2D6056;
+  --emblem-b: #8E5A14;
+  --emblem-c: #4B5F48;
+  --emblem-crest: #8E5A14;
+}
+
+/* Lavender Press sub-variants */
+:root[data-theme="lavender-press"][data-theme-variant="iris-plum"] {
+  color-scheme: light;
+  --paper: #F2ECF2;
+  --paper-raised: #FAF7FA;
+  --paper-subtle: #E8DFE8;
+  --ink: #1C131E;
+  --ink-2: #48384C;
+  --ink-3: #624F67;
+  --rule: #C9B9CC;
+  --band: #522854;
+  --white: #FFFFFF;
+  --violet: #663268;
+  --violet-ink: #512553;
+  --vermilion: #B33548;
+  --vermilion-ink: #942738;
+  --magenta: #7A4B94;
+  --on-violet: #FFFFFF;
+  --on-vermilion: #FFFFFF;
+  --on-magenta: #FFFFFF;
+  --violet-100: #EFE2F0;
+  --violet-200: #DABEDB;
+  --violet-300: #BA8CBD;
+  --violet-400: #915994;
+  --violet-500: #663268;
+  --violet-600: #411D43;
+  --neutral-data: #DACCDD;
+}
+
+:root[data-theme="lavender-press"][data-theme-variant="periwinkle-proof"] {
+  color-scheme: light;
+  --paper: #EAEFF6;
+  --paper-raised: #F6F8FC;
+  --paper-subtle: #DEE5F0;
+  --ink: #121826;
+  --ink-2: #374157;
+  --ink-3: #505C75;
+  --rule: #B9C4D8;
+  --band: #2A3F8F;
+  --white: #FFFFFF;
+  --violet: #2D47A6;
+  --violet-ink: #223787;
+  --vermilion: #B53E24;
+  --vermilion-ink: #94301A;
+  --magenta: #5E4AA8;
+  --on-violet: #FFFFFF;
+  --on-vermilion: #FFFFFF;
+  --on-magenta: #FFFFFF;
+  --violet-100: #E2E9F9;
+  --violet-200: #C0CEF2;
+  --violet-300: #8FA7E5;
+  --violet-400: #5B79CF;
+  --violet-500: #2D47A6;
+  --violet-600: #1A2D6E;
+  --neutral-data: #CED7E7;
+}
+
+/* Riso Pastel sub-variants */
+:root[data-theme="riso-pastel"][data-theme-variant="sunflower-teal"] {
+  color-scheme: light;
+  --paper: #F9F5EB;
+  --paper-raised: #FFFDFA;
+  --paper-subtle: #F0EADB;
+  --ink: #172322;
+  --ink-2: #394C4A;
+  --ink-3: #506663;
+  --rule: #CFC8B8;
+  --band: #0D5C58;
+  --white: #FFFFFF;
+  --violet: #0E6B66;
+  --violet-ink: #0A5450;
+  --vermilion: #A65D08;
+  --vermilion-ink: #8A4B04;
+  --magenta: #2B5E8A;
+  --on-violet: #FFFFFF;
+  --on-vermilion: #FFFFFF;
+  --on-magenta: #FFFFFF;
+  --violet-100: #E2F1EF;
+  --violet-200: #BBE0DC;
+  --violet-300: #84C4BD;
+  --violet-400: #429A92;
+  --violet-500: #0E6B66;
+  --violet-600: #084542;
+  --neutral-data: #E1DAC9;
+}
+
+:root[data-theme="riso-pastel"][data-theme-variant="coral-indigo"] {
+  color-scheme: light;
+  --paper: #FAF4EE;
+  --paper-raised: #FFFCF9;
+  --paper-subtle: #F1E7DD;
+  --ink: #1A1E33;
+  --ink-2: #3D425C;
+  --ink-3: #565C7A;
+  --rule: #D4C8BF;
+  --band: #25326B;
+  --white: #FFFFFF;
+  --violet: #2C3D82;
+  --violet-ink: #202E69;
+  --vermilion: #BE3A2B;
+  --vermilion-ink: #9E2C20;
+  --magenta: #0E6B66;
+  --on-violet: #FFFFFF;
+  --on-vermilion: #FFFFFF;
+  --on-magenta: #FFFFFF;
+  --violet-100: #E5E8F5;
+  --violet-200: #C5CDE8;
+  --violet-300: #95A3D6;
+  --violet-400: #5E71B8;
+  --violet-500: #2C3D82;
+  --violet-600: #1A2657;
+  --neutral-data: #E3D9D0;
+}
+
+/* Newsprint sub-variants */
+:root[data-theme="newsprint"][data-theme-variant="sunday-archival"] {
+  color-scheme: light;
+  --paper: #F7F3EA;
+  --paper-raised: #FDFBF6;
+  --paper-subtle: #EFE9DC;
+  --ink: #1B1816;
+  --ink-2: #423B36;
+  --ink-3: #5E554E;
+  --rule: #CAC0B0;
+  --band: #221E1C;
+  --white: #FAF7F0;
+  --violet: #7A2332;
+  --violet-ink: #631A27;
+  --vermilion: #355070;
+  --vermilion-ink: #273D57;
+  --magenta: #7A5C18;
+  --on-violet: #FDFBF6;
+  --on-vermilion: #FDFBF6;
+  --on-magenta: #FDFBF6;
+  --violet-100: #F2E4E6;
+  --violet-200: #DFC0C6;
+  --violet-300: #C38E98;
+  --violet-400: #9E5462;
+  --violet-500: #7A2332;
+  --violet-600: #4F141E;
+  --neutral-data: #DCD3C3;
+}
+
+:root[data-theme="newsprint"][data-theme-variant="financial-salmon"] {
+  color-scheme: light;
+  --paper: #F5E7DD;
+  --paper-raised: #FBF2EB;
+  --paper-subtle: #ECDBD0;
+  --ink: #1A1D21;
+  --ink-2: #3D424A;
+  --ink-3: #575E68;
+  --rule: #CEBBB0;
+  --band: #1D2228;
+  --white: #FBF3EC;
+  --violet: #1E5B63;
+  --violet-ink: #16484F;
+  --vermilion: #9A3820;
+  --vermilion-ink: #7F2B16;
+  --magenta: #6E4F26;
+  --on-violet: #FBF3EC;
+  --on-vermilion: #FBF3EC;
+  --on-magenta: #FBF3EC;
+  --violet-100: #E2ECEC;
+  --violet-200: #BAD3D6;
+  --violet-300: #86B3B8;
+  --violet-400: #4B878F;
+  --violet-500: #1E5B63;
+  --violet-600: #113B40;
+  --neutral-data: #DFCCC0;
+}
+
+/* Gazette Mono sub-variants */
+:root[data-theme="gazette-mono"][data-theme-variant="warm-rag"] {
+  color-scheme: light;
+  --paper: #F7F5F0;
+  --paper-raised: #FCFBF8;
+  --paper-subtle: #EEEAE2;
+  --ink: #161513;
+  --ink-2: #3D3A35;
+  --ink-3: #59554E;
+  --rule: #C9C3B8;
+  --band: #161513;
+  --white: #FAF8F4;
+  --violet: #2C2A26;
+  --violet-ink: #161513;
+  --vermilion: #59554E;
+  --vermilion-ink: #3D3A35;
+  --magenta: #47443E;
+  --on-violet: #FAF8F4;
+  --on-vermilion: #FAF8F4;
+  --on-magenta: #FAF8F4;
+  --violet-100: #EFECE5;
+  --violet-200: #D8D3C9;
+  --violet-300: #B3ADA1;
+  --violet-400: #827C71;
+  --violet-500: #45413A;
+  --violet-600: #1E1C19;
+  --neutral-data: #DFDACE;
+}
+
+:root[data-theme="gazette-mono"][data-theme-variant="inverted-proof"] {
+  color-scheme: dark;
+  --paper: #111112;
+  --paper-raised: #1A1A1C;
+  --paper-subtle: #151517;
+  --ink: #F4F4F5;
+  --ink-2: #C8C8CE;
+  --ink-3: #9E9EA8;
+  --rule: #34343A;
+  --band: #F4F4F5;
+  --white: #111112;
+  --violet: #E4E4E7;
+  --violet-ink: #FFFFFF;
+  --vermilion: #A1A1AA;
+  --vermilion-ink: #D4D4D8;
+  --magenta: #B4B4BC;
+  --on-violet: #111112;
+  --on-vermilion: #111112;
+  --on-magenta: #111112;
+  --violet-100: #202024;
+  --violet-200: #35353B;
+  --violet-300: #55555E;
+  --violet-400: #858591;
+  --violet-500: #C8C8D0;
+  --violet-600: #F4F4F5;
+  --neutral-data: #27272B;
+  --emblem-a: #F4F4F5;
+  --emblem-b: #D4D4D8;
+  --emblem-c: #A1A1AA;
+  --emblem-crest: #F4F4F5;
+}
+
+/* Swiss Poster sub-variants */
+:root[data-theme="swiss-poster"][data-theme-variant="international-blue"] {
+  color-scheme: light;
+  --paper: #F3F4F6;
+  --paper-raised: #FFFFFF;
+  --paper-subtle: #E8EBF0;
+  --ink: #101318;
+  --ink-2: #343A45;
+  --ink-3: #525B69;
+  --rule: #C0C6D1;
+  --band: #1640B0;
+  --white: #FFFFFF;
+  --violet: #143BA3;
+  --violet-ink: #0E2E85;
+  --vermilion: #C2281D;
+  --vermilion-ink: #9E1E15;
+  --magenta: #4E5666;
+  --on-violet: #FFFFFF;
+  --on-vermilion: #FFFFFF;
+  --on-magenta: #FFFFFF;
+  --violet-100: #E3EAF9;
+  --violet-200: #BCCEFA;
+  --violet-300: #88A6EC;
+  --violet-400: #4C75D6;
+  --violet-500: #1640B0;
+  --violet-600: #0C266E;
+  --neutral-data: #D4DAE4;
+  --emblem-a: #1640B0;
+  --emblem-b: #C2281D;
+  --emblem-c: #525B69;
+  --emblem-crest: #1640B0;
+}
+
+:root[data-theme="swiss-poster"][data-theme-variant="bauhaus-ochre"] {
+  color-scheme: light;
+  --paper: #F5F2EA;
+  --paper-raised: #FDFBF6;
+  --paper-subtle: #EBE6D9;
+  --ink: #141414;
+  --ink-2: #383733;
+  --ink-3: #57544D;
+  --rule: #C4BEA9;
+  --band: #141414;
+  --white: #FDFBF6;
+  --violet: #946200;
+  --violet-ink: #784F00;
+  --vermilion: #1B49B5;
+  --vermilion-ink: #133891;
+  --magenta: #B81F1A;
+  --on-violet: #FFFFFF;
+  --on-vermilion: #FFFFFF;
+  --on-magenta: #FFFFFF;
+  --violet-100: #F4EBD6;
+  --violet-200: #E7D09B;
+  --violet-300: #D5AF5C;
+  --violet-400: #B88725;
+  --violet-500: #946200;
+  --violet-600: #5E3D00;
+  --neutral-data: #DDD6C5;
+  --emblem-a: #946200;
+  --emblem-b: #1B49B5;
+  --emblem-c: #B81F1A;
+  --emblem-crest: #946200;
+}
+
+/* --- 3. Subtle Signature Paper Textures & Masthead Rules (Whisper-Light 2%-4.5%) --- */
+
+/* Fine matte ambient tooth for Night Edition */
+:root[data-theme="night-edition"] body {
+  background-image:
+    radial-gradient(circle at 18% 0%, color-mix(in srgb, var(--band) 4.5%, transparent) 0%, transparent 46%),
+    radial-gradient(color-mix(in srgb, var(--ink) 2.2%, transparent) 0.5px, transparent 0.5px);
+  background-size: 100% 100%, 24px 24px;
+}
+
+/* Handmade washi subtle fiber grain for Kyoto Mist */
+:root[data-theme="kyoto-mist"] body {
+  background-image:
+    radial-gradient(color-mix(in srgb, var(--band) 3.5%, transparent) 0.65px, transparent 0.65px),
+    linear-gradient(125deg, color-mix(in srgb, var(--violet) 2.4%, transparent) 0%, transparent 52%);
+  background-size: 20px 20px, 100% 100%;
+}
+
+/* Botanical field parchment subtle weave for Forest & Ochre */
+:root[data-theme="forest-ochre"] body {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--ink) 1.6%, transparent) 0px,
+      color-mix(in srgb, var(--ink) 1.6%, transparent) 1px,
+      transparent 1px,
+      transparent 28px
+    ),
+    radial-gradient(color-mix(in srgb, var(--band) 3.2%, transparent) 0.6px, transparent 0.6px);
+  background-size: 100% 28px, 18px 18px;
+}
+
+/* Letterpress tooth for Lavender Press */
+:root[data-theme="lavender-press"] body {
+  background-image:
+    radial-gradient(color-mix(in srgb, var(--band) 3.4%, transparent) 0.6px, transparent 0.6px);
+  background-size: 16px 16px;
+}
+
+/* Micro-halftone risograph texture for Riso Pastel */
+:root[data-theme="riso-pastel"] body {
+  background-image:
+    radial-gradient(color-mix(in srgb, var(--vermilion) 3.6%, transparent) 0.7px, transparent 0.7px),
+    radial-gradient(color-mix(in srgb, var(--violet) 3%, transparent) 0.7px, transparent 0.7px);
+  background-size: 14px 14px, 14px 14px;
+  background-position: 0 0, 7px 7px;
+}
+
+/* Dry newsprint archival fiber for Newsprint */
+:root[data-theme="newsprint"] body {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--ink) 1.5%, transparent) 0px,
+      color-mix(in srgb, var(--ink) 1.5%, transparent) 1px,
+      transparent 1px,
+      transparent 6px
+    );
+}
+
+/* Subtle uncoated poster stock for Swiss Poster */
+:root[data-theme="swiss-poster"] body {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--ink) 1.6%, transparent) 1px, transparent 1px);
+  background-size: 48px 100%;
+}
+
+/* Theme-specific Today Masthead Header Rules (clean, structural, zero clutter) */
+:root[data-theme="newsprint"] .folio-today-masthead,
+:root[data-theme="gazette-mono"] .folio-today-masthead {
+  border-bottom: 3px double var(--ink) !important;
+}
+
+:root[data-theme="lavender-press"] .folio-today-masthead {
+  border-bottom: 3px double color-mix(in srgb, var(--violet) 42%, var(--rule)) !important;
+}
+
+:root[data-theme="swiss-poster"] .folio-today-masthead {
+  border-bottom: 2px solid var(--band) !important;
+}
+
+:root[data-theme="riso-pastel"] .folio-today-masthead {
+  border-bottom: 1px dashed color-mix(in srgb, var(--violet) 52%, var(--rule)) !important;
+}
+
+:root[data-theme="kyoto-mist"] .folio-today-masthead,
+:root[data-theme="forest-ochre"] .folio-today-masthead {
+  border-bottom: 1px solid color-mix(in srgb, var(--band) 36%, var(--rule)) !important;
+}
+
+/* --- 4. Optional Stationery Paper Ruling (Plain / Soft Ruled / Dot Grid) --- */
+:root[data-paper-ruling="ruled"][data-theme="leather-journal"] .folio-ruled-surface,
+:root[data-paper-ruling="ruled"][data-theme="kyoto-mist"] .folio-ruled-surface,
+:root[data-paper-ruling="ruled"][data-theme="forest-ochre"] .folio-ruled-surface,
+:root[data-paper-ruling="ruled"][data-theme="newsprint"] .folio-ruled-surface,
+.folio-ruling-preview[data-ruling="ruled"] {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 27px,
+    color-mix(in srgb, var(--rule) 42%, transparent) 27px,
+    color-mix(in srgb, var(--rule) 42%, transparent) 28px
+  );
+  background-position: 0 8px;
+}
+
+:root[data-paper-ruling="dot-grid"][data-theme="leather-journal"] .folio-ruled-surface,
+:root[data-paper-ruling="dot-grid"][data-theme="kyoto-mist"] .folio-ruled-surface,
+:root[data-paper-ruling="dot-grid"][data-theme="forest-ochre"] .folio-ruled-surface,
+:root[data-paper-ruling="dot-grid"][data-theme="newsprint"] .folio-ruled-surface,
+.folio-ruling-preview[data-ruling="dot-grid"] {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--ink-3) 26%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+  background-position: 8px 8px;
+}
+
+/* --- 5. Quiet Archival Day Stamp Motion --- */
+@keyframes folio-day-stamp-press {
+  0% {
+    transform: scale(1.22);
+    opacity: 0.45;
+  }
+  65% {
+    transform: scale(0.95);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.folio-day-stamp--pressed {
+  animation: folio-day-stamp-press 190ms var(--ease-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -3403,7 +4269,15 @@ dialog.folio-drawer[open] {
   .folio-cal-summary-fade,
   .folio-cal-day-cell,
   .folio-cal-status-badge,
-  .folio-cal-filter-btn {
+  .folio-cal-filter-btn,
+  .folio-day-stamp--pressed,
+  .hogwarts-timeturner-ring--active,
+  .hogwarts-timeturner-outer,
+  .hogwarts-timeturner-inner,
+  .hogwarts-wax-seal--stamped,
+  .hogwarts-pensieve-swirl,
+  .hogwarts-pensieve-wisp,
+  .hogwarts-prophet-portrait::after {
     animation: none !important;
     transition-duration: 0.01ms !important;
   }
@@ -3411,3 +4285,4 @@ dialog.folio-drawer[open] {
     display: none !important;
   }
 }
+

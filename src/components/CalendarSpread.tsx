@@ -24,7 +24,12 @@ import {
   type CalendarDayBadgeInfo,
   type CalendarEntryStatus,
 } from '../utils/calendarMonth';
+import { getHogwartsHouseDef } from '../utils/hogwarts';
+import type { WaxSealMap } from '../utils/hogwartsExtras';
+import { getThemeCraftConfig, type DayStampMap } from '../utils/themeCraft';
+import { DayStampEmblemSvg } from './DayStampBadge';
 import { HogwartsCornerFiligree, HogwartsSpreadFootnote } from './HogwartsMarginalia';
+import { WaxSealEmblemSvg } from './HouseWaxSeal';
 
 interface CalendarSpreadProps {
   entries: JournalEntry[];
@@ -32,6 +37,8 @@ interface CalendarSpreadProps {
   todayIso: string;
   selectedDate: string;
   isHogwarts?: boolean;
+  waxSeals?: WaxSealMap;
+  dayStamps?: DayStampMap;
   onSelectDateAndFocus: (iso: string) => void;
 }
 
@@ -109,6 +116,8 @@ export const CalendarSpread: React.FC<CalendarSpreadProps> = ({
   todayIso,
   selectedDate,
   isHogwarts = false,
+  waxSeals = {},
+  dayStamps = {},
   onSelectDateAndFocus,
 }) => {
   const initialYM = getYearMonthFromIso(selectedDate || todayIso);
@@ -514,14 +523,35 @@ export const CalendarSpread: React.FC<CalendarSpreadProps> = ({
                             {cell.dayNumber}
                           </span>
 
-                          {cell.isToday && (
-                            <span
-                              className="hidden sm:inline font-mono-tabular text-[9px] leading-none"
-                              style={{ color: 'var(--violet-ink)' }}
-                            >
-                              Now
-                            </span>
-                          )}
+                          <span className="inline-flex items-center gap-1 shrink-0">
+                            {isHogwarts && waxSeals[cell.iso] && (
+                              <span
+                                title={`Sealed · ${getHogwartsHouseDef(waxSeals[cell.iso].house).name} wax`}
+                                data-testid={`calendar-wax-seal-${cell.iso}`}
+                              >
+                                <WaxSealEmblemSvg house={waxSeals[cell.iso].house} size="sm" />
+                              </span>
+                            )}
+                            {!isHogwarts && dayStamps[cell.iso] && (
+                              <span
+                                title={
+                                  getThemeCraftConfig(dayStamps[cell.iso].themeId)?.stampLabel ||
+                                  'Day marked complete'
+                                }
+                                data-testid={`calendar-day-stamp-${cell.iso}`}
+                              >
+                                <DayStampEmblemSvg kind={dayStamps[cell.iso].stampKind} size="sm" />
+                              </span>
+                            )}
+                            {cell.isToday && (
+                              <span
+                                className="hidden sm:inline font-mono-tabular text-[9px] leading-none"
+                                style={{ color: 'var(--violet-ink)' }}
+                              >
+                                Now
+                              </span>
+                            )}
+                          </span>
                         </span>
 
                         {entry ? (
@@ -741,6 +771,25 @@ export const CalendarSpread: React.FC<CalendarSpreadProps> = ({
                       >
                         {renderStatusIcon(activeDay.badge.status, 'w-3 h-3 shrink-0')}
                         <span>{activeDay.badge.label}</span>
+                      </span>
+                    )}
+                    {isHogwarts && waxSeals[activeDay.date] && (
+                      <span className="inline-flex items-center gap-1 text-xs font-mono-tabular" style={{ color: 'var(--violet-ink)' }}>
+                        <WaxSealEmblemSvg house={waxSeals[activeDay.date].house} size="sm" />
+                        <span>Sealed · {getHogwartsHouseDef(waxSeals[activeDay.date].house).name}</span>
+                      </span>
+                    )}
+                    {!isHogwarts && dayStamps[activeDay.date] && (
+                      <span
+                        data-testid="readout-day-stamp"
+                        className="inline-flex items-center gap-1 text-xs font-mono-tabular"
+                        style={{ color: 'var(--violet-ink)' }}
+                      >
+                        <DayStampEmblemSvg kind={dayStamps[activeDay.date].stampKind} size="sm" />
+                        <span>
+                          {getThemeCraftConfig(dayStamps[activeDay.date].themeId)?.stampLabel ||
+                            'Marked complete'}
+                        </span>
                       </span>
                     )}
                   </div>

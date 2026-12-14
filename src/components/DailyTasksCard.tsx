@@ -32,6 +32,7 @@ interface DailyTasksCardProps {
   discreetMode: boolean;
   onChangeTasks: (nextTasks: DailyTask[], mode?: 'discrete' | 'text') => void;
   onFlushAutosave?: () => void;
+  onTaskCompleted?: () => void;
 }
 
 const PRIORITY_COLOR: Record<TaskPriority, string> = {
@@ -47,6 +48,7 @@ export const DailyTasksCard: React.FC<DailyTasksCardProps> = ({
   discreetMode,
   onChangeTasks,
   onFlushAutosave,
+  onTaskCompleted,
 }) => {
   const [taskInput, setTaskInput] = useState('');
   const [priorityInput, setPriorityInput] = useState<TaskPriority>('medium');
@@ -117,6 +119,10 @@ export const DailyTasksCard: React.FC<DailyTasksCardProps> = ({
   };
 
   const handleToggleTask = (id: string) => {
+    const target = tasks.find((task) => task.id === id);
+    if (target && !target.done && onTaskCompleted) {
+      onTaskCompleted();
+    }
     onChangeTasks(
       tasks.map((task) => (task.id === id ? { ...task, done: !task.done } : task))
     );
@@ -235,10 +241,10 @@ export const DailyTasksCard: React.FC<DailyTasksCardProps> = ({
     <section
       aria-labelledby="journal-tasks-heading"
       data-testid="journal-inbuilt-tasks"
-      className="hogwarts-levitate-card border p-4 sm:p-5"
+      className="hogwarts-levitate-card folio-ruled-surface border p-4 sm:p-5"
       style={{
         borderColor: 'var(--rule)',
-        background: 'var(--paper-raised)',
+        backgroundColor: 'var(--paper-raised)',
         ['--leviosa-delay' as string]: '100ms',
       }}
     >

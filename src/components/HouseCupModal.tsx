@@ -14,6 +14,8 @@ interface HouseCupModalProps {
   habits: string[];
   todayIso: string;
   selectedHouse: HogwartsHouse;
+  focusSessionsCount?: number;
+  waxSealsCount?: number;
   onSelectHouse: (house: HogwartsHouse) => void;
   onOpenSorting: () => void;
   onClose: () => void;
@@ -133,6 +135,8 @@ export const HouseCupModal: React.FC<HouseCupModalProps> = ({
   habits,
   todayIso,
   selectedHouse,
+  focusSessionsCount = 0,
+  waxSealsCount = 0,
   onSelectHouse,
   onOpenSorting,
   onClose,
@@ -150,8 +154,12 @@ export const HouseCupModal: React.FC<HouseCupModalProps> = ({
   }, [open]);
 
   const summary = useMemo(
-    () => computeHouseCupStandings(entries, habits, todayIso, selectedHouse),
-    [entries, habits, todayIso, selectedHouse]
+    () =>
+      computeHouseCupStandings(entries, habits, todayIso, selectedHouse, {
+        focusSessionsCount,
+        waxSealsCount,
+      }),
+    [entries, habits, todayIso, selectedHouse, focusSessionsCount, waxSealsCount]
   );
 
   const nextRankSpan = summary.rank.nextPoints
@@ -331,7 +339,7 @@ export const HouseCupModal: React.FC<HouseCupModalProps> = ({
               How your real journal entries award points
             </p>
             <div
-              className="grid grid-cols-2 sm:grid-cols-3 border-t border-l"
+              className="grid grid-cols-2 sm:grid-cols-4 border-t border-l"
               style={{ borderColor: 'var(--rule)' }}
             >
               {[
@@ -364,6 +372,16 @@ export const HouseCupModal: React.FC<HouseCupModalProps> = ({
                   label: 'Writing streak',
                   detail: `${summary.breakdown.streakDays}d × +${HOUSE_POINTS_WEIGHTS.STREAK_DAY}`,
                   pts: summary.breakdown.streakPoints,
+                },
+                {
+                  label: 'Time-Turner sprints',
+                  detail: `${summary.breakdown.focusSessionsCount} × +${HOUSE_POINTS_WEIGHTS.FOCUS_SPRINT}`,
+                  pts: summary.breakdown.focusPoints,
+                },
+                {
+                  label: 'House wax seals',
+                  detail: `${summary.breakdown.waxSealsCount} × +${HOUSE_POINTS_WEIGHTS.WAX_SEAL}`,
+                  pts: summary.breakdown.waxSealsPoints,
                 },
               ].map((row) => (
                 <div

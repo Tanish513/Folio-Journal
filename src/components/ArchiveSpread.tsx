@@ -5,9 +5,11 @@ import {
   Bookmark,
   Download,
   FileText,
+  Newspaper,
   PenLine,
   RotateCcw,
   Search,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -20,9 +22,13 @@ import {
   filterAndSortEntries,
   type ArchiveSortKey,
 } from '../utils/analytics';
+import { getHogwartsHouseDef } from '../utils/hogwarts';
+import type { WaxSealMap } from '../utils/hogwartsExtras';
 import { computeTaskSummary } from '../utils/rollups';
 import { EntryReaderModal } from './EntryReaderModal';
 import { HogwartsCornerFiligree, HogwartsSpreadFootnote } from './HogwartsMarginalia';
+import { WaxSealEmblemSvg } from './HouseWaxSeal';
+import { PensieveBasinView } from './PensieveBasinView';
 
 interface ArchiveSpreadProps {
   entries: JournalEntry[];
@@ -30,6 +36,8 @@ interface ArchiveSpreadProps {
   hasSampleEntries: boolean;
   discreetMode: boolean;
   isHogwarts?: boolean;
+  waxSeals?: WaxSealMap;
+  onOpenDailyProphet?: () => void;
   onSelectDateAndFocus: (iso: string) => void;
   onDeleteEntry: (date: string) => Promise<void>;
   onClearSampleEntries: () => Promise<void>;
@@ -54,11 +62,14 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
   hasSampleEntries,
   discreetMode,
   isHogwarts = false,
+  waxSeals = {},
+  onOpenDailyProphet,
   onSelectDateAndFocus,
   onDeleteEntry,
   onClearSampleEntries,
   onLoadSampleEntries,
 }) => {
+  const [archiveView, setArchiveView] = useState<'table' | 'pensieve'>('table');
   const [searchQuery, setSearchQuery] = useState('');
   const [moodBucket, setMoodBucket] = useState<'all' | 'elevated' | 'steady' | 'low'>('all');
   const [milestonesOnly, setMilestonesOnly] = useState(false);
@@ -162,6 +173,42 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {isHogwarts && (
+              <div className="folio-seg-group" role="group" aria-label="Archive view mode">
+                <button
+                  type="button"
+                  className="folio-seg-btn !min-h-[34px] text-xs whitespace-nowrap"
+                  aria-pressed={archiveView === 'table'}
+                  onClick={() => setArchiveView('table')}
+                  data-testid="archive-view-table-btn"
+                >
+                  Table view
+                </button>
+                <button
+                  type="button"
+                  className="folio-seg-btn !min-h-[34px] text-xs whitespace-nowrap"
+                  aria-pressed={archiveView === 'pensieve'}
+                  onClick={() => setArchiveView('pensieve')}
+                  data-testid="archive-view-pensieve-btn"
+                >
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Pensieve basin</span>
+                </button>
+              </div>
+            )}
+
+            {isHogwarts && onOpenDailyProphet && (
+              <button
+                type="button"
+                onClick={onOpenDailyProphet}
+                className="folio-btn-outline text-xs whitespace-nowrap"
+                data-testid="archive-daily-prophet-btn"
+              >
+                <Newspaper className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Daily Prophet</span>
+              </button>
+            )}
+
             <button
               type="button"
               disabled={filtered.length === 0}
@@ -398,8 +445,15 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
           )}
         </div>
 
-        {/* Entries Table or Empty State */}
-        {filtered.length === 0 ? (
+        {/* Pensieve Basin View (Hogwarts Mode) or Standard Entries Table */}
+        {isHogwarts && archiveView === 'pensieve' ? (
+          <PensieveBasinView
+            entries={filtered}
+            waxSeals={waxSeals}
+            onOpenEntry={onSelectDateAndFocus}
+            onOpenReader={(date) => setReadingDate(date)}
+          />
+        ) : filtered.length === 0 ? (
           <div
             className="py-12 px-6 border text-center"
             style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)' }}
@@ -503,7 +557,16 @@ export const ArchiveSpread: React.FC<ArchiveSpreadProps> = ({
                       style={{ borderBottom: '1px solid var(--rule)' }}
                     >
                       <td className="py-3 px-3 font-mono-tabular text-xs whitespace-nowrap align-top">
-                        <span style={{ color: 'var(--ink)' }}>{entry.date}</span>
+                        <div className="inline-flex items-center gap-1.5">
+                          <span style={{ color: 'var(--ink)' }}>{entry.date}</span>
+                          {isHogwarts && waxSeals[entry.date] && (
+                            <span
+                              title={`Sealed · ${getHogwartsHouseDef(waxSeals[entry.date].house).name} wax`}
+                            >
+                              <WaxSealEmblemSvg house={waxSeals[entry.date].house} size="sm" />
+                            </span>
+                          )}
+                        </div>
                         {entry.isMilestone && (
                           <span
                             className="flex items-center gap-1 text-[11px] mt-0.5 font-sans font-medium"

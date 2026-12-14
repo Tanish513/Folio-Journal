@@ -8,6 +8,7 @@ interface MemoryJarModalProps {
   open: boolean;
   entries: JournalEntry[];
   habits: string[];
+  isHogwarts?: boolean;
   onClose: () => void;
   onOpenEntry: (date: string) => void;
 }
@@ -16,6 +17,7 @@ export const MemoryJarModal: React.FC<MemoryJarModalProps> = ({
   open,
   entries,
   habits,
+  isHogwarts = false,
   onClose,
   onOpenEntry,
 }) => {
@@ -65,7 +67,7 @@ export const MemoryJarModal: React.FC<MemoryJarModalProps> = ({
           style={{ background: 'var(--band)', color: 'var(--white)' }}
         >
           <h2 id="memory-jar-title" className="text-xs font-semibold tracking-wide">
-            Memory Jar &amp; Personal Patterns
+            {isHogwarts ? 'The Pensieve & Personal Patterns' : 'Memory Jar & Personal Patterns'}
           </h2>
           <button
             type="button"
@@ -111,8 +113,12 @@ export const MemoryJarModal: React.FC<MemoryJarModalProps> = ({
               <article
                 className="p-5 border flex flex-col gap-3"
                 style={{
-                  background: 'var(--paper-raised)',
-                  borderColor: 'var(--rule)',
+                  background: isHogwarts
+                    ? 'linear-gradient(180deg, color-mix(in srgb, #7EB8F0 9%, var(--paper-raised)) 0%, var(--paper-raised) 100%)'
+                    : 'var(--paper-raised)',
+                  borderColor: isHogwarts
+                    ? 'color-mix(in srgb, #7EB8F0 45%, var(--rule))'
+                    : 'var(--rule)',
                   borderRadius: '10px',
                 }}
               >

@@ -7,11 +7,16 @@ import {
   Lock,
   Moon,
   MoreHorizontal,
+  Newspaper,
   Shield,
   SlidersHorizontal,
   Sparkles,
   Sun,
+  Timer,
   Trophy,
+  Volume2,
+  VolumeX,
+  Wand2,
 } from 'lucide-react';
 import type { WizardingLightMode } from '../types/journal';
 
@@ -24,6 +29,11 @@ interface WorkspaceToolsMenuProps {
   isHogwarts: boolean;
   houseCupPoints: number;
   wizardingLight: WizardingLightMode;
+  focusTimerOpen?: boolean;
+  ambienceActive?: boolean;
+  ambienceLabel?: string;
+  onToggleFocusTimer?: () => void;
+  onToggleThemeAmbience?: () => void;
   onOpenMyEntries: () => void;
   onOpenControlPanel: () => void;
   onOpenPrivacy: () => void;
@@ -33,6 +43,8 @@ interface WorkspaceToolsMenuProps {
   onLockNow: () => void;
   onLockVault?: () => void;
   onOpenHouseCup?: () => void;
+  onOpenWandStudio?: () => void;
+  onOpenDailyProphet?: () => void;
   onToggleWizardingLight?: () => void;
 }
 
@@ -45,6 +57,11 @@ export const WorkspaceToolsMenu: React.FC<WorkspaceToolsMenuProps> = ({
   isHogwarts,
   houseCupPoints,
   wizardingLight,
+  focusTimerOpen = false,
+  ambienceActive = false,
+  ambienceLabel = 'Theme ambience',
+  onToggleFocusTimer,
+  onToggleThemeAmbience,
   onOpenMyEntries,
   onOpenControlPanel,
   onOpenPrivacy,
@@ -54,6 +71,8 @@ export const WorkspaceToolsMenu: React.FC<WorkspaceToolsMenuProps> = ({
   onLockNow,
   onLockVault,
   onOpenHouseCup,
+  onOpenWandStudio,
+  onOpenDailyProphet,
   onToggleWizardingLight,
 }) => {
   const [open, setOpen] = useState(false);
@@ -102,7 +121,7 @@ export const WorkspaceToolsMenu: React.FC<WorkspaceToolsMenuProps> = ({
         <div
           role="menu"
           aria-label="Workspace tools"
-          className="absolute right-0 top-[calc(100%+6px)] z-40 w-56 border py-1.5 shadow-lg"
+          className="absolute right-0 top-[calc(100%+6px)] z-40 w-60 border py-1.5 shadow-lg"
           style={{
             background: 'var(--paper-raised)',
             borderColor: 'var(--rule)',
@@ -134,6 +153,52 @@ export const WorkspaceToolsMenu: React.FC<WorkspaceToolsMenuProps> = ({
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Themes &amp; habits</span>
           </button>
+
+          {!isHogwarts && (onToggleFocusTimer || onToggleThemeAmbience) && (
+            <>
+              <div className="my-1.5 border-t" style={{ borderColor: 'var(--rule)' }} />
+              {onToggleFocusTimer && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runAndClose(onToggleFocusTimer)}
+                  className="w-full flex items-center justify-between gap-2 px-3.5 py-2 text-left text-xs bg-transparent border-0 cursor-pointer hover:opacity-80"
+                  style={{ color: focusTimerOpen ? 'var(--violet-ink)' : 'var(--ink)' }}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Timer className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Focus timer</span>
+                  </span>
+                  <span className="font-mono-tabular text-[11px]" style={{ color: 'var(--ink-3)' }}>
+                    {focusTimerOpen ? 'Shown' : 'Off'}
+                  </span>
+                </button>
+              )}
+              {onToggleThemeAmbience && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runAndClose(onToggleThemeAmbience)}
+                  className="w-full flex items-center justify-between gap-2 px-3.5 py-2 text-left text-xs bg-transparent border-0 cursor-pointer hover:opacity-80"
+                  style={{ color: ambienceActive ? 'var(--violet-ink)' : 'var(--ink)' }}
+                >
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    {ambienceActive ? (
+                      <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <VolumeX className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                    <span className="truncate">{ambienceLabel}</span>
+                  </span>
+                  <span className="font-mono-tabular text-[11px] shrink-0" style={{ color: 'var(--ink-3)' }}>
+                    {ambienceActive ? 'On' : 'Off'}
+                  </span>
+                </button>
+              )}
+            </>
+          )}
+
+          <div className="my-1.5 border-t" style={{ borderColor: 'var(--rule)' }} />
 
           <button
             type="button"
@@ -216,7 +281,11 @@ export const WorkspaceToolsMenu: React.FC<WorkspaceToolsMenuProps> = ({
             <span>Workspace guide</span>
           </button>
 
-          {isHogwarts && (onOpenHouseCup || onToggleWizardingLight) && (
+          {isHogwarts &&
+            (onOpenHouseCup ||
+              onOpenWandStudio ||
+              onOpenDailyProphet ||
+              onToggleWizardingLight) && (
             <>
               <div className="my-1.5 border-t" style={{ borderColor: 'var(--rule)' }} />
               {onOpenHouseCup && (
@@ -232,6 +301,30 @@ export const WorkspaceToolsMenu: React.FC<WorkspaceToolsMenuProps> = ({
                     <span>House Cup</span>
                   </span>
                   <span className="font-mono-tabular">{houseCupPoints}</span>
+                </button>
+              )}
+              {onOpenDailyProphet && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runAndClose(onOpenDailyProphet)}
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-left text-xs bg-transparent border-0 cursor-pointer hover:opacity-80"
+                  style={{ color: 'var(--ink)' }}
+                >
+                  <Newspaper className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Daily Prophet edition</span>
+                </button>
+              )}
+              {onOpenWandStudio && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runAndClose(onOpenWandStudio)}
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-left text-xs bg-transparent border-0 cursor-pointer hover:opacity-80"
+                  style={{ color: 'var(--ink)' }}
+                >
+                  <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Ollivanders Wand Studio</span>
                 </button>
               )}
               {onToggleWizardingLight && (

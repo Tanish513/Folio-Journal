@@ -4,9 +4,14 @@ import {
   BLUEPRINT_LIMITS,
   ENERGY_LABELS,
   MOOD_LABELS,
+  type HogwartsHouse,
   type JournalEntry,
 } from '../types/journal';
+import type { WaxSealRecord } from '../utils/hogwartsExtras';
 import type { DailyPulseSummary } from '../utils/rollups';
+import type { DayStampRecord, ThemeCraftConfig } from '../utils/themeCraft';
+import { DayStampControl } from './DayStampBadge';
+import { HouseWaxSealControl } from './HouseWaxSeal';
 
 interface CompactCheckInRailProps {
   draft: JournalEntry;
@@ -24,6 +29,13 @@ interface CompactCheckInRailProps {
   onAddTag: (tag: string) => void;
   onRemoveTag: (tag: string) => void;
   onDeleteEntry: () => Promise<void>;
+  isHogwarts?: boolean;
+  hogwartsHouse?: HogwartsHouse;
+  waxSeal?: WaxSealRecord | null;
+  onToggleWaxSeal?: () => void;
+  themeCraft?: ThemeCraftConfig | null;
+  dayStamp?: DayStampRecord | null;
+  onToggleDayStamp?: () => void;
 }
 
 export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
@@ -42,6 +54,13 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
   onAddTag,
   onRemoveTag,
   onDeleteEntry,
+  isHogwarts = false,
+  hogwartsHouse = 'gryffindor',
+  waxSeal = null,
+  onToggleWaxSeal,
+  themeCraft = null,
+  dayStamp = null,
+  onToggleDayStamp,
 }) => {
   const [showQuickHabit, setShowQuickHabit] = useState(false);
   const [quickHabitName, setQuickHabitName] = useState('');
@@ -403,6 +422,20 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
           </div>
         )}
       </div>
+      {isHogwarts && onToggleWaxSeal && (
+        <HouseWaxSealControl
+          house={hogwartsHouse}
+          seal={waxSeal}
+          onToggleSeal={onToggleWaxSeal}
+        />
+      )}
+      {!isHogwarts && themeCraft && onToggleDayStamp && (
+        <DayStampControl
+          craft={themeCraft}
+          stamp={dayStamp}
+          onToggleStamp={onToggleDayStamp}
+        />
+      )}
     </aside>
   );
 };
