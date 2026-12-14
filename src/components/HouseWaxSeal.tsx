@@ -122,10 +122,10 @@ export const HouseWaxSealControl: React.FC<HouseWaxSealControlProps> = ({
 
   return (
     <div
-      className="pt-4 border-t border-[var(--rule)]"
+      className="pt-3 border-t border-[var(--rule)]"
       data-testid="house-wax-seal-control"
     >
-      <div className="flex items-center justify-between gap-2 mb-2.5">
+      <div className="flex items-center justify-between gap-2 mb-2">
         <span className="text-[12px] font-medium text-[var(--ink-2)]">
           Day-end wax seal
         </span>
@@ -136,20 +136,20 @@ export const HouseWaxSealControl: React.FC<HouseWaxSealControlProps> = ({
 
       {seal ? (
         <div
-          className="flex items-center justify-between gap-3 px-3 py-2.5 border"
+          className="flex items-center justify-between gap-2.5 px-3 py-2 border"
           style={{
             background: 'var(--paper-subtle)',
             borderColor: 'color-mix(in srgb, var(--house-metal) 55%, var(--rule))',
           }}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <WaxSealEmblemSvg house={seal.house} size="lg" animated={justStamped} />
+            <WaxSealEmblemSvg house={seal.house} size="md" animated={justStamped} />
             <div className="min-w-0">
               <p className="text-[12.5px] font-semibold m-0 text-[var(--ink)] truncate">
                 Sealed · {houseDef.name}
               </p>
-              <p className="text-[11px] m-0 text-[var(--ink-3)]">
-                Stamped in the archive &amp; calendar
+              <p className="text-[11px] m-0 text-[var(--ink-3)] truncate">
+                Stamped in archive &amp; calendar
               </p>
             </div>
           </div>
@@ -166,7 +166,7 @@ export const HouseWaxSealControl: React.FC<HouseWaxSealControlProps> = ({
         <button
           type="button"
           onClick={handleClick}
-          className="w-full flex items-center justify-center gap-2 py-2.5 px-3 border text-[12px] font-medium cursor-pointer transition-colors hover:bg-[var(--paper-subtle)]"
+          className="w-full flex items-center justify-center gap-2 py-2 px-3 border text-[12px] font-medium cursor-pointer transition-colors hover:bg-[var(--paper-subtle)]"
           style={{
             borderColor: 'color-mix(in srgb, var(--house-metal) 65%, var(--rule))',
             color: 'var(--ink)',

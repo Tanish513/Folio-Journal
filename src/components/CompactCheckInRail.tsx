@@ -96,14 +96,14 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
     <aside
       aria-labelledby="checkin-rail-heading"
       data-testid="compact-checkin-rail"
-      className="hogwarts-levitate-card border p-4 sm:p-5 flex flex-col gap-5"
+      className="hogwarts-levitate-card border p-4 flex flex-col gap-3.5"
       style={{
         borderColor: 'var(--rule)',
         background: 'var(--paper-subtle)',
         ['--leviosa-delay' as string]: '140ms',
       }}
     >
-      <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b" style={{ borderColor: 'var(--rule)' }}>
+      <div className="flex items-baseline justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--rule)' }}>
         <h2
           id="checkin-rail-heading"
           className="font-display text-lg leading-tight m-0"
@@ -118,7 +118,7 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
 
       {/* Mood 1..5 */}
       <div>
-        <div className="flex items-baseline justify-between gap-2 mb-1.5">
+        <div className="flex items-baseline justify-between gap-2 mb-1">
           <span className="text-xs font-medium" style={{ color: 'var(--ink-2)' }}>
             Mood
           </span>
@@ -135,7 +135,7 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
             <button
               key={level}
               type="button"
-              className="folio-seg-btn !min-h-[34px] !px-2 flex-1 font-mono-tabular text-xs"
+              className="folio-seg-btn !min-h-[30px] !px-2 flex-1 font-mono-tabular text-xs"
               aria-pressed={draft.mood === level}
               title={`Mood ${level}: ${MOOD_LABELS[level]}`}
               onClick={() => onUpdateMood(level)}
@@ -148,7 +148,7 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
 
       {/* Energy 1..5 */}
       <div>
-        <div className="flex items-baseline justify-between gap-2 mb-1.5">
+        <div className="flex items-baseline justify-between gap-2 mb-1">
           <span className="text-xs font-medium" style={{ color: 'var(--ink-2)' }}>
             Energy
           </span>
@@ -165,7 +165,7 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
             <button
               key={level}
               type="button"
-              className="folio-seg-btn !min-h-[34px] !px-2 flex-1 font-mono-tabular text-xs"
+              className="folio-seg-btn !min-h-[30px] !px-2 flex-1 font-mono-tabular text-xs"
               aria-pressed={draft.energy === level}
               title={`Energy ${level}: ${ENERGY_LABELS[level]}`}
               onClick={() => onUpdateEnergy(level)}
@@ -199,8 +199,8 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
       )}
 
       {/* Sleep Hours */}
-      <div className="pb-4 border-b" style={{ borderColor: 'var(--rule)' }}>
-        <div className="flex items-baseline justify-between mb-1.5">
+      <div className="pb-3 border-b" style={{ borderColor: 'var(--rule)' }}>
+        <div className="flex items-baseline justify-between mb-1">
           <label htmlFor="sleep-slider" className="text-xs font-medium" style={{ color: 'var(--ink-2)' }}>
             Sleep
           </label>
@@ -249,9 +249,9 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
         </div>
       </div>
 
-      {/* Daily Habits Checklist */}
+      {/* Daily Habits Checklist (compact 2-column tactile grid) */}
       <div>
-        <div className="flex items-center justify-between gap-2 mb-2.5">
+        <div className="flex items-center justify-between gap-2 mb-2">
           <span className="text-xs font-medium" style={{ color: 'var(--ink-2)' }}>
             Habits
           </span>
@@ -269,7 +269,7 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
         </div>
 
         {showQuickHabit && (
-          <div className="flex items-center gap-1.5 mb-2.5">
+          <div className="flex items-center gap-1.5 mb-2">
             <label htmlFor="quick-habit-input" className="sr-only">
               New habit name
             </label>
@@ -298,7 +298,10 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
           </div>
         )}
 
-        <div className="flex flex-col border-t" style={{ borderColor: 'var(--rule)' }}>
+        <div
+          data-testid="habits-checklist-grid"
+          className="grid grid-cols-2 gap-1.5"
+        >
           {habits.map((habit) => {
             const checked = draft.completedHabits.includes(habit);
             return (
@@ -307,24 +310,30 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
                 type="button"
                 role="checkbox"
                 aria-checked={checked}
+                title={habit}
                 onClick={() => onToggleHabit(habit)}
-                className="flex items-center justify-between gap-2.5 py-2.5 px-1 text-left text-xs border-b bg-transparent border-x-0 border-t-0 cursor-pointer transition-colors"
+                className="flex items-center justify-between gap-1.5 py-1.5 px-2 min-h-[34px] text-left text-xs border cursor-pointer transition-colors min-w-0"
                 style={{
-                  borderColor: 'var(--rule)',
+                  borderColor: checked
+                    ? 'color-mix(in srgb, var(--violet) 48%, var(--rule))'
+                    : 'var(--rule)',
+                  background: checked
+                    ? 'color-mix(in srgb, var(--violet) 11%, var(--paper-raised))'
+                    : 'var(--paper-raised)',
                   color: checked ? 'var(--ink)' : 'var(--ink-2)',
                 }}
               >
                 <span className={`truncate ${checked ? 'font-medium' : ''}`}>{habit}</span>
                 <span
                   aria-hidden="true"
-                  className="w-4 h-4 shrink-0 border flex items-center justify-center transition-colors"
+                  className="w-3.5 h-3.5 shrink-0 border flex items-center justify-center transition-colors"
                   style={{
                     borderColor: checked ? 'var(--violet)' : 'var(--ink-3)',
                     background: checked ? 'var(--violet)' : 'transparent',
                     color: 'var(--on-violet)',
                   }}
                 >
-                  {checked && <Check className="w-3 h-3 stroke-[3]" />}
+                  {checked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                 </span>
               </button>
             );
@@ -333,7 +342,7 @@ export const CompactCheckInRail: React.FC<CompactCheckInRailProps> = ({
       </div>
 
       {/* Compact Tags & Day Cleanup */}
-      <div className="pt-2 border-t flex flex-col gap-3" style={{ borderColor: 'var(--rule)' }}>
+      <div className="pt-2.5 border-t flex flex-col gap-2.5" style={{ borderColor: 'var(--rule)' }}>
         <div className="flex items-center gap-1.5">
           <label htmlFor="entry-tag-input" className="sr-only">
             Add topic tag

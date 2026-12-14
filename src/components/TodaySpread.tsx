@@ -29,6 +29,7 @@ import {
   serializeEntryForAutosave,
 } from '../utils/rollups';
 import { CompactCheckInRail } from './CompactCheckInRail';
+import { DailyReflectionCard } from './DailyReflectionCard';
 import { DailyTasksCard } from './DailyTasksCard';
 import { FocusSprintCard } from './FocusSprintCard';
 import { HogwartsCornerFiligree, HogwartsTodayMarginalia } from './HogwartsMarginalia';
@@ -403,6 +404,14 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
     commitDraftMutation((prev) => ({ ...prev, title: nextTitle }), 'text');
   };
 
+  const handleChangeHighlight = (nextHighlight: string) => {
+    commitDraftMutation((prev) => ({ ...prev, highlight: nextHighlight }), 'text');
+  };
+
+  const handleChangeBody = (nextBody: string) => {
+    commitDraftMutation((prev) => ({ ...prev, body: nextBody }), 'text');
+  };
+
   const handleFlushAutosave = () => {
     if (pendingDraftRef.current) {
       void persistDraftNow(pendingDraftRef.current);
@@ -511,11 +520,11 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
 
         {/* Clean Single-Row Day Header */}
         <div
-          className="folio-today-masthead pb-5 mb-6 border-b"
+          className="folio-today-masthead pb-4 mb-5 border-b"
           style={{ borderColor: 'var(--rule)' }}
         >
           {/* Top Utility Strip: Date Stepper on left, Save Status + Pin + Tools + Diary on right */}
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5 sm:mb-3.5">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -712,10 +721,13 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
           </div>
         </div>
 
-        {/* Asymmetric Work Desk: Primary Tasks & Work Logs (~68%) + Compact Check-In Rail (~32%) */}
-        <div className="grid grid-cols-12 gap-6 items-start">
+        {/* Balanced Asymmetric Work Desk: Tasks, Work Logs & Reflection (~67%) + Compact Check-In Rail (~33%) */}
+        <div className="grid grid-cols-12 gap-5 items-start">
           {/* Left Primary Work Desk */}
-          <div className="col-span-12 lg:col-span-8 flex flex-col gap-6 min-w-0">
+          <div
+            data-testid="today-desk-left"
+            className="col-span-12 lg:col-span-8 flex flex-col gap-4 min-w-0"
+          >
             <DailyTasksCard
               selectedDate={selectedDate}
               entries={entries}
@@ -733,10 +745,23 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
               discreetMode={discreetMode}
               onChangeLogs={handleChangeLogs}
             />
+
+            <DailyReflectionCard
+              highlight={draft.highlight}
+              body={draft.body}
+              tasks={draft.tasks ?? []}
+              discreetMode={discreetMode}
+              onChangeHighlight={handleChangeHighlight}
+              onChangeBody={handleChangeBody}
+              onFlushAutosave={handleFlushAutosave}
+            />
           </div>
 
           {/* Right Compact Check-In Side Strip */}
-          <div className="col-span-12 lg:col-span-4 lg:sticky lg:top-16 min-w-0 flex flex-col gap-4">
+          <div
+            data-testid="today-desk-right"
+            className="col-span-12 lg:col-span-4 lg:sticky lg:top-16 min-w-0 flex flex-col gap-3.5"
+          >
             <CompactCheckInRail
               draft={draft}
               habits={habits}
@@ -798,7 +823,7 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
         </div>
 
         {/* Live Day / Week / Month / All-Time Rollup Strip */}
-        <div className="mt-10">
+        <div className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
             <p className="text-xs font-medium m-0" style={{ color: 'var(--ink-2)' }}>
               Live rollup ·{' '}
@@ -926,14 +951,12 @@ export const TodaySpread: React.FC<TodaySpreadProps> = ({
         </div>
 
         {isHogwarts && (
-          <div className="mt-8">
-            <HogwartsTodayMarginalia
-              houseName={hogwartsHouseName}
-              selectedDate={selectedDate}
-              noteOffset={hogwartsNoteOffset}
-              onCycleNote={onCycleHogwartsNote ?? (() => {})}
-            />
-          </div>
+          <HogwartsTodayMarginalia
+            houseName={hogwartsHouseName}
+            selectedDate={selectedDate}
+            noteOffset={hogwartsNoteOffset}
+            onCycleNote={onCycleHogwartsNote ?? (() => {})}
+          />
         )}
       </div>
     </section>

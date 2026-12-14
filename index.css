@@ -693,14 +693,14 @@ body {
 
 .folio-spread {
   position: relative;
-  padding-top: 64px;
-  padding-bottom: 64px;
+  padding-top: 48px;
+  padding-bottom: 48px;
   border-bottom: 1px solid var(--rule);
   scroll-margin-top: 52px;
 }
 
 .folio-spread--first {
-  padding-top: 72px;
+  padding-top: 56px;
 }
 
 .folio-spine-grid {
@@ -2260,6 +2260,7 @@ dialog.folio-drawer[open] {
 
 :root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="journal-inbuilt-tasks"] *,
 :root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="journal-work-logs"] *,
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="journal-reflection-card"] *,
 :root[data-theme="hogwarts-archive"][data-discreet="true"] main aside *,
 :root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="period-rollup-strip"] *,
 :root[data-theme="hogwarts-archive"][data-discreet="true"] main #entry-title,
@@ -2274,6 +2275,7 @@ dialog.folio-drawer[open] {
 
 :root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="journal-inbuilt-tasks"],
 :root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="journal-work-logs"],
+:root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="journal-reflection-card"],
 :root[data-theme="hogwarts-archive"][data-discreet="true"] main aside,
 :root[data-theme="hogwarts-archive"][data-discreet="true"] main [data-testid="period-rollup-strip"] {
   opacity: 0.62;
@@ -2814,6 +2816,7 @@ dialog.folio-drawer[open] {
 .folio-discreet-veil,
 :root[data-discreet="true"] main [data-testid="journal-inbuilt-tasks"] *,
 :root[data-discreet="true"] main [data-testid="journal-work-logs"] *,
+:root[data-discreet="true"] main [data-testid="journal-reflection-card"] *,
 :root[data-discreet="true"] main aside *,
 :root[data-discreet="true"] main [data-testid="period-rollup-strip"] *,
 :root[data-discreet="true"] main #entry-title {
